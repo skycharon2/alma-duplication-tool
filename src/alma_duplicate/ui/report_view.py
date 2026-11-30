@@ -229,10 +229,22 @@ def report_summary(document):
     intents = request.get('intents') or list(dict.fromkeys(
         b['branch'] for c in contexts for b in c.get('branches', [])))
     counts = []
+    counts_by_source = {}
     for intent in intents:
         branches = [[b.get('status') for b in c.get('branches', [])
                      if b.get('branch') == intent] for c in contexts]
         values = [v[0] for v in branches if len(v) == 1]
+        by_source = {}
+        for context, statuses in zip(contexts, branches):
+            source = context.get('reference', {}).get('source')
+            if source not in ('ARCHIVE', 'QUEUE'):
+                continue
+            source_counts = by_source.setdefault(source, {'met': 0, 'review': 0})
+            if statuses == ['CRITERIA_MET']:
+                source_counts['met'] += 1
+            elif statuses != ['CRITERIA_NOT_MET']:
+                source_counts['review'] += 1
+        counts_by_source[intent] = by_source
         counts.append({'intent': intent, 'met': values.count('CRITERIA_MET'),
                        'not_met': values.count('CRITERIA_NOT_MET'),
                        'review': sum(value not in ('CRITERIA_MET', 'CRITERIA_NOT_MET') for value in values),
@@ -250,7 +262,7 @@ def report_summary(document):
         findings.append({'intent': count['intent'], 'text': text})
     return {'target': request.get('target_name') or 'Unnamed target',
             'intents': intents, 'counts': counts, 'total': len(contexts), 'excluded': excluded,
-            'findings': findings}
+            'findings': findings, 'counts_by_source': counts_by_source}
 
 
 PURPOSE_LABELS = {'LINE': 'Spectral line', 'CONTINUUM': 'Continuum'}

@@ -216,7 +216,7 @@ def test_mosaic_both_sources_share_page_with_purpose_navigation(browser, intents
         from bs4 import BeautifulSoup
         soup = BeautifulSoup(page, "html.parser")
         assert len(soup.find_all("html")) == 1
-        assert soup.h1.get_text(strip=True) == 'Observation comparison'
+        assert soup.h1.get_text(strip=True) == data['target_name']
         assert [node.get_text(strip=True) for node in soup.select('.report-page h2')
                 if node.get_text(strip=True) in ('Results in this search', 'Matching candidates', 'Matching comparisons')] == [
                     'Results in this search', 'Matching candidates', 'Matching comparisons']

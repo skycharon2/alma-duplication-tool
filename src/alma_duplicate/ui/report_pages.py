@@ -87,6 +87,10 @@ def report_page(projection, page, view, load_context):
                     for c in contexts.values()},
         'contexts': [contexts[index] for index in indices], 'context_indices': indices,
         'member_groups': page_groups, 'group_count': len(groups),
+        'matched_contexts_by_source': {
+            source: sum(len(group['entries']) for group in groups if group['source'] == source)
+            for source in ('ARCHIVE', 'QUEUE')
+        },
         'member_count': sum(g['member'] is not None for g in groups),
         'queue_count': sum(g['source'] == 'QUEUE' for g in groups),
         'ungrouped_count': sum(g['source'] != 'QUEUE' and g['member'] is None for g in groups),

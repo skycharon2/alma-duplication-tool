@@ -473,3 +473,11 @@ input[type="text"], .proposal-page .proposed-form input[type="text"],
   background: #e4f1f9;
   box-shadow: inset 3px 0 #075b7e;
 }
+
+.report-heading h1 { overflow-wrap: anywhere; }
+.report-heading .report-actions [data-pdf-download] { color: #245575; background: #dceefa; border-color: #98bbd1; }
+.report-heading .report-actions [data-pdf-download]:hover { background: #cbe3f3; }
+.report-overview .report-source-list { margin-block: 12px; padding: 0; }
+.report-source-row { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 12px; padding: 8px 12px; background: #f1f7fb; border-inline-start: 2px solid #a6c5d8; }
+.report-source-row + .report-source-row { border-top: 1px solid var(--border); }
+.report-source-row .unresolved-notice { margin-block: 4px; }
