@@ -186,17 +186,13 @@
 .batch-overview .batch-coordinate { margin-top: 3px; font-variant-numeric: tabular-nums; color: var(--muted); }
 .batch-execution { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); }
 .batch-execution[data-availability="AVAILABLE"] { color: var(--blue-dark); }
-.batch-finding {
-  display: grid; grid-template-columns: 3.4rem minmax(7.5em, auto) 1fr;
-  gap: 10px; align-items: baseline; font-variant-numeric: tabular-nums;
-}
-.batch-finding-number { color: #124765; font-size: 20px; font-weight: 650; text-align: right; line-height: 1.35; }
-.batch-finding-type { font-size: 13px; }
-.batch-review-count { color: #744c16; font-size: 12px; }
-.batch-breakdown { margin-top: 6px; font-size: 12px; }
-.batch-breakdown > summary { color: #355d75; cursor: pointer; }
-.batch-breakdown[open] { border-left: 2px solid #abc3d1; padding-left: 10px; }
-.batch-breakdown p { margin: 5px 0; }
+.finding-grid { display: grid; grid-template-columns: minmax(6.3em, 1.4fr) repeat(3, minmax(0, 1fr)); align-items: baseline; gap: 4px; }
+.finding-grid > :not(:first-child) { text-align: right; }
+.finding-head { font-size: 12px; }
+.finding-mobile-head { display: none; }
+.batch-finding { padding-block: 3px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.batch-finding-number { color: #124765; font-size: 15px; }
+.batch-review-count { color: #744c16; }
 .batch-source-coverage { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 4px; }
 .batch-source-coverage .batch-source { margin: 0; }
 .batch-source-coverage .batch-source[open] { flex-basis: 100%; }
@@ -235,9 +231,9 @@
   .batch-overview .batch-table th[scope="rowgroup"] { grid-column: 1; width: auto; }
   .batch-overview .batch-execution { margin: 0; }
   .batch-result-cell,.batch-overview .batch-report-links { grid-column: 1 / -1; }
-  .batch-review-count { justify-self: start; }
+  .finding-mobile-head { display: block; border-bottom: 1px solid var(--border); margin-bottom: 3px; padding-bottom: 4px; color: var(--muted); }
   .batch-report-links .batch-secondary-actions { display: inline-flex; margin-left: 10px; }
-  .batch-finding-type::after { content: " matched"; }
+
 }
 .batch-retention { margin-top: 12px; font-size: 13px; }
 @media (max-width: 640px) {
