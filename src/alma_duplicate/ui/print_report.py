@@ -85,7 +85,7 @@ class ScientificPrintProjection:
     limitations: Counter = field(default_factory=Counter)
 
     @classmethod
-    def from_saved(cls, document, inspection):
+    def from_saved(cls, document, inspection, *, include_figures=True):
         index = report_projection(document, inspection)
         result = cls(index['summary'], index['source_overview'], index['attention'])
         plotted = set()
@@ -100,12 +100,12 @@ class ScientificPrintProjection:
                                                 identity.get('SPW'), scope.get('diameter_m')))
                 candidates.append(dict(id=context['context_id'], identity=identity, rows=rows,
                                        branches=context.get('branches', [])))
-                if group['source'] not in plotted:
+                if include_figures and group['source'] not in plotted:
                     figure = representative_figure(document, context, i, index['spatial'])
                     if figure:
                         result.figures.append(figure)
                         plotted.add(group['source'])
-            result.groups.append(dict(title=group['label'], source=group['source'],
+            result.groups.append(dict(title=group['label'], source=group['source'], member=group['member'],
                                       projects=group['projects'], candidates=candidates))
 
         for gap in inspection.get('gap_occurrences', []):
@@ -157,3 +157,45 @@ def source_provenance(document):
         if values:
             result[label] = values
     return result
+
+
+def candidate_tables(groups):
+    """Build small side-by-side tables; a column always belongs to one saved scope."""
+    tables = []
+    number = 0
+    for group in groups:
+        executions = {}
+        for candidate in group['candidates']:
+            number += 1
+            identity = candidate['identity']
+            target, execution = identity.get('Target'), identity.get('ASDM')
+            key = (target, execution, None if execution and target else number)
+            columns = executions.setdefault(key, [])
+            for row in candidate['rows'] or candidate['branches']:
+                cells = {}
+                for item in row.get('evidence', []):
+                    label = item['label']
+                    facts = item['facts']
+                    if item['candidate'] or item['proposed'] or not facts:
+                        cells[label] = (item['proposed'], item['candidate'], item['status'])
+                    for fact in facts:
+                        quantity = {'value': fact['value'], 'unit': fact['unit']}
+                        if any(q and q.get('value') == quantity['value'] and q.get('unit') == quantity['unit']
+                               for q in (item['proposed'], item['candidate'])):
+                            continue
+                        cells[fact['label']] = (None, quantity, item['status'])
+                columns.append(dict(number=number, row=row, cells=cells,
+                                    unassessed=identity.get('unassessed arrays') or []))
+        for (target, execution, _), columns in executions.items():
+            for offset in range(0, len(columns), 4):
+                subset = columns[offset:offset + 4]
+                metrics = []
+                for label in dict.fromkeys(key for column in subset for key in column['cells']):
+                    cells = [column['cells'].get(label) for column in subset]
+                    proposals = [cell[0] for cell in cells if cell]
+                    common = proposals[0] if all(q == proposals[0] for q in proposals) else None
+                    metrics.append(dict(label=label, proposed=common, cells=cells))
+                tables.append(dict(source=group['source'], projects=group['projects'],
+                                   member=group.get('member'), target=target, execution=execution,
+                                   columns=subset, metrics=metrics))
+    return tables

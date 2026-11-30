@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>{{ target }} · Duplication candidates</title><style>{{ css|safe }}</style></head><body>
+{% macro num(v) -%}{{ '%.6g'|format(v) if v is number else v }}{%- endmacro %}
+{% macro quantity(q) -%}{% if q and q.value is defined and q.value is not none %}{{ num(q.value) }} {{ q.unit or '' }}{% else %}—{% endif %}{%- endmacro %}
+{% set statuses={'CRITERIA_MET':'Matched', 'INDETERMINATE':'Unresolved', 'CRITERIA_NOT_MET':'Not met'} %}
+<header><p>ALMA DUPLICATION CHECK</p><h1>{{ target }}</h1>
+<div>Duplication candidates · {{ count }} matching {{ 'candidate' if count == 1 else 'candidates' }} · {{ intents|join(' / ') }}{% if date %} · {{ date }}{% endif %}</div></header>
+{% for t in tables %}
+<section><h2>{{ t.source|title }}{% if t.projects %} · {{ t.projects|join(', ') }}{% endif %}</h2>
+<p class="identity">{% if t.target %}Target <b>{{ t.target }}</b>{% endif %}{% if t.member %} · Member OUS <b>{{ t.member }}</b>{% endif %}{% if t.execution %}<br>Execution <b>{{ t.execution }}</b>{% endif %}</p>
+<table><thead><tr><th>Comparison</th>{% for c in t.columns %}{% set r=c.row %}
+<th>Candidate {{ c.number }}<br>{% if r.spw is defined and r.spw is not none %}SPW {{ r.spw }} · {% endif %}{{ r.intent or r.branch }}{% if r.window %}<br>{{ r.window }}{% endif %}{% if r.diameter is defined and r.diameter is not none %}<br>{{ num(r.diameter) }} m{% endif %}</th>{% endfor %}</tr></thead>
+<tbody><tr><th>Recorded result</th>{% for c in t.columns %}<td><b>{{ statuses.get(c.row.status,c.row.status) }}</b>{% if c.unassessed %}<br>Unassessed: {{ c.unassessed|join(', ') }}{% endif %}</td>{% endfor %}</tr>
+{% for m in t.metrics %}<tr><th>{{ m.label }}{% if m.proposed %}<small>Proposed · {{ quantity(m.proposed) }}</small>{% endif %}</th>
+{% for cell in m.cells %}<td>{% if cell %}{% set p,q,status=cell %}{% if p and not m.proposed %}<small>Proposed · {{ quantity(p) }}</small>{% endif %}{% if q %}{{ quantity(q) }}{% endif %}{% if not q or status != 'Condition met' %} {{ status }}{% endif %}{% else %}—{% endif %}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></section>
+{% else %}<p>No matching candidate was recorded within the evaluated scope.</p>{% endfor %}
+</body></html>

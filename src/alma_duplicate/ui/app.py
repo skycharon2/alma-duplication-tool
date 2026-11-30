@@ -33,7 +33,7 @@ from alma_duplicate.ui.report_view import (
 )
 from alma_duplicate.ui.runs import ARCHIVE_CONNECTIONS, BrowserAssessment, RunStore
 from alma_duplicate.ui.pdf_download import PDFUnavailable, render_pdf
-from alma_duplicate.ui.print_report import ScientificPrintProjection, source_provenance, supported as print_supported
+from alma_duplicate.ui.print_report import ScientificPrintProjection, candidate_tables, source_provenance, supported as print_supported
 from alma_duplicate.ui.report_pages import report_page, report_projection
 from alma_duplicate.ui.visualization import visualization_data
 from alma_duplicate.ui.queue_geometry_visualization import queue_geometry_visualization_data
@@ -426,23 +426,24 @@ def create_app(config=None):
         if not print_supported(document):
             abort(404)
         download = request.args.get('download') == 'pdf'
-        projection = ScientificPrintProjection.from_saved(document, inspection)
-        css = (Path(app.static_folder) / 'print-report.css').read_text(encoding='utf-8') if download else None
-        html = render_template('print_report.html', doc=document, pdf_css=css,
-            report=projection,
-            geometry=document.get('queue_geometry_assessment') or {}, failures=failures,
-            proposal=proposal or document['request'].get('raw') or document['request']['normalized'],
-            provenance=source_provenance(document))
+        projection = ScientificPrintProjection.from_saved(document, inspection, include_figures=not download)
         if not download:
-            return html
+            return render_template('print_report.html', doc=document, report=projection,
+                geometry=document.get('queue_geometry_assessment') or {}, failures=failures,
+                proposal=proposal or document['request'].get('raw') or document['request']['normalized'],
+                provenance=source_provenance(document))
+        css = (Path(app.static_folder) / 'candidate-report.css').read_text(encoding='utf-8')
+        html = render_template('candidate_report.html', css=css, target=projection.summary['target'],
+            intents=projection.summary['intents'], date=(document.get('generated_at') or '')[:10],
+            count=sum(len(group['candidates']) for group in projection.groups),
+            tables=candidate_tables(projection.groups))
         try:
             pdf = render_pdf(html)
         except PDFUnavailable as exc:
             abort(503, description=str(exc))
         target = secure_filename(projection.summary['target'])[:65] or 'assessment'
-        report_id = secure_filename(request.view_args['report_id'])
         return send_file(BytesIO(pdf), mimetype='application/pdf', as_attachment=True,
-                         download_name=f'{target}-{report_id}.pdf')
+                         download_name=f'{target}-duplication-candidates.pdf')
 
     @app.get("/reports/<report_id>/print")
     def report_print(report_id):
@@ -455,8 +456,9 @@ def create_app(config=None):
             owner = session.get('batch_owner')
             if not (runs.owned_by(report_id, owner) or runs.batches.lookup_run(report_id, owner)):
                 abort(404)
+        download = request.args.get('download') == 'pdf'
         documents = {}
-        for kind in ('report', 'inspection', 'request'):
+        for kind in (('report',) if download else ('report', 'inspection', 'request')):
             lease = open_run_download(report_id, kind)
             if lease is None:
                 return unavailable_run(report_id)
@@ -464,6 +466,8 @@ def create_app(config=None):
                 documents[kind] = json.load(lease.stream)
             finally:
                 lease.close()
+        if download:
+            return scientific_print(documents['report'], {})
         return scientific_print(documents['report'], documents['inspection'],
                                 documents['request'].get('request'),
                                 assessment_navigation(report_id)['failed_branches'])

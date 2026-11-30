@@ -95,7 +95,34 @@ def test_download_uses_selected_run_and_checks_owner_before_render(monkeypatch):
         assert response.mimetype == 'application/pdf'
         assert response.data == b'%PDF-test'
         assert response.headers['Content-Disposition'].startswith('attachment;')
-        assert url.split('/')[-1] + '.pdf' in response.headers['Content-Disposition']
+        assert '-duplication-candidates.pdf' in response.headers['Content-Disposition']
+        for excluded in ('Assessment overview', 'Scientific visualizations', 'Source provenance',
+                         'Input SHA-256', '<svg', url.split('/')[-1]):
+            assert excluded not in rendered[-1]
+        assert 'Recorded result' in rendered[-1] and 'SPW 0' in rendered[-1]
         assert target in rendered[-1] and '<style>' in rendered[-1]
     assert 'First target' not in rendered[-1]
     app.extensions['assessment_runs'].close()
+
+
+def test_candidate_tables_keep_every_window_and_array_separate():
+    from alma_duplicate.ui.print_report import candidate_tables
+
+    document = serialized(report())
+    context = document['context_evaluations'][0]
+    pair = context['line_pairs'][0]
+    variants = []
+    for diameter in (7, 12):
+        variant = deepcopy(context)
+        variant['diameter_m'] = diameter
+        variant['line_pairs'] = [deepcopy(pair) for _ in range(5)]
+        for i, item in enumerate(variant['line_pairs']):
+            item['attempt']['reference']['proposed_window_id'] = f'window-{i}'
+        variants.append(variant)
+    context['beam_variants'] = variants
+    projection = ScientificPrintProjection.from_saved(document, {}, include_figures=False)
+    tables = candidate_tables(projection.groups)
+    columns = [c for table in tables for c in table['columns'] if c['row']['window']]
+    assert all(len(t['columns']) <= 4 for t in tables)
+    assert [(c['row']['diameter'], c['row']['window']) for c in columns] == [
+        (diameter, f'window-{i}') for diameter in (7, 12) for i in range(5)]
