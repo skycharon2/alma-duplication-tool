@@ -32,13 +32,13 @@
 {% if failures or report.sources|selectattr('attention')|list or geometry.error %}<p class="notice"><b>Search or evidence is incomplete.</b> Interpret these results within the recorded scope.</p>{% endif %}
 {% for failure in failures %}<p>Unavailable assessment branch · {{ failure }}</p>{% endfor %}
 {% if geometry.error %}<p>Queue geometry assessment · {{ geometry.error }}</p>{% endif %}
-<table><thead><tr><th>Standard comparisons</th><th>Matching</th><th>Not met</th><th>Unresolved</th><th>Missing / conflicting</th></tr></thead><tbody>
-{% for c in report.summary.counts %}<tr><th>{{ names.get(c.intent,c.intent) }}</th><td>{{ c.met }}</td><td>{{ c.not_met }}</td><td>{{ c.review }}</td><td>{{ c.unreported }}</td></tr>{% endfor %}</tbody></table>
-{% if report.summary.excluded %}<p>{{ report.summary.excluded }} explicitly excluded TP contexts.</p>{% endif %}
+<table><thead><tr><th>Standard comparisons</th><th>Matching</th></tr></thead><tbody>
+{% for c in report.summary.counts %}<tr><th>{{ names.get(c.intent,c.intent) }}</th><td>{{ c.met }}</td></tr>{% endfor %}</tbody></table>
+{% if report.summary.excluded %}<p>Total Power contexts were excluded.</p>{% endif %}
 {% for group in report.attention if group.get('category') == 'QUEUE_SCAN' %}
 <p class="plate-note"><b>Scientific limitations.</b> {{ group.title }} · Queue spectral scans cannot be evaluated with the regular spectral window criteria. The affected comparisons remain unresolved.</p>
 {% endfor %}
-{% if report.geometry_counts %}<p>Queue geometry configurations · {{ report.geometry_counts.matching }} matching · {{ report.geometry_counts.not_met }} not met · {{ report.geometry_counts.review }} unresolved</p>{% endif %}
+{% if report.geometry_counts %}<p>Queue geometry configurations · {{ report.geometry_counts.matching }} matching</p>{% endif %}
 {% for s in report.sources %}<p><b>{{ s.name }} · {{ s.label }}</b><br>{{ s.notes|join(' ') }}</p>{% endfor %}
 <p><b>Search scope</b> · {{ value(doc.request.raw_search_options or doc.request.search_options or {}) }}{% if doc.plan and doc.plan.retrieval_radius_deg is number %} · Retrieval radius {{ doc.plan.retrieval_radius_deg }} deg{% endif %}</p>
 {% endif %}

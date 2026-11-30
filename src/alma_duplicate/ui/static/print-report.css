@@ -8,7 +8,7 @@ body { max-width: 170mm; margin: 12mm auto; color: #191919;
   overflow-wrap: anywhere; font-variant-numeric: lining-nums tabular-nums }
 header { text-align: center; margin: 5mm 0 9mm; border-bottom: .7pt solid; padding-bottom: 5mm }
 .kicker { font-variant: small-caps; letter-spacing: .12em }
-h1 { font-size: 30pt; font-weight: normal; line-height: 1.15; margin: 2.5mm 0 }
+h1 { font-size: 22pt; font-weight: normal; line-height: 1.15; margin: 2.5mm 0 }
 h2 { font-size: 16pt; margin: 6mm 0 2mm; line-height: 1.2 }
 h3 { font-size: 11.5pt; margin: 4mm 0 1mm }
 p { margin: 1.8mm 0 }

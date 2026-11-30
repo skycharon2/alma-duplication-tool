@@ -1,8 +1,8 @@
 {% for label in failures %}<p class="notice"><b>Assessment unavailable</b> · {{ label }}</p>{% endfor %}
 {% for section in mosaic_sections if not section.complete %}<p class="notice"><b>{{ section.source }} assessment incomplete.</b> Counts cover the retained evidence.</p>{% endfor %}
-<table class="mosaic-results"><thead><tr><th>Mosaic candidates</th><th>Matching</th><th>Not met</th><th>Unresolved</th></tr></thead><tbody>
-{% for section in mosaic_sections %}<tr><th scope="row">{{ section.source }} {{ section.unit|lower }}</th><td>{{ section.counts[0] }}</td><td>{{ section.counts[1] }}</td><td>{{ section.counts[2] }}</td></tr>{% endfor %}
+<table class="mosaic-results"><thead><tr><th>Mosaic candidates</th><th>Matching</th></tr></thead><tbody>
+{% for section in mosaic_sections %}<tr><th scope="row">{{ section.source }} {{ section.unit|lower }}</th><td>{{ section.counts[0] }}</td></tr>{% endfor %}
 </tbody></table>
-{% for section in mosaic_sections %}<p><b>{{ section.source }}</b> · {{ 'Assessment completed' if section.complete else 'Partial results' }}{% if section.counts[3] is not none %} · Candidates with unavailable evidence: {{ section.counts[3] }}{% endif %}</p>{% endfor %}
+{% for section in mosaic_sections %}<p><b>{{ section.source }}</b> · {{ 'Assessment completed' if section.complete else 'Partial results' }}{% if section.counts[3] %} · Evidence unavailable for some candidates{% endif %}</p>{% endfor %}
 <p><b>Search scope</b> · {{ (mosaic_sections|map(attribute='source')|list)|join(' and ') }}{% if report.summary.intents %} · {% for intent in report.summary.intents %}{{ names.get(intent,intent) }}{{ ' / ' if not loop.last }}{% endfor %}{% endif %}</p>
 <p class="plate-note">Unresolved comparisons do not establish the absence of duplication.</p>
