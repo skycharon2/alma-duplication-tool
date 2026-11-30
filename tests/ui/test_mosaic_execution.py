@@ -410,3 +410,9 @@ def test_mosaic_pdf_combines_saved_sources_without_retrieval(browser, monkeypatc
     assert parameters['Spectral resolution'] == '10 km/s'
     assert 'Complete spectral window list' not in parameters
     assert 'List confirmed complete' not in soup.text
+    comparison = soup.select_one('.mosaic-comparison')
+    assert comparison.caption.get_text(strip=True) == 'Archive comparison 1 · Spectral line'
+    assert [cell.text for cell in comparison.thead.select('th')] == ['Comparison', 'Proposed', 'Candidate', 'Recorded result']
+    assert 'line-0 · SPW 25' in comparison.text
+    identity = comparison.find_previous('p', class_='identity').get_text(' ', strip=True)
+    assert 'Member OUS uid://' in identity and 'ARCHIVE:' not in identity

@@ -55,3 +55,6 @@ figcaption { font-size: 10pt; line-height: 1.3; margin: 2mm 0 }
 .mosaic-plate .queue { color: #9d521d }
 .mosaic-plate .candidate-spectrum,.mosaic-plate .mosaic-setup-interval,.mosaic-plate .mosaic-setup-summary-interval,.mosaic-plate .comparison-coverage-bar { stroke: currentColor; stroke-width: 7 }
 .mosaic-plate .comparison-coverage-bar,.mosaic-plate .mosaic-setup-interval { opacity: .45 }
+
+.mosaic-comparison caption { text-align: left; font-weight: bold; margin: 2mm 0; break-after: avoid }
+.mosaic-comparison .spectrum-heading { background: #f0f3f5; break-after: avoid }

@@ -1,31 +1,38 @@
 {% macro operand(q) %}{% if q and q.value is not none %}{{ '%.7g'|format(q.value) if q.value is number else q.value }} {{ q.unit }}{% else %}—{% endif %}{% endmacro %}
-{% macro metrics(items, scope) %}{% if items %}
-<table><thead><tr><th>{{ scope }}</th><th>Proposed</th><th>Candidate</th><th>Recorded result</th></tr></thead><tbody>
-{% for m in items %}<tr><th>{{ m.label }}</th><td>{{ operand(m.proposed) }}</td>
-<td>{{ operand(m.candidate) }}</td><td>{{ m.status }}</td></tr>{% endfor %}
-</tbody></table>{% endif %}{% endmacro %}
+{% macro metrics(items) %}
+{% for m in items %}<tr><th scope="row">{{ m.label }}</th><td>{{ operand(m.proposed) }}</td><td>{{ operand(m.candidate) }}</td><td>{{ m.status }}</td></tr>{% endfor %}
+{% endmacro %}
 <section class="chapter"><h2>3. Matching Mosaic comparisons</h2>
 {% for section in mosaic_sections %}
-<h3>{{ section.source }}</h3>
 {% for row in section.rows %}
-<p class="identity"><b>{{ section.source }} {{ loop.index }} · {{ row.target }}</b>{% if row.project %} · {{ row.project }}{% endif %}<br>{{ row.candidate }}{% if row.context_id %} · {{ row.context_id }}{% endif %}</p>
-<p>Matched · {{ names.get(row.intent,row.intent) }} · {{ row.array or 'Array not recorded' }}{% if row.total is number %} · {{ row.inside if row.inside is number else 'Unknown' }} of {{ row.total }} pointings inside{% endif %}</p>
+{% set execution = (row.identity or {}).get('ASDM') %}
+{% if loop.changed(row.project, row.target, row.candidate, execution) or row.candidate == 'Member unrecorded' %}
+<h3>{{ section.source }}{% if row.project %} · Project {{ row.project }}{% endif %}</h3>
+<p class="identity">Target <b>{{ row.target or 'Not recorded' }}</b><br>
+{{ 'Member OUS' if section.source == 'Archive' else 'Queue configuration' }} <b>{{ row.candidate }}</b>
+{% if execution %}<br>Execution <b>{{ execution }}</b>{% endif %}</p>
+{% endif %}
+<table class="mosaic-comparison"><caption>{{ section.source }} comparison {{ loop.index }} · {{ names.get(row.intent,row.intent) }}</caption>
+<thead><tr><th>Comparison</th><th>Proposed</th><th>Candidate</th><th>Recorded result</th></tr></thead><tbody>
+<tr><th scope="row">Assessment</th><td colspan="2">{{ row.array or 'Array not recorded' }}</td><td><b>Matched</b></td></tr>
+{% if row.total is number %}<tr><th scope="row">Pointing coverage</th><td>{{ row.total }} pointings</td><td colspan="2">{{ row.inside if row.inside is number else 'Unknown' }} inside</td></tr>{% endif %}
+{{ metrics(row.metrics) }}
+{% for spectrum in row.spectra %}
+<tr class="spectrum-heading"><th colspan="4">{{ spectrum.window or ('Comparison ' ~ loop.index) }}{% if spectrum.spw is defined and spectrum.spw is not none %} · SPW {{ spectrum.spw }}{% endif %}</th></tr>
+<tr><th scope="row">Sky frequency (GHz)</th>
+<td>{{ '%.9g'|format(spectrum.proposed) if spectrum.proposed is number else '—' }}</td>
+<td>{% if spectrum.candidate is number %}{{ '%.9g'|format(spectrum.candidate) }}{% elif spectrum.low is number and spectrum.high is number %}{{ '%.9g'|format(spectrum.low) }}–{{ '%.9g'|format(spectrum.high) }}{% else %}—{% endif %}</td><td>—</td></tr>
+{{ metrics(spectrum.metrics) }}{% endfor %}
+</tbody></table>
 {% if row.pointing_ownership and row.pointing_ownership.unassessed_arrays %}<p>Unassessed arrays · {{ row.pointing_ownership.unassessed_arrays|join(', ') }}</p>{% endif %}
 {% for limitation in row.limitations %}<p>{{ limitation.title }} · {{ limitation.message }}</p>{% endfor %}
 {% if row.configuration_only %}<p>Configuration-level match. Array and SPW comparison details are unavailable.</p>{% endif %}
-{% if row.spectra %}<table><thead><tr><th>Window / SPW</th><th>Proposed (GHz)</th><th>Candidate (GHz)</th></tr></thead><tbody>
-{% for spectrum in row.spectra %}<tr><td>{{ spectrum.window or '—' }}{% if spectrum.spw is defined and spectrum.spw is not none %} · SPW {{ spectrum.spw }}{% endif %}</td>
-<td>{{ '%.9g'|format(spectrum.proposed) if spectrum.proposed is number else '—' }}</td>
-<td>{% if spectrum.candidate is number %}{{ '%.9g'|format(spectrum.candidate) }}{% elif spectrum.low is number and spectrum.high is number %}{{ '%.9g'|format(spectrum.low) }}–{{ '%.9g'|format(spectrum.high) }}{% else %}—{% endif %}</td></tr>{% endfor %}
-</tbody></table>{% endif %}
-{{ metrics(row.metrics, 'Comparison') }}
-{% for spectrum in row.spectra %}{{ metrics(spectrum.metrics, (spectrum.window or 'Window') ~ (' · SPW ' ~ spectrum.spw if spectrum.spw is defined and spectrum.spw is not none else '')) }}{% endfor %}
-{% else %}<p>No matching comparison was recorded in the available evidence.</p>{% endfor %}
+{% else %}<h3>{{ section.source }}</h3><p>No matching comparison was recorded in the available evidence.</p>{% endfor %}
 {% endfor %}</section>
 <section{% if mosaic_sections|selectattr('figures')|list %} class="chapter plates"{% endif %}><h2>4. Mosaic footprints and spectral coverage</h2>
 {% for section in mosaic_sections %}{% for figure in section.figures %}
 {% set row=figure.row %}{% set chart=figure.chart %}{% set overview=figure.overview %}
-<figure class="mosaic-plate"><h3>{{ section.source }} {{ figure.number }} · {{ row.candidate }}{% if row.array %} · {{ row.array }}{% endif %}</h3>
+<figure class="mosaic-plate"><h3>{{ section.source }} comparison {{ figure.number }} · {{ row.candidate }}{% if row.array %} · {{ row.array }}{% endif %}</h3>
 <div class="chart-pair"><div>{% if chart.available %}{% include '_mosaic_position_svg.html' %}{% else %}<p>{{ chart.reason }}</p>{% endif %}</div>
 <div>{% if overview %}{% include '_mosaic_frequency_svg.html' %}{% else %}<p>Frequency coverage unavailable.</p>{% endif %}</div></div>
 <figcaption>Diamonds mark the proposed pointings and frequencies. Solid outlines show the saved candidate footprint. Dashed outlines show proposed half-power beams where available.{% if chart.available %} Offsets are relative to the first submitted pointing (ICRS RA {{ '%.6f'|format(chart.origin[0]) }}°, Dec {{ '%.6f'|format(chart.origin[1]) }}°).{% endif %}</figcaption>
