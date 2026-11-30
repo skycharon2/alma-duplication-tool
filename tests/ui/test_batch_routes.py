@@ -85,13 +85,21 @@ def test_real_run_overview_exports_history_and_existing_report_links(client, v2,
     assert manifest.is_json and 'attachment' in manifest.headers['Content-Disposition']
     assert manifest.json['execution_complete'] and len(manifest.json['sources']) == 2
     soup = BeautifulSoup(overview.data, 'html.parser')
-    links = [a['href'] for a in soup.select('.batch-table a')]
+    links = [a['href'] for a in soup.select('.batch-table a:not([data-pdf-download])')]
     assert len(links) == 8
     for link in links:
         assert client.get(link).status_code == 200, link
     for source in manifest.json['sources']:
         for report in source['reports']:
             assert client.get('/runs/' + report['run_id'] + '/download/request').is_json
+    from alma_duplicate.ui import app as web
+    monkeypatch.setattr(web, 'render_pdf', lambda html: b'%PDF-child')
+    children = [r for s in manifest.json['sources'] for r in s['reports']]
+    child_links = soup.select('.batch-table a[data-pdf-download]')
+    for child, link in zip(children, child_links, strict=True):
+        assert link['href'] == f"/runs/{child['run_id']}/print?download=pdf"
+        assert client.application.test_client().get(link['href']).status_code == 404
+        assert client.get(link['href']).data == b'%PDF-child'
     pdf_link = soup.find('a', string='Download batch report (PDF)')['href']
     rendered = []
     from alma_duplicate.ui import batch_pdf
@@ -119,6 +127,8 @@ def test_real_run_overview_exports_history_and_existing_report_links(client, v2,
             for table in single.select('.candidate-set'):
                 assert table.tbody.get_text(strip=True) in paper.get_text(strip=True)
     history = client.get('/reports')
+    library = BeautifulSoup(history.data, 'html.parser')
+    assert library.select_one('.report-library-row a[data-pdf-download]')['href'] == pdf_link
     assert history.text.count('class="report-library-name">Multi-source assessment · 2 targets<') == 1
     with client.session_transaction() as session:
         assert session['batch_history'] == [location.rsplit('/', 1)[1]]

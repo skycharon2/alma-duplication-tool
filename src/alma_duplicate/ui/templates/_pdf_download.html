@@ -1,2 +1,2 @@
-<a class="button" href="{{ pdf_download_url }}" data-pdf-download>{{ pdf_download_label }}</a>
+<a class="button" href="{{ pdf_download_url }}" data-pdf-download{% if pdf_download_description %} aria-label="{{ pdf_download_description }}"{% endif %}>{{ pdf_download_label }}</a>
 <span role="status" aria-live="polite" class="pdf-download-status"></span>
