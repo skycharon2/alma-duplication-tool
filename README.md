@@ -56,66 +56,86 @@ use POSIX file locking and are not native PowerShell commands.
 Internet access is needed to install dependencies, download Queue data and query
 live Archive services.
 
-### Linux prerequisites (Ubuntu/Debian)
+### 1. Clone and install
 
-On Ubuntu or Debian, install the basic tools before cloning. Other Linux
-systems should use their distribution's package manager for equivalent tools.
-
-```bash
-sudo apt update
-sudo apt install -y git python3 python3-venv python3-pip ca-certificates curl
-python3 --version
-```
-
-The Python interpreter used below **must be 3.11 or newer**. On systems with an
-older default Python, install a supported interpreter and its matching `venv`
-package, then use that interpreter (for example, `python3.11 -m venv .venv`).
-Do not replace the Linux system Python just to run this project.
-
-### 1. Download and install
-
-Clone the repository, or use GitHub's **Code → Download ZIP**, extract it and
-open the extracted project folder. If cloning:
+Run these commands in a directory you can write to on your computer or
+university server. Use Python 3.11 or newer with `venv` and `pip` available.
 
 ```bash
 git clone https://github.com/skycharon2/alma-duplication-tool.git
 cd alma-duplication-tool
-```
-
-Cloning checks out GitHub's default `main` branch. Changes on an unpublished
-local branch are not included; push the intended branch before checking it out
-on the Linux machine if you need those changes.
-
-From the project root (the folder containing `pyproject.toml`):
-
-```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -e ".[ui]"
-python -m pip check
+python -m pip install -e '.[ui,persistence]'
 ```
 
-Confirm that `python3` is version 3.11 or later before creating the environment.
-For development or notebooks, additionally install `.[dev]`; it is not required
-to launch the browser interface.
+If Git is unavailable, use GitHub's **Code → Download ZIP**, extract it,
+and run the Python commands from the extracted project folder.
 
-### 2. Start the website
+### 2. Connect PostgreSQL
 
-From the project root, with the Python environment activated, run:
+Install and run PostgreSQL in your own account. This requires `conda` and
+permission to run database processes under your account. Run the following
+in the same terminal. The database listens on a private Unix
+socket in your home directory. [PostgreSQL package](https://github.com/conda-forge/postgresql-feedstock)
 
 ```bash
-unset ALMA_UI_AUTO_QUEUE ALMA_UI_QUEUE_CSV ALMA_UI_QUEUE_SNAPSHOT_ROOT
-unset ALMA_UI_ARCHIVE_REPLAY ALMA_UI_ARCHIVE_ARRAY_EVIDENCE ALMA_UI_REPORT_DIR
+pg_dir="$HOME/.alma-pg"
+mkdir -p "$pg_dir"
+chmod 700 "$pg_dir"
+mkdir -p "$pg_dir/socket"
+conda create -y -p "$pg_dir/tools" --override-channels -c conda-forge postgresql=16 &&
+conda run -p "$pg_dir/tools" initdb -D "$pg_dir/data" --encoding=UTF8 --no-locale --auth-local=peer --auth-host=scram-sha-256 &&
+conda run -p "$pg_dir/tools" pg_ctl -D "$pg_dir/data" -l "$pg_dir/postgresql.log" \
+  -o "-c listen_addresses='' -k '$pg_dir/socket' -p 55432" -w start &&
+conda run -p "$pg_dir/tools" createdb -h "$pg_dir/socket" -p 55432 alma_reuse_trial &&
+export ALMA_DATABASE_URL="postgresql+psycopg:///alma_reuse_trial?host=$pg_dir/socket&port=55432"
+```
+
+Install and initialize once. If PostgreSQL has stopped, rerun the `pg_ctl`
+command before starting Flask. In a new terminal, activate `.venv` and set
+the same `ALMA_DATABASE_URL` again before configuring the application.
+
+**Configure the application.** Once your database is available, run:
+
+```bash
+export ALMA_DATABASE_URL
+export ALMA_AUTH_MODE=local ALMA_REPORT_STORAGE=database ALMA_BROWSER_COOKIE_SECURE=0
+
+trial_dir="$HOME/.local/share/alma-reuse-trial"
+mkdir -p "$trial_dir/artifacts"
+if [ ! -s "$trial_dir/session-key" ]; then
+  (umask 077 && python -c 'import secrets; print(secrets.token_hex(32))' > "$trial_dir/session-key")
+fi
+export ALMA_ARTIFACT_ROOT="$trial_dir/artifacts"
+export ALMA_BROWSER_SESSION_SECRET="$(cat "$trial_dir/session-key")"
+
+python -m alembic upgrade head && python -m alembic current
+```
+
+Continue once Alembic shows `(head)`. Keep the same database, artifact
+directory, session key and browser profile to reopen your reports after a
+restart.
+
+### 3. Start the website
+
+In the same terminal, run:
+
+```bash
 export ALMA_UI_LIVE_ARCHIVE=1
 export ALMA_UI_LIVE_ARCHIVE_AQ=1
 export ALMA_UI_BATCH_WORKERS=4
+export ALMA_UI_BATCH_TAP_WORKERS=5
 python -m flask --app alma_duplicate.ui.app:create_app run \
   --host 127.0.0.1 --port 5051
 ```
 
-The Archive exports enable live TAP and AQ queries. The batch worker setting
-allows up to four targets to run concurrently. Queue works by default.
+When Flask prints `Running on http://127.0.0.1:5051`, the site is ready.
+
+
+The Archive exports enable live TAP and AQ queries. Multi-source batches can
+run up to five Archive TAP searches at once, with up to four targets in local
+assessment and report saving. Queue works by default.
 At startup the website downloads the official Queue CSV, validates it, and
 activates the verified snapshot in `data/cache/queue-snapshots`. The first
 launch may take a little longer while the file downloads and is parsed.
@@ -131,13 +151,7 @@ Assessments use the local snapshot between restarts. If a refresh fails, the
 website keeps the previous active snapshot. If the first download fails,
 Queue is unavailable until a successful startup check.
 
-### Try reusing assessment settings
-
-**Reuse settings** requires browser-scoped database storage. For a local trial,
-follow the [macOS PostgreSQL setup](docs/browser_report_storage.md#local-trial-on-macos)
-before starting Flask. If someone hosts the application for you, ask them for
-the trial URL and open it in your own browser. The hosted trial requires no
-website account or local PostgreSQL installation.
+### 4. Try saved reports and settings reuse
 
 1. Run a Single Pointing, Multi-source, or Mosaic assessment.
 2. Open **Existing reports** and choose **Reuse settings** beside the saved assessment.
@@ -183,22 +197,6 @@ for scheduled checks on Linux.
 Open **Existing reports** to review results. In temporary storage mode, download
 reports you want to keep before restarting the server.
 See the [report browsing guide](docs/ui_report_browser.md).
-
-### Access a remote Linux host from your laptop
-
-If Flask is running on a remote Linux computer, keep its `--host 127.0.0.1`
-setting. From a separate terminal on your own laptop, establish an SSH tunnel
-(replace the placeholders with your actual SSH login and host):
-
-```bash
-ssh -N -L 5051:127.0.0.1:5051 USERNAME@LINUX_HOST
-```
-
-Keep the tunnel open and visit `http://127.0.0.1:5051/proposed` **on your laptop**.
-The address `127.0.0.1` otherwise refers to whichever machine runs the browser.
-SSH access must already be authorized and configured. If local port 5051 is in
-use, choose another local port in `-L` and in the laptop browser URL. Do not
-use `--host 0.0.0.0` to expose the Flask development server to the network.
 
 ### Basic checks and troubleshooting
 
