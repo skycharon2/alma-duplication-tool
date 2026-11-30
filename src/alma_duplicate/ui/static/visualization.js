@@ -366,19 +366,10 @@ function renderComparisonCharts(payload, printPanel) {
     document.getElementById("visual-focus").disabled = !row || (!row.spatial.available && !row.spectral.available);
     if (!row) { node("p", {}, "No comparison selected.", summary); return; }
     const identity=node("div", {class:"visual-current-identity"}, null, summary);
-    const source = row.source === "QUEUE" ? "Queue" : "Archive";
-    const target = row.identity.Target || row.label;
-    node("strong", {style: `border-left: 5px solid ${color(row)}; padding-left: 8px`}, `#${row.display_number} · ${target}`, identity);
-    node("span", {}, `${source} · Project ${row.identity.Project || "not recorded"}`, identity);
-    const array = viewport.arrayKey(row);
-    const beam = row.spatial.diameter_m;
-    const arrayLabel = array === "Not recorded" && beam ? `Beam diameter ${beam} m` : `Array: ${array}`;
-    const windowLabel = row.source === "QUEUE" && row.intent === "CONTINUUM" ? "Continuum setup" :
-      `SPW ${row.geometry_kind && row.spw === "Mosaic" ? "not recorded" : row.spw}`;
-    node("span", {}, [arrayLabel, windowLabel, row.window && `Requested window ${row.window}`].filter(Boolean).join(" · "), identity);
-    if (row.source === "ARCHIVE" && row.identity["Member OUS"]) node("small", {}, `Member ${row.identity["Member OUS"]}`, identity);
+    node("strong", {style: `border-left: 5px solid ${color(row)}; padding-left: 8px`}, `#${row.display_number} ${row.label}`, identity);
+    node("span", {}, row.geometry_kind ? `Queue · ${row.intent} · ${row.geometry_kind} · ${row.array_diameter_m}-m` : `${row.source === "QUEUE" ? "Queue" : "Archive"} · ${row.intent} · SPW ${row.spw}${row.window ? ` · requested ${row.window}` : ""}${row.beam_variant != null ? ` · beam path ${row.beam_variant+1}` : ""}`, identity);
+    node("small", {}, row.identity["Member OUS"] ? `Member ${row.identity["Member OUS"]}` : "Member OUS not recorded", identity);
     if (row.identity.ASDM) node("small", {}, `ASDM ${row.identity.ASDM}`, identity);
-    node("a", {href: row.details_url || summary.dataset.reportUrl + "#" + encodeURIComponent(row.anchor)}, "View parameter comparison", identity);
     const s=row.spatial, f=row.spectral, relation=viewport.relationships(row);
     const position=node("div", {class:"visual-current-values"}, null, summary);
     node("strong", {}, "Position", position);
