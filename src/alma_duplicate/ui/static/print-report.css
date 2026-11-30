@@ -1,54 +1,46 @@
-@page { size: A4; margin: 16mm; @bottom-right { content: counter(page); font: 9pt sans-serif; } }
+@page { size: A4; margin: 20mm 20mm 18mm;
+  @bottom-center { content: counter(page); font: 10pt "Times New Roman", serif }
+}
+@page figures { size: A4 landscape; margin: 14mm 18mm 13mm }
 * { box-sizing: border-box }
-body { max-width: 178mm; margin: 2rem auto; color: #172f3a; font: 10pt/1.38 Arial, "PingFang SC", "Noto Sans CJK SC", sans-serif; overflow-wrap: anywhere }
-nav { text-align: right }
-button { background: #234955; color: white; padding: .7rem 1rem; border: 0; cursor: pointer }
-header { border-top: 4px solid #285769; padding-top: 1rem }
-.kicker, header > p:first-of-type { letter-spacing: .12em; font-weight: bold; text-transform: uppercase }
-h1 { font: 32pt/1.05 Georgia, serif; margin: .2em 0 }
-h2 { font: 18pt Georgia, serif; border-bottom: 1px solid #849da6; padding-bottom: .25em; margin-top: 1em }
-h3 { font-size: 12pt; color: #27596b }
-h4, p { margin: .45em 0 }
-table { width: 100%; border-collapse: collapse; font-size: 9pt }
-th,td { vertical-align: top; text-align: left; padding: .32em .45em; border-bottom: 1px solid #c9d4d7 }
-th { font-weight: 600 } thead { background: #eaf0f1 }
-.proposal th,.comparisons th:first-child { width: 27% }
-.notice { border-left: 3px solid #9c5e20; padding: .5em .8em; background: #fbf4e9 }
-figure { margin: 4mm 0 7mm }
-figcaption { border-bottom: 1px solid #849da6; padding-bottom: 2mm; font-weight: bold }
-figure h4 { font-size: 12pt; margin: 4mm 0 1mm }
-.position-panel { display: flex; align-items: center; gap: 6mm }
-.position-panel svg { width: 53%; height: 55mm }
-.sky-notes { font-size: 9.5pt }
-.sky-notes p { margin: 0 0 2mm }
-figure svg text { font: 11px Arial, sans-serif; fill: #243d47 }
-figure svg .axis-label { font-weight: bold }
-.grid { stroke: #d6e0e3; stroke-width: .8 }
-.axis { stroke: #68818b }
-.footprint { fill: #e1eff133; stroke: #27657a; stroke-width: 1.7 }
-.sky-center { fill: white; stroke: #27657a; stroke-width: 2 }
-.proposed-mark { stroke: #a44419; stroke-width: 2.2 }
-.band,.band-end { stroke: #27657a; stroke-width: 5 }
-.band-end { stroke-width: 1.6 }
-.spectrum { display: block; width: 100%; height: auto }
-.freq-values { font-size: 9pt; margin: 0 0 4mm }
+body { max-width: 170mm; margin: 12mm auto; color: #191919;
+  font: 11pt/1.43 "Latin Modern Roman", "STIX Two Text", "Times New Roman", "Songti SC", serif;
+  overflow-wrap: anywhere; font-variant-numeric: lining-nums tabular-nums }
+header { text-align: center; margin: 5mm 0 9mm; border-bottom: .7pt solid; padding-bottom: 5mm }
+.kicker { font-variant: small-caps; letter-spacing: .12em }
+h1 { font-size: 30pt; font-weight: normal; line-height: 1.15; margin: 2.5mm 0 }
+h2 { font-size: 16pt; margin: 6mm 0 2mm; line-height: 1.2 }
+h3 { font-size: 11.5pt; margin: 4mm 0 1mm }
+p { margin: 1.8mm 0 }
+nav { text-align: right } button { padding: .6em 1em; cursor: pointer }
+table { width: 100%; border-collapse: collapse; border-block: 1pt solid; margin: 2mm 0; font-size: 10pt }
+thead { display: table-header-group; border-bottom: .55pt solid }
+th,td { vertical-align: top; text-align: left; padding: 1.4mm 1.6mm }
+tbody tr + tr { border-top: .3pt solid #ccc }
+th { font-weight: 600 }
+.proposal th,.candidates th:first-child { width: 26% }
+.candidates { table-layout: fixed; font-size: 9pt }
+.candidates small { display: block; font-size: 8pt; font-weight: normal }
+.candidate-set { margin-bottom: 5mm; break-inside: avoid }
+.identity { font-size: 10pt; break-after: avoid }
+.notice { padding: 1.5mm 3mm; border-left: 1.5pt solid }
+figure { margin: 2mm 0 5mm; break-inside: avoid }
+figcaption { font-size: 10pt; line-height: 1.3; margin: 2mm 0 }
+.chart-pair { display: grid; grid-template-columns: 40fr 60fr; gap: 5mm; align-items: start }
+.chart-pair h3 { text-align: center; font-weight: normal; font-style: italic; margin: 1mm 0 }
+.chart-pair svg { display: block; width: 100%; height: auto; max-height: 82mm }
+.chart-pair svg text { font: 13px Arial, sans-serif; fill: #242424 }
+.figure-readings { font-size: 9pt }
+.figure-readings td,.figure-readings th { padding: .7mm 1.4mm }
 @media print {
- body { margin: 0; max-width: none; print-color-adjust: exact }
- nav { display: none } .chapter { break-before: page }
- h2,h3,h4,figcaption { break-after: avoid } tr,figure { break-inside: avoid } thead { display: table-header-group }
+ body { max-width: none; margin: 0; print-color-adjust: exact }
+ nav { display: none }
+ .chapter { break-before: page }
+ .plates { page: figures }
+ .plates h2 { margin-top: 2mm }
+ h2,h3,figcaption { break-after: avoid }
+ tr { break-inside: avoid }
 }
 
-.candidate-set { break-inside: avoid; margin-bottom: 5mm }
-.candidates { table-layout: fixed }
-.candidates th:first-child { width: 26% }
-.candidates th,.candidates td { padding: 1.3mm }
-.candidates small { display: block; font-size: 8pt; font-weight: normal; color: #3d555e }
-.identity { margin: 1mm 0 2mm; color: #38545d; break-after: avoid }
-.proposal-diamond { fill: #7541aa; stroke: white; stroke-width: .65 }
-.proposal-key { color: #7541aa }
-.figure-readings { margin-top: 2mm; font-size: 8.5pt }
-.many-tracks { margin-bottom: 2mm }
-.many-tracks .figure-readings td,.many-tracks .figure-readings th { padding-block: .15em }
-.many-tracks .sky-notes { font-size: 9pt; line-height: 1.2 }
-.many-tracks .position-panel svg { height: 47mm }
-.many-tracks h4 { margin-top: 2mm }
+.plate-note { margin: 2mm 0 0; font-size: 9.5pt }
+.chart-pair [data-chart="spatial"] text { font-size: 15px }

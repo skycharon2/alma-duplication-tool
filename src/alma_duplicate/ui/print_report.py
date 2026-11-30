@@ -1,6 +1,5 @@
 """Read-only scientific summary of one complete saved single-pointing report."""
 from dataclasses import dataclass, field
-import math
 
 from alma_duplicate.ui.queue_browser import presentation, report_header, result_bucket
 from alma_duplicate.ui.queue_spectral_display import continuum_windows
@@ -57,44 +56,6 @@ def comparison_rows(scope, request_criteria, spw, diameter):
                        evidence=scientific_operands(pair.get('criteria', [])))
 
 
-def tick_step(span):
-    """Choose a round display interval for roughly five axis divisions."""
-    ideal = span / 5
-    magnitude = 10 ** math.floor(math.log10(ideal))
-    return min((magnitude * n for n in (1, 2, 5, 10)), key=lambda n: abs(n - ideal))
-
-
-def figure_axes(rows):
-    axes = {}
-    spatial = [r['spatial'] for r in rows if r['spatial']['available']]
-    if spatial:
-        extent = max(abs(v) for s in spatial for point in [s['offset'], *(s['outline'] or [])] for v in point)
-        step = tick_step(2 * extent if extent else 2)
-        limit = max(1, math.ceil(extent / step))
-        axes['sky'] = dict(limit=limit * step, ticks=[i * step for i in range(-limit, limit + 1)])
-
-    values = []
-    for row in rows:
-        spectral = row['spectral']
-        if spectral['available']:
-            values.append(spectral['proposed'])
-            if spectral['kind'] == 'representative':
-                values.append(spectral['candidate'])
-            values.extend(v for band in row['bands'] for v in (band['low'], band['high']))
-    if values:
-        low, high = min(values), max(values)
-        # Coincident markers occupy separate rows, without inventing bandwidth.
-        span = high - low or max(abs(low) * 0.001, 0.001)
-        step = tick_step(span)
-        start = math.floor((low - span * 0.035) / step)
-        end = math.ceil((high + span * 0.035) / step)
-        ticks = [i * step for i in range(start, end + 1)]
-        precision = max(0, -math.floor(math.log10(step)))
-        axes['frequency'] = dict(low=ticks[0], high=ticks[-1],
-                                 ticks=[(v, f'{v:.{precision}f}') for v in ticks])
-    return axes
-
-
 def comparison_figures(document, context, index, spatial):
     data = dict(document=document, contexts=[context], context_indices=[index], spatial=spatial)
     page = 1
@@ -107,9 +68,10 @@ def comparison_figures(document, context, index, spatial):
                 variants = context.get('beam_variants') or [context]
                 scope = variants[row['beam_variant'] or 0]
                 row['spectral']['coverage'] = continuum_windows(scope.get('criteria', []))
-            spectrum = row['spectral']
-            bands = [spectrum] if spectrum.get('kind') == 'interval' else spectrum.get('coverage') or []
-            yield dict(row, origin=visual['origin'], bands=bands)
+            # Only chart operands enter the embedded plot, not the full criterion audit.
+            row.pop('criteria', None)
+            setup = visual['spectral_setups'].get(row.get('spectral_setup_id'))
+            yield row, visual['origin'], setup
         if page == visual['plot_pages']:
             return
         page += 1
@@ -143,29 +105,21 @@ class ScientificPrintProjection:
                 candidates.append(dict(id=context['context_id'], identity=identity, rows=rows,
                                        branches=context.get('branches', [])))
                 if include_figures:
-                    plotted = by_source.setdefault(group['source'], [])
-                    if len(plotted) < 8:
-                        for figure in comparison_figures(document, context, i, index['spatial']):
-                            plotted.append(dict(figure, candidate_number=candidate_number))
-                            if len(plotted) == 8:
+                    figure = by_source.setdefault(group['source'], dict(source=group['source'], rows=[],
+                                                                         spectral_setups={}))
+                    if len(figure['rows']) < 8:
+                        for row, origin, setup in comparison_figures(document, context, i, index['spatial']):
+                            row['display_number'] = candidate_number
+                            figure['rows'].append(row)
+                            figure['origin'] = origin
+                            if setup:
+                                figure['spectral_setups'][row['spectral_setup_id']] = setup
+                            if len(figure['rows']) == 8:
                                 break
             result.groups.append(dict(title=group['label'], source=group['source'], member=group['member'],
                                       projects=group['projects'], candidates=candidates))
 
-        colors = {}
-        palette = ('#2474b5', '#c07816', '#27834b', '#7954b3', '#cb512b', '#557580', '#8c7130')
-        for source, plotted in by_source.items():
-            if not plotted:
-                continue
-            for row in plotted:
-                identity = row['identity']
-                key = (source, identity.get('Project'),
-                       identity.get('Queue candidate') or identity.get('Member OUS') or row['id'])
-                if key not in colors:
-                    i = len(colors)
-                    colors[key] = palette[i] if i < len(palette) else f'hsl({i * 137.508 % 360},58%,43%)'
-                row['color'] = colors[key]
-            result.figures.append(dict(source=source, rows=plotted, axes=figure_axes(plotted)))
+        result.figures = [figure for figure in by_source.values() if figure['rows']]
         geometry = document.get('queue_geometry_assessment') or {}
         if geometry and not geometry.get('error'):
             result.geometry_counts = report_header(geometry)['candidate_counts']

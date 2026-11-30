@@ -20,6 +20,8 @@ def render_pdf(html):
         source = root / 'assessment.html'
         output = root / 'assessment.pdf'
         source.write_text(html, encoding='utf-8')
+        for name in ('visualization_view.js', 'visualization.js'):
+            shutil.copyfile(Path(__file__).with_name('static') / name, root / name)
         try:
             subprocess.run([
                 executable, '--headless', '--disable-background-networking', '--no-first-run',

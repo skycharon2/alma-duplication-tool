@@ -428,7 +428,7 @@ def create_app(config=None):
         download = request.args.get('download') == 'pdf'
         projection = ScientificPrintProjection.from_saved(document, inspection)
         css = (Path(app.static_folder) / 'print-report.css').read_text(encoding='utf-8') if download else None
-        html = render_template('print_report.html', doc=document, report=projection, pdf_css=css,
+        html = render_template('print_report.html', doc=document, report=projection, pdf_css=css, plot_nonce=token_hex(16),
             geometry=document.get('queue_geometry_assessment') or {}, failures=failures,
             proposal=proposal or document['request'].get('raw') or document['request']['normalized'],
             tables=candidate_tables(projection.groups))

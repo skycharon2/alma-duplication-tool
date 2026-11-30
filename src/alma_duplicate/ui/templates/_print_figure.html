@@ -1,41 +1,12 @@
-<h4>Position and beam coverage</h4>
-{% if fig.axes.sky %}
-{% set axis=fig.axes.sky %}{% set k=82/axis.limit %}
-<div class="position-panel"><svg viewBox="0 0 244 212" role="img" aria-label="Overlaid candidate footprints, east left and north up">
-{% for tick in axis.ticks %}{% set x=134-tick*k %}{% set y=90-tick*k %}
-<path class="grid" d="M{{ x }} 8V172 M52 {{ y }}H216"/>
-<text x="{{ x }}" y="186" text-anchor="middle">{{ '%.4g'|format(tick) }}</text>
-<text x="47" y="{{ y+4 }}" text-anchor="end">{{ '%.4g'|format(tick) }}</text>{% endfor %}
-<text class="axis-label" x="134" y="205" text-anchor="middle">East offset (arcsec) ←</text>
-<text class="axis-label" transform="translate(14 90) rotate(-90)" text-anchor="middle">North offset (arcsec)</text>
-{% for r in fig.rows if r.spatial.available %}{% set s=r.spatial %}
-{% if s.outline %}<polygon fill="none" stroke="{{ r.color }}" stroke-width="1.4" {% if r.source=='QUEUE' %}stroke-dasharray="5 3"{% endif %} points="{% for x,y in s.outline %}{{ 134+x*k }},{{ 90-y*k }} {% endfor %}"/>{% endif %}
-<circle cx="{{ 134+s.offset[0]*k }}" cy="{{ 90-s.offset[1]*k }}" r="5" fill="none" stroke="{{ r.color }}" stroke-width="1.6"/>{% endfor %}
-<path d="M134 86l4 4-4 4-4-4z" class="proposal-diamond"/></svg>
-<div class="sky-notes"><p><b class="proposal-key">◆ Proposed pointing</b><br>At (0, 0), east left and north up.</p>
-{% for r in fig.rows|unique(attribute='color') %}<p><strong style="color:{{ r.color }}">○ {{ r.identity.Target or r.label }}</strong> · {{ r.identity.Project or '' }}{% if r.identity.get('Member OUS') %}<br>{{ r.identity.get('Member OUS') }}{% endif %}<br>Candidates {% for v in fig.rows if v.color==r.color %}#{{ v.candidate_number }}{{ ', ' if not loop.last }}{% endfor %}</p>{% endfor %}
-<p>{{ 'Dashed' if fig.source=='QUEUE' else 'Solid' }} outlines show the recorded beam or region.</p></div></div>
-{% else %}<p>Position evidence unavailable for these comparisons.</p>{% endif %}
-<h4>Sky frequency and spectral windows</h4>
-{% if fig.axes.frequency %}
-{% set a=fig.axes.frequency %}{% macro x(v) %}{{ 112+460*(v-a.low)/(a.high-a.low) }}{% endmacro %}
-{% set spacing=18 if fig.rows|length > 5 else 23 %}{% set baseline=24+fig.rows|length*spacing %}
-<svg class="spectrum" viewBox="0 0 610 {{ baseline+42 }}" role="img" aria-label="Recorded comparisons on a shared sky frequency axis">
-{% for v,label in a.ticks %}<path class="grid" d="M{{ x(v) }} 5V{{ baseline }}"/><text x="{{ x(v) }}" y="{{ baseline+14 }}" text-anchor="middle">{{ label }}</text>{% endfor %}
-{% for r in fig.rows %}{% set y=16+loop.index0*spacing %}{% set f=r.spectral %}
-<text x="0" y="{{ y+4 }}">#{{ r.candidate_number }} · {{ 'SPW '~r.spw if r.spw != 'Not recorded' else 'Setup' }}</text>
-{% if f.available %}<path d="M112 {{ y }}H572" stroke="#e7eaec"/>
-{% for b in r.bands %}<path d="M{{ x(b.low) }} {{ y }}H{{ x(b.high) }}" stroke="{{ r.color }}" stroke-width="6"/>{% endfor %}
-{% if f.kind=='representative' %}<circle cx="{{ x(f.candidate) }}" cy="{{ y }}" r="4" stroke="{{ r.color }}" stroke-width="2" fill="white"/>{% endif %}
-<path transform="translate({{ x(f.proposed) }} {{ y }})" d="M0 -4l4 4-4 4-4-4z" class="proposal-diamond"/>
-{% else %}<text x="123" y="{{ y+4 }}">Frequency evidence unavailable</text>{% endif %}
-{% endfor %}
-<path class="axis" d="M112 {{ baseline }}H572"/><text class="axis-label" x="342" y="{{ baseline+32 }}" text-anchor="middle">Sky frequency (GHz)</text></svg>
-<p class="freq-values"><b class="proposal-key">◆</b> Proposed sky frequency · ○ Candidate representative frequency · ━ Recorded window coverage</p>
-{% else %}<p>Frequency evidence unavailable for these comparisons.</p>{% endif %}
+<div class="chart-pair">
+<div><h3>(a) Pointing offsets</h3><svg data-chart="spatial" viewBox="0 0 460 460" role="img" aria-label="Candidate footprints and proposed pointing"></svg></div>
+<div><h3>(b) Spectral coverage</h3><svg data-chart="spectral" role="img" aria-label="Recorded spectral setups and individual comparisons"></svg></div>
+</div>
+<figcaption><strong>Figure {{ loop.index }}.</strong> {{ fig.source|title }} comparisons for {{ report.summary.target }}. Diamonds mark proposed sky frequencies and the proposed pointing. In (a), outlines show half-power beams or recorded regions{% if fig.source=='QUEUE' %}; Queue outlines are dashed{% endif %}. In (b), bars show spectral coverage and dots mark representative frequencies. The first comparison is highlighted.</figcaption>
+<script type="application/json">{{ fig|tojson }}</script>
 <table class="figure-readings"><thead><tr><th>Comparison</th><th>Separation</th><th>Beam radius</th><th>Proposed (GHz)</th><th>Candidate (GHz)</th></tr></thead><tbody>
 {% for r in fig.rows %}{% set s=r.spatial %}{% set f=r.spectral %}
-<tr><th>#{{ r.candidate_number }}{% if r.spw != 'Not recorded' %} · SPW {{ r.spw }}{% endif %}{% if r.window %} · {{ r.window }}{% endif %}{% if s.diameter_m is number %} · {{ '%g'|format(s.diameter_m) }} m{% elif r.beam_variant is not none %} · Beam {{ r.beam_variant+1 }}{% endif %}</th>
+<tr><th><span data-color-number="{{ r.display_number }}">●</span> #{{ r.display_number }}{% if r.spw != 'Not recorded' %} · SPW {{ r.spw }}{% endif %}{% if r.window %} · {{ r.window }}{% endif %}{% if s.diameter_m is number %} · {{ '%g'|format(s.diameter_m) }} m{% elif r.beam_variant is not none %} · Beam {{ r.beam_variant+1 }}{% endif %}</th>
 <td>{{ ('%.4g'|format(s.separation_arcsec))~'″' if s.separation_arcsec is number else '—' }}</td><td>{{ ('%.4g'|format(s.radius_arcsec))~'″' if s.radius_arcsec is number else '—' }}</td>
 <td>{{ '%.8g'|format(f.proposed) if f.available else '—' }}</td><td>{% if f.candidate is number %}{{ '%.8g'|format(f.candidate) }}{% elif f.available %}{{ '%.8g'|format(f.low) }}–{{ '%.8g'|format(f.high) }}{% else %}—{% endif %}</td></tr>{% endfor %}
 </tbody></table>

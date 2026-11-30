@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>{{ report.summary.target }} · Duplication Assessment</title>
-{% if pdf_css %}<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><style>{{ pdf_css|safe }}</style>{% else %}<link rel="stylesheet" href="{{ url_for('static', filename='print-report.css') }}">{% endif %}</head><body>
+{% if pdf_css %}<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-{{ plot_nonce }}'"><style>{{ pdf_css|safe }}</style>{% else %}<link rel="stylesheet" href="{{ url_for('static', filename='print-report.css') }}">{% endif %}</head><body>
 {% set names = {'LINE':'Spectral line', 'CONTINUUM':'Continuum', 'ARCHIVE':'Archive', 'QUEUE':'Queue',
 'AUTO':'Automatic', 'EXPLICIT':'User specified', 'SKY':'sky frequency', 'REST':'rest frequency',
 'UNKNOWN':'Not specified', 'USABLE':'usable', 'NOMINAL':'nominal',
@@ -23,19 +23,22 @@
 {% else %}{{ v }}{% endif %}
 {%- endmacro %}
 <nav><button type="button" onclick="window.print()">Print / Save as PDF</button></nav>
-<header><div class="kicker">ALMA DUPLICATION CHECK TOOL</div><p>Scientific Report</p><h1>Duplication Assessment</h1>
-<p>{{ report.summary.target }} · Single Pointing · {% for intent in report.summary.intents %}{{ names.get(intent,intent) }}{{ ' / ' if not loop.last }}{% endfor %} · {{ doc.generated_at or 'Date not recorded' }}</p></header>
-<h2>01 — Assessment overview</h2>
+<header><div class="kicker">ALMA · Scientific report</div><h1>Duplication Assessment</h1>
+<p>{{ report.summary.target }} · Single Pointing · {% for intent in report.summary.intents %}{{ names.get(intent,intent) }}{{ ' / ' if not loop.last }}{% endfor %} · {{ doc.generated_at[:10] if doc.generated_at else 'Date not recorded' }}</p></header>
+<h2>1. Assessment overview</h2>
 {% if failures or report.sources|selectattr('attention')|list or geometry.error %}<p class="notice"><b>Search or evidence is incomplete.</b> Interpret these results within the recorded scope.</p>{% endif %}
 {% for failure in failures %}<p>Unavailable assessment branch · {{ failure }}</p>{% endfor %}
 {% if geometry.error %}<p>Queue geometry assessment · {{ geometry.error }}</p>{% endif %}
 <table><thead><tr><th>Standard comparisons</th><th>Matching</th><th>Not met</th><th>Unresolved</th><th>Missing / conflicting</th></tr></thead><tbody>
 {% for c in report.summary.counts %}<tr><th>{{ names.get(c.intent,c.intent) }}</th><td>{{ c.met }}</td><td>{{ c.not_met }}</td><td>{{ c.review }}</td><td>{{ c.unreported }}</td></tr>{% endfor %}</tbody></table>
 {% if report.summary.excluded %}<p>{{ report.summary.excluded }} explicitly excluded TP contexts.</p>{% endif %}
+{% for group in report.attention if group.get('category') == 'QUEUE_SCAN' %}
+<p class="plate-note"><b>Scientific limitations.</b> {{ group.title }} · Queue spectral scans cannot be evaluated with the regular spectral window criteria. The affected comparisons remain unresolved.</p>
+{% endfor %}
 {% if report.geometry_counts %}<p>Queue geometry configurations · {{ report.geometry_counts.matching }} matching · {{ report.geometry_counts.not_met }} not met · {{ report.geometry_counts.review }} unresolved</p>{% endif %}
 {% for s in report.sources %}<p><b>{{ s.name }} · {{ s.label }}</b><br>{{ s.notes|join(' ') }}</p>{% endfor %}
 <p><b>Search scope</b> · {{ value(doc.request.raw_search_options or doc.request.search_options or {}) }}{% if doc.plan and doc.plan.retrieval_radius_deg is number %} · Retrieval radius {{ doc.plan.retrieval_radius_deg }} deg{% endif %}</p>
-<h2>02 — Proposed observation</h2>
+<h2>2. Proposed observation</h2>
 <table class="proposal"><tbody>
 {% for k,v in proposal.items() if k not in hidden and k not in ('target_kind','geometry','intents','target_name') and v is not none and v != [] %}
 {% if k == 'sensitivities' %}{% for sensitivity in v %}
@@ -45,15 +48,14 @@
 {% for item in v %}<tr><th>{{ field_names.get(k,k|replace('_',' ')|capitalize) }} {{ loop.index }}</th><td>{{ value(item,k) }}</td></tr>{% endfor %}
 {% else %}<tr><th>{{ field_names.get(k,k|replace('_',' ')|capitalize) }}</th><td>{{ value(v,k) }}</td></tr>{% endif %}{% endfor %}
 </tbody></table>
-<section class="chapter"><h2>03 — Duplication candidates</h2>
+<section class="chapter"><h2>3. Duplication candidates</h2>
 {% include '_print_candidates.html' %}</section>
-<section class="chapter"><h2>04 — Scientific visualizations</h2>
+<section class="chapter plates"><h2>4. Scientific visualizations</h2>
 {% if report.figures %}<p>Up to eight comparisons per source, in saved order. Numbers refer to the candidate tables.</p>{% endif %}
-{% for fig in report.figures %}<figure class="{{ 'many-tracks' if fig.rows|length > 5 }}"><figcaption>{{ fig.source|title }} · {{ fig.rows|length }} plotted comparison{{ 's' if fig.rows|length != 1 }}</figcaption>
+{% for fig in report.figures %}<figure id="plate-{{ loop.index }}" data-print-comparisons>
 {% include '_print_figure.html' %}</figure>
 {% else %}<p>No representative figure with bound comparison evidence is available.</p>{% endfor %}
-{% for group in report.attention if group.get('category') == 'QUEUE_SCAN' %}
-<h2>Scientific limitations</h2>
-<p><b>{{ group.title }}</b> · Queue spectral scans cannot be evaluated with the regular spectral window criteria. The affected comparisons remain unresolved.</p>
-{% endfor %}</section>
-</body></html>
+</section>
+{% if report.figures %}{% for name in ('visualization_view.js','visualization.js') %}
+<script nonce="{{ plot_nonce }}" src="{{ name if pdf_css else url_for('static',filename=name) }}"></script>
+{% endfor %}{% endif %}</body></html>
