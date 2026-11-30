@@ -58,3 +58,5 @@ figcaption { font-size: 10pt; line-height: 1.3; margin: 2mm 0 }
 
 .mosaic-comparison caption { text-align: left; font-weight: bold; margin: 2mm 0; break-after: avoid }
 .mosaic-comparison .spectrum-heading { background: #f0f3f5; break-after: avoid }
+
+.batch-print-summary { table-layout: fixed }

@@ -165,7 +165,6 @@ def create_app(config=None):
     progress = ProgressStore()
     app.extensions["assessment_progress"] = progress
     from alma_duplicate.ui.batch_routes import register_batch_routes
-    register_batch_routes(app, configured, runs, progress)
 
     @app.before_request
     def expire_runs():
@@ -446,6 +445,8 @@ def create_app(config=None):
             date = 'undated'
         return send_file(BytesIO(pdf), mimetype='application/pdf', as_attachment=True,
                          download_name=f'{target}-duplication-assessment-{date}.pdf')
+
+    register_batch_routes(app, configured, runs, progress, print_response)
 
     @app.get("/reports/<report_id>/print")
     def report_print(report_id):
