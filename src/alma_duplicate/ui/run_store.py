@@ -138,7 +138,7 @@ class RunStore:
     This is one local process, not an authenticated persistent report service.
     """
 
-    def __init__(self, max_runs=20, max_bytes=DEFAULT_DISK_BYTES, *,
+    def __init__(self, max_runs=40, max_bytes=DEFAULT_DISK_BYTES, *,
                  max_age=DEFAULT_MAX_AGE, directory=None, clock=time.monotonic,
                  max_batches=20, max_batch_bytes=1_000_000):
         if any(type(v) is not int or v < 1 for v in (max_runs, max_bytes, max_age)):
