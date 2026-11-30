@@ -1,0 +1,115 @@
+"""Read-only scientific summary of one complete saved single-pointing report."""
+from collections import Counter
+from dataclasses import dataclass, field
+
+from alma_duplicate.ui.queue_browser import presentation, report_header, result_bucket
+from alma_duplicate.ui.report_pages import report_projection
+from alma_duplicate.ui.report_view import context_identity, criterion_status, criterion_view
+from alma_duplicate.ui.visualization import visualization_data
+
+
+def supported(document):
+    proposal = (document.get('request') or {}).get('normalized') or {}
+    return proposal.get('geometry') == 'SINGLE_POINTING' and proposal.get('target_kind') == 'FIXED'
+
+
+def scientific_operands(records):
+    result = []
+    for record in records:
+        view = criterion_view(record)
+        derived = {f['key']: f for f in view['derived']}
+        # Position often stores the actual operands only in the derived quantities.
+        facts = [derived[k] for k in ('separation_deg', 'candidate_radius_deg', 'sky_frequency_ghz',
+                                      'theta_plan_arcsec', 'theta_archive_arcsec', 'theta_queue_arcsec')
+                 if k in derived]
+        result.append(dict(label=view['label'], proposed=view['proposed'], candidate=view['candidate'],
+                           facts=facts, status=criterion_status(record)))
+    return result
+
+
+def comparison_rows(scope, request_criteria, spw, diameter):
+    for branch in scope.get('branches', []):
+        intent, status = branch['branch'], branch['status']
+        if status == 'CRITERIA_NOT_MET':
+            continue
+        records = scope.get('criteria', [])
+        if intent == 'CONTINUUM':
+            records = [r for r in request_criteria if r['criterion_id'] == 'CONT-SETUP'] + records
+        pairs = scope.get('line_pairs', []) if intent == 'LINE' else []
+        yield dict(intent=intent, status=status, diameter=diameter, spw=spw,
+                   window=None, reasons=branch.get('reasons', []),
+                   evidence=scientific_operands(records) if not pairs and status == 'CRITERIA_MET' else [])
+        for pair in pairs:
+            if pair.get('status') == 'CRITERIA_NOT_MET':
+                continue
+            ref = (pair.get('attempt') or {}).get('reference') or pair.get('reference') or {}
+            token = (ref.get('candidate_association') or {}).get('spw_token')
+            yield dict(intent=intent, status=pair.get('status') or pair.get('truth'), diameter=diameter,
+                       spw=token if token is not None else ref.get('spw_number', spw),
+                       window=ref.get('proposed_window_id'), reasons=pair.get('reasons', []),
+                       evidence=scientific_operands(pair.get('criteria', [])))
+
+
+@dataclass
+class ScientificPrintProjection:
+    summary: dict
+    sources: list
+    attention: list
+    groups: list = field(default_factory=list)
+    figures: list = field(default_factory=list)
+    geometry_counts: dict = field(default_factory=dict)
+    limitations: Counter = field(default_factory=Counter)
+
+    @classmethod
+    def from_saved(cls, document, inspection):
+        index = report_projection(document, inspection)
+        result = cls(index['summary'], index['source_overview'], index['attention'])
+        plotted = set()
+        for group in index['groups']:
+            candidates = []
+            for i in group['entries']:
+                context = document['context_evaluations'][i]
+                identity = dict(context_identity(context))
+                rows = []
+                for scope in context.get('beam_variants') or [context]:
+                    rows.extend(comparison_rows(scope, document.get('request_criteria', []),
+                                                identity.get('SPW'), scope.get('diameter_m')))
+                candidates.append(dict(id=context['context_id'], identity=identity, rows=rows,
+                                       branches=context.get('branches', [])))
+                if group['source'] not in plotted:
+                    visual = visualization_data(dict(document=document, contexts=[context],
+                                                     context_indices=[i], spatial=index['spatial']))
+                    for row in visual['rows']:
+                        if row['spatial']['available'] or row['spectral']['available']:
+                            result.figures.append(dict(row, context_id=context['context_id'],
+                                                       origin=visual['origin']))
+                            plotted.add(group['source'])
+                            break
+            result.groups.append(dict(title=group['label'], source=group['source'],
+                                      projects=group['projects'], candidates=candidates))
+
+        geometry = document.get('queue_geometry_assessment') or {}
+        if geometry:
+            result.geometry_counts = report_header(geometry)['candidate_counts']
+            if geometry.get('error'):
+                result.limitations[str(geometry['error'])] += 1
+        for entry in presentation(geometry):
+            candidate = entry['candidate']
+            ownership = candidate.get('pointing_ownership') or {}
+            bucket = result_bucket(candidate)
+            for array in ownership.get('unassessed_arrays', []):
+                result.limitations[f'{array} pointing geometry unassessed (UNKNOWN)'] += 1
+            science = candidate.get('science') or {}
+            if bucket != 'matching':
+                if bucket == 'review':
+                    for reason in {r for b in science.get('branches', []) for r in b.get('reasons', [])}:
+                        result.limitations[reason] += 1
+                continue
+            rows = []
+            for scope in science.get('variants', []):
+                rows.extend(comparison_rows(scope, [], None, scope.get('diameter_m')))
+            identity = {'Target': entry['target'], 'Geometry': entry['kind'], **ownership}
+            result.groups.append(dict(title=candidate['candidate_id'], source='QUEUE',
+                projects=[entry['project']], candidates=[dict(id=candidate['candidate_id'],
+                    identity=identity, rows=rows, branches=science.get('branches', []))]))
+        return result
