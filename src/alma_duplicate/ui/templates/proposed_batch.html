@@ -28,22 +28,35 @@ PKS1830-211,18:33:39.937,-21:03:39.80,0.886</pre>
 <button type="submit" name="action" value="scope" data-update-scope hidden>Update source selection</button>
 {% if preview %}
 {% if restored_source_name %}<p class="field-note" role="status">Restored source list <strong>{{ restored_source_name }}</strong>. To replace it, choose another file and select Preview source list.</p>{% endif %}
-<div class="batch-table-scroll" role="region" aria-label="Source-list preview" tabindex="0"><table class="batch-table"><caption>{{ preview.row_count }} targets · {{ preview.format|upper }} · ICRS</caption><thead><tr><th scope="col">Line / target</th><th scope="col">RA / Dec</th><th scope="col">Redshift</th><th scope="col">Validation</th></tr></thead><tbody>
+{% set needs_input = preview_checks.values()|selectattr('needs_input')|list|length %}
+<div class="preview-toolbar"{% if preflights %} data-preflight-result{% endif %}>
+<p><strong>{{ preview.row_count - needs_input }}</strong> {{ 'ready to query' if preflights else 'valid source rows' }} · <strong>{{ needs_input }}</strong> {{ 'needs' if needs_input == 1 else 'need' }} input</p>
+{% if needs_input and needs_input < preview.row_count %}<button type="button" class="button" id="preview-needs-input" aria-controls="source-preview-table" aria-pressed="false" hidden>Only show targets needing input</button>{% endif %}
+</div>
+{% if preflights %}<p id="preview-stale" class="field-note" hidden>Inputs changed. Validate again to update target checks.</p>{% endif %}
+<div class="batch-table-scroll" role="region" aria-label="Source-list preview" tabindex="0"><table class="batch-table" id="source-preview-table"><caption>{{ preview.row_count }} targets · {{ preview.format|upper }} · ICRS</caption><thead><tr><th scope="col">Line / target</th><th scope="col">RA / Dec</th><th scope="col">Redshift</th><th scope="col">Validation</th></tr></thead><tbody>
 {% for source in preview.sources %}
 {% set errors = source.issues|selectattr('severity', 'equalto', 'ERROR')|list %}
 {% set coordinate_errors = errors|selectattr('field', 'in', ('ra', 'dec'))|list %}
 {% set redshift_errors = errors|selectattr('field', 'equalto', 'redshift')|list %}
-<tr>
+{% set check = preview_checks[source.source_id] %}
+<tr data-needs-input="{{ 'true' if check.needs_input else 'false' }}">
 <th scope="row">{{ source.line_number }} · {{ source.name or 'Missing name' }}</th>
-<td>{{ source.original.get('ra', '—') or '—' }}<br>{{ source.original.get('dec', '—') or '—' }}
-{% if coordinate_errors %}{% for issue in coordinate_errors %}<p class="batch-input-error"><strong>{{ 'RA' if issue.field == 'ra' else 'Dec' }}</strong> {{ issue.message }}</p>{% endfor %}
-{% elif source.ra_deg is not none and source.dec_deg is not none %}<span class="batch-input-status">Valid ICRS position</span>{% endif %}
+<td>{% for field in ('ra', 'dec') %}
+<div>{{ 'RA' if field == 'ra' else 'Dec' }} {{ source.original.get(field) or '—' }}
+{% for issue in coordinate_errors if issue.field == field %}<p class="batch-input-error">{{ issue.message }}</p>{% endfor %}</div>
+{% endfor %}
+{% if not coordinate_errors and source.ra_deg is not none and source.dec_deg is not none %}<span class="batch-input-status">Valid ICRS position</span>{% endif %}
 </td>
 <td>{% if redshift_errors %}{{ source.original.get('redshift') }}
 {% for issue in redshift_errors %}<p class="batch-input-error">{{ issue.message }}</p>{% endfor %}
 {% elif source.redshift is not none %}{{ source.redshift }}<span class="batch-input-status">{{ 'Valid blueshift' if source.redshift|float < 0 else 'Valid redshift' }}</span>
 {% else %}<span class="batch-input-status">Not supplied</span>{% endif %}</td>
-<td><strong class="{{ 'batch-input-status' if source.is_valid else 'batch-input-error' }}">{{ 'Valid row' if source.is_valid else 'Correct this row' }}</strong>
+<td>{% if preflights %}<div data-preflight-result><strong class="{{ 'batch-input-error' if check.needs_input else 'batch-input-status' }}">{{ 'Needs input' if check.needs_input else 'Ready to query' }}</strong>
+{% for label, ready, issues in check.diagnostics %}
+<details class="batch-diagnostics"{% if not ready %} open{% endif %}><summary>{{ label }} · {{ 'Ready' if ready else 'Needs input' }}</summary>
+<ul>{% for issue in issues %}<li>{{ issue.message }} <small>{{ issue.path }}</small></li>{% endfor %}</ul></details>
+{% endfor %}</div>{% else %}<strong class="{{ 'batch-input-status' if source.is_valid else 'batch-input-error' }}">{{ 'Valid row' if source.is_valid else 'Correct this row' }}</strong>{% endif %}
 {% for issue in source.issues if issue not in coordinate_errors and issue not in redshift_errors %}<p class="field-note" data-category="{{ issue.severity }}">{{ issue.field }}: {{ issue.message }}</p>{% endfor %}
 {% if not source.original %}<code>{{ source.raw_line }}</code>{% endif %}</td>
 </tr>
@@ -61,11 +74,8 @@ PKS1830-211,18:33:39.937,-21:03:39.80,0.886</pre>
 <section class="observation-summary"><h2>This batch</h2><p>{{ preview.row_count if preview else 0 }} independent targets</p><p>One shared scientific setup</p><p>{{ values.get('sources', [])|join(' + ') or 'No data source selected' }}</p></section>
 <section id="validation" tabindex="-1" aria-live="polite" {% if preflights %}data-validated="true"{% endif %}><h2>Input status</h2>
 <div id="validation-current">
-{% if preflights %}{% for purpose, batch in preflights.items() %}
-{% if purpose != 'combined' %}<h3>{{ 'Spectral line' if purpose == 'LINE' else 'Continuum' }}</h3>{% endif %}
-<p>All targets ready: <strong>{{ 'Yes' if batch.is_valid and batch.can_search else 'No' }}</strong></p>
-{% for child in batch.sources %}<details class="batch-diagnostics" {% if not child.validation.is_valid or not child.validation.can_search %}open{% endif %}><summary>{{ child.source.name }} · {{ 'Ready' if child.validation.is_valid and child.validation.can_search else 'Needs input' }}</summary><ul class="diagnostic-list">{% for issue in child.validation.issues %}<li>{{ issue.message }}<br><small>{{ issue.category }} · {{ issue.path }}</small></li>{% else %}<li>No input diagnostics.</li>{% endfor %}</ul></details>{% endfor %}
-{% endfor %}<p class="field-note">Readiness describes input, not a duplication verdict.</p>
+{% if preflights %}<p>All targets ready: <strong>{{ 'No' if preview_checks.values()|selectattr('needs_input')|list else 'Yes' }}</strong></p>
+<a href="#source-preview-table">Review target checks</a>
 {% else %}<p>Preview your source list, enter the shared requirements, then validate all targets.</p>{% endif %}
 </div><p id="validation-stale" hidden>Inputs changed. Validate again to refresh these diagnostics.</p>
 {% if edit_notice %}<p role="status">{{ edit_notice }}{% if original_assessment_url %} <a href="{{ original_assessment_url }}">View original assessment</a>{% endif %}</p>{% endif %}</section>

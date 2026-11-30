@@ -213,9 +213,23 @@ function initializeForm(form) {
       form.requestSubmit(updateScope);
     }
   });
+  const previewFilter = form.querySelector('#preview-needs-input');
+  const previewRows = form.querySelectorAll('#source-preview-table [data-needs-input]');
+  if (previewFilter) {
+    previewFilter.hidden = false;
+    previewFilter.addEventListener('click', () => {
+      const active = previewFilter.getAttribute('aria-pressed') !== 'true';
+      previewFilter.setAttribute('aria-pressed', String(active));
+      for (const row of previewRows) row.hidden = active && row.dataset.needsInput === 'false';
+    });
+  }
   form.addEventListener('input', () => {
     const status = document.querySelector('[data-validated]');
     if (status) {
+      for (const item of form.querySelectorAll('[data-preflight-result]')) item.hidden = true;
+      for (const row of previewRows) row.hidden = false;
+      const previewStale = form.querySelector('#preview-stale');
+      if (previewStale) previewStale.hidden = false;
       status.querySelector('#validation-current').hidden = true;
       status.querySelector('#validation-stale').hidden = false;
       for (const strong of status.querySelectorAll('strong')) strong.textContent = 'Revalidate';

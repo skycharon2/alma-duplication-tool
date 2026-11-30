@@ -262,3 +262,8 @@
 }
 .batch-input-status { color: var(--muted); }
 .batch-input-error { color: #8a331e; }
+
+.preview-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; }
+.preview-toolbar p { margin: 0; }
+.preview-toolbar button[aria-pressed="true"] { background: #dceefa; border-color: #98bbd1; }
+.preview-toolbar[hidden], .preview-toolbar button[hidden] { display: none; }

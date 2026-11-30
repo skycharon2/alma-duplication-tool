@@ -20,6 +20,23 @@ from alma_duplicate.ui.proposed import initial_form, read_form
 from alma_duplicate.ui.runs import ARCHIVE_CONNECTIONS
 
 
+def _preview_checks(preview, preflights, intents):
+    checks = {}
+    for source in (preview or {}).get('sources', []):
+        checks[source['source_id']] = {'needs_input': not source['is_valid'], 'diagnostics': []}
+    for purpose, batch in (preflights or {}).items():
+        mode = intents[0] if purpose == 'combined' and len(intents) == 1 else purpose
+        label = {'LINE': 'Spectral line', 'CONTINUUM': 'Continuum'}.get(mode, 'Shared input checks')
+        for child in batch['sources']:
+            result = child['validation']
+            ready = result.is_valid and result.can_search
+            check = checks[child['source']['source_id']]
+            check['needs_input'] |= not ready
+            if result.issues or not ready:
+                check['diagnostics'].append((label, ready, result.issues))
+    return checks
+
+
 def register_batch_routes(app, configured, runs, progress, print_response):
     routes = Blueprint('batch', __name__)
     uploads = OwnedUploadStore()
@@ -153,6 +170,13 @@ def register_batch_routes(app, configured, runs, progress, print_response):
                         try:
                             preflights = {'combined': prepare_batch_form(state.values, state.rows,
                                 upload['raw'], format=upload['format'], require_line_complete=True)}
+                            intents = state.values.get('intents', [])
+                            if len(intents) > 1 and (action == 'validate' or
+                                    not all(preflights['combined'][k] for k in ('is_valid', 'can_search'))):
+                                for intent in intents:
+                                    preflights[intent] = prepare_batch_form(
+                                        state.values | {'intents': [intent]}, state.rows,
+                                        upload['raw'], format=upload['format'], require_line_complete=True)
                             if action == 'assess':
                                 response = assess(state, upload, submission, preflights)
                                 if response is not None:
@@ -173,6 +197,7 @@ def register_batch_routes(app, configured, runs, progress, print_response):
             submission = token_hex(16)
         return render_template('proposed_batch.html', **form_context(state, configured),
             batch_entry=True, mosaic_entry=False, preview=preview, preflights=preflights,
+            preview_checks=_preview_checks(preview, preflights, state.values.get('intents', [])),
             restored_source_name=upload['filename'] if upload and upload.get('restored') else None,
             batch_csrf=csrf, submission_token=submission,
             form_action=url_for('batch.proposed'),
