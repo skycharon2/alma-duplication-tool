@@ -103,6 +103,21 @@ def test_real_run_overview_exports_history_and_existing_report_links(client, v2,
     assert b'2 targets' not in other.get('/reports').data
 
 
+def test_twenty_target_txt_keeps_all_forty_reports_available(client):
+    raw = ('name ra dec redshift\n' + ''.join(
+        f'target-{index} 201.365 -43.019 0.024\n' for index in range(20))).encode()
+    preview, data = upload(client, raw=raw, format='txt')
+    assert preview.status_code == 200 and b'20 targets' in preview.data
+    response = client.post('/proposed/batch', data=data | dict(action='assess'))
+    assert response.status_code == 303
+    manifest = client.get(response.location + '/download/manifest').json
+    assert manifest['execution_complete'] and len(manifest['sources']) == 20
+    reports = [report for source in manifest['sources'] for report in source['reports']]
+    assert len(reports) == 40
+    assert all(report['state'] == 'COMPLETED' and report['availability'] == 'AVAILABLE'
+               for report in reports)
+
+
 def test_invalid_rows_and_failed_replacement_never_run_old_upload(client, monkeypatch):
     monkeypatch.setattr(BrowserAssessment, 'assess', lambda *a: pytest.fail('Assessment invoked'))
     page, data = upload(client, raw=b'name,ra,dec,redshift\nblue,0,0,-0.001\nzero,1,90,0\nbad,360,0,-1')
