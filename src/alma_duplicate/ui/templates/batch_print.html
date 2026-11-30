@@ -5,11 +5,16 @@
 {% set intents = batch.shared_setup.document.request.intents %}
 <header><div class="kicker">ALMA · Scientific report</div><h1>Batch Duplication Assessment</h1>
 <p>{% if batch.name %}{{ batch.name }} · {% endif %}{{ batch.sources|length }} targets · {{ batch.created_at[:10] }}</p></header>
-<h2>1. Results by target</h2>
+<section class="batch-contents" aria-labelledby="contents"><h2 id="contents">Contents</h2>
+<a href="#results">1. Results by target</a>
+<ol>{% for item in batch.sources %}{% set number=loop.index %}<li><b>{{ item.source.name }}</b>
+{% for child in item.reports %} · <a href="#{{ 'details' if child.result.tables else 'result' }}-{{ number }}-{{ child.purpose }}">{{ names.get(child.purpose,child.purpose) }}</a>{% endfor %}</li>{% endfor %}</ol>
+</section>
+<h2 id="results">1. Results by target</h2>
 {% if not batch.execution_complete %}<p class="notice">Batch execution in progress.</p>{% endif %}
 <table class="batch-print-summary"><colgroup><col style="width:16%"><col style="width:21%"><col style="width:11%">{% for intent in intents %}<col>{% endfor %}</colgroup><thead><tr><th>Target</th><th>ICRS position (deg)</th><th>Redshift</th>{% for intent in intents %}<th>{{ names.get(intent,intent) }}</th>{% endfor %}</tr></thead><tbody>
-{% for item in batch.sources %}<tr><th>{{ loop.index }}. {{ item.source.name }}</th><td>RA {{ item.source.ra_deg }}<br>Dec {{ item.source.dec_deg }}</td><td>{{ item.source.redshift if item.source.redshift is not none else '—' }}</td>
-{% for intent in intents %}<td>{% for child in item.reports if child.purpose == intent %}{% set r=child.result %}
+{% for item in batch.sources %}{% set number=loop.index %}<tr><th>{{ loop.index }}. {{ item.source.name }}</th><td>RA {{ item.source.ra_deg }}<br>Dec {{ item.source.dec_deg }}</td><td>{{ item.source.redshift if item.source.redshift is not none else '—' }}</td>
+{% for intent in intents %}<td id="result-{{ number }}-{{ intent }}">{% for child in item.reports if child.purpose == intent %}{% set r=child.result %}
 {% if r.matches is defined %}{{ 'Assessment incomplete' if r.incomplete and not r.matches else r.matches ~ ' matching' }}{% if r.geometry is number and (r.geometry or not r.incomplete) %}<br>Queue geometry · {{ r.geometry }} matching{% endif %}
 {% else %}{{ r.status }}{% endif %}{% if r.note %}<br>{{ r.note }}{% endif %}
 {% else %}Report unavailable{% endfor %}</td>{% endfor %}</tr>{% endfor %}
@@ -18,7 +23,8 @@
 {% set details=namespace(started=false) %}
 {% for item in batch.sources %}{% set target_number=loop.index %}{% for child in item.reports if child.result.tables %}
 {% if not details.started %}<section class="chapter"><h2>2. Matching candidates</h2>{% set details.started=true %}{% endif %}
-<h3>{{ target_number }}. {{ item.source.name }} · {{ names.get(child.purpose,child.purpose) }}</h3>
+<h3 id="details-{{ target_number }}-{{ child.purpose }}">{{ target_number }}. {{ item.source.name }} · {{ names.get(child.purpose,child.purpose) }}</h3>
 {% with tables=child.result.tables %}{% include '_print_candidates.html' %}{% endwith %}
+<p class="batch-return"><a href="#contents">Back to contents</a></p>
 {% endfor %}{% endfor %}{% if details.started %}</section>{% endif %}
 </body></html>

@@ -102,6 +102,14 @@ def test_real_run_overview_exports_history_and_existing_report_links(client, v2,
     assert pdf.mimetype == 'application/pdf' and pdf.data == b'%PDF-test'
     assert manifest.json['created_at'][:10] in pdf.headers['Content-Disposition']
     paper = BeautifulSoup(rendered[0], 'html.parser')
+    contents = paper.select('.batch-contents li')
+    assert len(contents) == len(manifest.json['sources'])
+    for number, entry in enumerate(contents, 1):
+        for link, child in zip(entry.select('a'), manifest.json['sources'][number-1]['reports'], strict=True):
+            anchor = link['href'][1:]
+            assert anchor.endswith(f"-{number}-{child['purpose']}")
+            assert paper.find(id=anchor) is not None
+    assert paper.select('a[href="#contents"]')
     targets = paper.select('.batch-print-summary tbody tr')
     assert len(targets) == len(manifest.json['sources'])
     for row, source in zip(targets, manifest.json['sources'], strict=True):
