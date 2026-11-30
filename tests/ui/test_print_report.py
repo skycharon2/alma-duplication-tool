@@ -17,6 +17,7 @@ def test_all_group_pages_and_line_pairs_survive_without_changing_report():
         c['context_id'] for c in document['context_evaluations']]
     assert result.summary['counts'][0]['met'] == 22
     assert len(result.figures) == 1
+    assert [r['candidate_number'] for r in result.figures[0]['rows']] == list(range(1, 9))
     assert document == before
     document = serialized(report())
     context = document['context_evaluations'][0]
@@ -153,14 +154,13 @@ def test_print_translates_saved_continuum_settings(tmp_path):
 def test_print_axes_for_coincident_markers_and_multiple_windows():
     from alma_duplicate.ui.print_report import figure_axes
 
-    row = dict(spatial=dict(available=True, offset=[0, 0], outline=None),
+    row = dict(bands=[], spatial=dict(available=True, offset=[0, 0], outline=None),
                spectral=dict(available=True, kind='representative', proposed=230, candidate=230))
-    axes = figure_axes(row)
+    axes = figure_axes([row])
     assert axes['sky']['limit'] > 0 and 0 in axes['sky']['ticks']
     assert axes['frequency']['low'] < 230 < axes['frequency']['high']
-    assert axes['frequency']['bands'] == []
-    row['spectral']['coverage'] = [
+    row['bands'] = [
         dict(spw=1, low=222.0, high=223.5), dict(spw=2, low=250.0, high=251.5)]
-    axes = figure_axes(row)
+    axes = figure_axes([row])
     assert axes['frequency']['low'] <= 222 < 251.5 <= axes['frequency']['high']
-    assert [band['spw'] for band in axes['frequency']['bands']] == [1, 2]
+    assert all(a < b for a, b in zip(axes['frequency']['ticks'], axes['frequency']['ticks'][1:]))

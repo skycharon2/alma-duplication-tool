@@ -1,42 +1,41 @@
-{% set s = fig.spatial %}
-<h4>Position and primary beam</h4>
-{% if s.available %}
-{% set axis = fig.axes.sky %}{% set k = 74 / axis.limit %}
-<div class="position-panel">
-<svg viewBox="0 0 248 208" role="img" aria-label="Sky offsets in arcseconds, east left and north up">
-{% for tick in axis.ticks %}
-{% set x = 130-tick*k %}{% set y = 89-tick*k %}
-<path class="grid" d="M{{ x }} 15V163 M56 {{ y }}H204"/>
-<text x="{{ x }}" y="179" text-anchor="middle">{{ '%.4g'|format(tick) }}</text>
-<text x="49" y="{{ y+4 }}" text-anchor="end">{{ '%.4g'|format(tick) }}</text>
+<h4>Position and beam coverage</h4>
+{% if fig.axes.sky %}
+{% set axis=fig.axes.sky %}{% set k=82/axis.limit %}
+<div class="position-panel"><svg viewBox="0 0 244 212" role="img" aria-label="Overlaid candidate footprints, east left and north up">
+{% for tick in axis.ticks %}{% set x=134-tick*k %}{% set y=90-tick*k %}
+<path class="grid" d="M{{ x }} 8V172 M52 {{ y }}H216"/>
+<text x="{{ x }}" y="186" text-anchor="middle">{{ '%.4g'|format(tick) }}</text>
+<text x="47" y="{{ y+4 }}" text-anchor="end">{{ '%.4g'|format(tick) }}</text>{% endfor %}
+<text class="axis-label" x="134" y="205" text-anchor="middle">East offset (arcsec) ←</text>
+<text class="axis-label" transform="translate(14 90) rotate(-90)" text-anchor="middle">North offset (arcsec)</text>
+{% for r in fig.rows if r.spatial.available %}{% set s=r.spatial %}
+{% if s.outline %}<polygon fill="none" stroke="{{ r.color }}" stroke-width="1.4" {% if r.source=='QUEUE' %}stroke-dasharray="5 3"{% endif %} points="{% for x,y in s.outline %}{{ 134+x*k }},{{ 90-y*k }} {% endfor %}"/>{% endif %}
+<circle cx="{{ 134+s.offset[0]*k }}" cy="{{ 90-s.offset[1]*k }}" r="5" fill="none" stroke="{{ r.color }}" stroke-width="1.6"/>{% endfor %}
+<path d="M134 86l4 4-4 4-4-4z" class="proposal-diamond"/></svg>
+<div class="sky-notes"><p><b class="proposal-key">◆ Proposed pointing</b><br>At (0, 0), east left and north up.</p>
+{% for r in fig.rows|unique(attribute='color') %}<p><strong style="color:{{ r.color }}">○ {{ r.identity.Target or r.label }}</strong> · {{ r.identity.Project or '' }}{% if r.identity.get('Member OUS') %}<br>{{ r.identity.get('Member OUS') }}{% endif %}<br>Candidates {% for v in fig.rows if v.color==r.color %}#{{ v.candidate_number }}{{ ', ' if not loop.last }}{% endfor %}</p>{% endfor %}
+<p>{{ 'Dashed' if fig.source=='QUEUE' else 'Solid' }} outlines show the recorded beam or region.</p></div></div>
+{% else %}<p>Position evidence unavailable for these comparisons.</p>{% endif %}
+<h4>Sky frequency and spectral windows</h4>
+{% if fig.axes.frequency %}
+{% set a=fig.axes.frequency %}{% macro x(v) %}{{ 112+460*(v-a.low)/(a.high-a.low) }}{% endmacro %}
+{% set spacing=18 if fig.rows|length > 5 else 23 %}{% set baseline=24+fig.rows|length*spacing %}
+<svg class="spectrum" viewBox="0 0 610 {{ baseline+42 }}" role="img" aria-label="Recorded comparisons on a shared sky frequency axis">
+{% for v,label in a.ticks %}<path class="grid" d="M{{ x(v) }} 5V{{ baseline }}"/><text x="{{ x(v) }}" y="{{ baseline+14 }}" text-anchor="middle">{{ label }}</text>{% endfor %}
+{% for r in fig.rows %}{% set y=16+loop.index0*spacing %}{% set f=r.spectral %}
+<text x="0" y="{{ y+4 }}">#{{ r.candidate_number }} · {{ 'SPW '~r.spw if r.spw != 'Not recorded' else 'Setup' }}</text>
+{% if f.available %}<path d="M112 {{ y }}H572" stroke="#e7eaec"/>
+{% for b in r.bands %}<path d="M{{ x(b.low) }} {{ y }}H{{ x(b.high) }}" stroke="{{ r.color }}" stroke-width="6"/>{% endfor %}
+{% if f.kind=='representative' %}<circle cx="{{ x(f.candidate) }}" cy="{{ y }}" r="4" stroke="{{ r.color }}" stroke-width="2" fill="white"/>{% endif %}
+<path transform="translate({{ x(f.proposed) }} {{ y }})" d="M0 -4l4 4-4 4-4-4z" class="proposal-diamond"/>
+{% else %}<text x="123" y="{{ y+4 }}">Frequency evidence unavailable</text>{% endif %}
 {% endfor %}
-<text class="axis-label" x="130" y="200" text-anchor="middle">East offset (arcsec)</text>
-<text class="axis-label" transform="translate(13 89) rotate(-90)" text-anchor="middle">North offset (arcsec)</text>
-{% if s.outline %}<polygon class="footprint" points="{% for x,y in s.outline %}{{ 130+x*k }},{{ 89-y*k }} {% endfor %}"/>{% endif %}
-<circle class="sky-center" cx="{{ 130+s.offset[0]*k }}" cy="{{ 89-s.offset[1]*k }}" r="5.5"/>
-<path d="M126 89h8 M130 85v8" class="proposed-mark"/>
-</svg>
-<div class="sky-notes"><p><strong>+ Proposed pointing</strong><br>RA {{ '%.7f'|format(fig.origin[0]) }}°<br>Dec {{ '%.7f'|format(fig.origin[1]) }}° (ICRS)</p>
-<p><strong>○ {{ 'Region reference point' if s.coverage_source else 'Candidate pointing' }}</strong><br>RA {{ '%.7f'|format(s.center[0]) }}°<br>Dec {{ '%.7f'|format(s.center[1]) }}° (ICRS)</p>
-{% if s.separation_arcsec is number %}<p>Centre separation <b>{{ '%.4g'|format(s.separation_arcsec) }}″</b></p>{% endif %}
-{% if s.radius_arcsec is number %}<p>Half-power radius <b>{{ '%.4g'|format(s.radius_arcsec) }}″</b></p>{% elif s.reason %}<p>{{ s.reason }}</p>{% endif %}</div>
-</div>
-{% else %}<p>{{ s.reason }}</p>{% endif %}
-{% set f = fig.spectral %}
-<h4>Sky frequency and spectral coverage</h4>
-{% if f.available %}
-{% set axis = fig.axes.frequency %}
-{% macro x(v) %}{{ 124 + 445 * (v-axis.low)/(axis.high-axis.low) }}{% endmacro %}
-{% set first_band = 72 if f.kind == 'representative' else 48 %}
-{% set baseline = first_band + axis.bands|length * 22 %}
-<svg class="spectrum" viewBox="0 0 605 {{ baseline+52 }}" role="img" aria-label="Proposed and candidate sky frequencies and recorded spectral windows in GHz">
-{% for v,label in axis.ticks %}<path class="grid" d="M{{ x(v) }} 14V{{ baseline }}"/><text x="{{ x(v) }}" y="{{ baseline+16 }}" text-anchor="middle">{{ label }}</text>{% endfor %}
-<path class="axis" d="M124 {{ baseline }}H569"/>
-<text x="347" y="{{ baseline+37 }}" text-anchor="middle" class="axis-label">Sky frequency (GHz)</text>
-<text x="0" y="29">Proposed</text><path class="proposed-mark" d="M{{ x(f.proposed) }} 16v16"/>
-{% if f.kind=='representative' %}<text x="0" y="51">Candidate</text><circle class="sky-center" cx="{{ x(f.candidate) }}" cy="47" r="4"/>{% endif %}
-{% for b in axis.bands %}{% set y=first_band+loop.index0*22 %}<text x="0" y="{{ y+4 }}">SPW {{ b.spw if b.spw is defined else fig.spw }}</text>
-<path class="band" d="M{{ x(b.low) }} {{ y }}H{{ x(b.high) }}"/><path class="band-end" d="M{{ x(b.low) }} {{ y-4 }}v8 M{{ x(b.high) }} {{ y-4 }}v8"/>{% endfor %}</svg>
-<p class="freq-values"><b>Proposed</b> {{ '%.8g'|format(f.proposed) }} GHz{% if f.kind=='representative' %} · <b>Candidate</b> {{ '%.8g'|format(f.candidate) }} GHz{% endif %}
-{% for b in axis.bands %}<br><b>SPW {{ b.spw if b.spw is defined else fig.spw }}</b> {{ '%.9g'|format(b.low) }}–{{ '%.9g'|format(b.high) }} GHz{% endfor %}</p>
-{% else %}<p>{{ f.reason }}</p>{% endif %}
+<path class="axis" d="M112 {{ baseline }}H572"/><text class="axis-label" x="342" y="{{ baseline+32 }}" text-anchor="middle">Sky frequency (GHz)</text></svg>
+<p class="freq-values"><b class="proposal-key">◆</b> Proposed sky frequency · ○ Candidate representative frequency · ━ Recorded window coverage</p>
+{% else %}<p>Frequency evidence unavailable for these comparisons.</p>{% endif %}
+<table class="figure-readings"><thead><tr><th>Comparison</th><th>Separation</th><th>Beam radius</th><th>Proposed (GHz)</th><th>Candidate (GHz)</th></tr></thead><tbody>
+{% for r in fig.rows %}{% set s=r.spatial %}{% set f=r.spectral %}
+<tr><th>#{{ r.candidate_number }}{% if r.spw != 'Not recorded' %} · SPW {{ r.spw }}{% endif %}{% if r.window %} · {{ r.window }}{% endif %}{% if s.diameter_m is number %} · {{ '%g'|format(s.diameter_m) }} m{% elif r.beam_variant is not none %} · Beam {{ r.beam_variant+1 }}{% endif %}</th>
+<td>{{ ('%.4g'|format(s.separation_arcsec))~'″' if s.separation_arcsec is number else '—' }}</td><td>{{ ('%.4g'|format(s.radius_arcsec))~'″' if s.radius_arcsec is number else '—' }}</td>
+<td>{{ '%.8g'|format(f.proposed) if f.available else '—' }}</td><td>{% if f.candidate is number %}{{ '%.8g'|format(f.candidate) }}{% elif f.available %}{{ '%.8g'|format(f.low) }}–{{ '%.8g'|format(f.high) }}{% else %}—{% endif %}</td></tr>{% endfor %}
+</tbody></table>

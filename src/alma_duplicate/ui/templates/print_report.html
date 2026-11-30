@@ -48,8 +48,8 @@
 <section class="chapter"><h2>03 — Duplication candidates</h2>
 {% include '_print_candidates.html' %}</section>
 <section class="chapter"><h2>04 — Scientific visualizations</h2>
-{% if report.figures %}<p>First plottable comparison in saved order for each source. Figure order carries no scientific ranking.</p>{% endif %}
-{% for fig in report.figures %}<figure><figcaption>Candidate {{ fig.candidate_number }} · {{ fig.source|title }} · {{ names.get(fig.intent,fig.intent) }} · SPW {{ fig.spw }}{% if fig.window %} · {{ fig.window }}{% endif %}{% if fig.beam_variant is not none %} · Beam variant {{ fig.beam_variant + 1 }}{% endif %}</figcaption>
+{% if report.figures %}<p>Up to eight comparisons per source, in saved order. Numbers refer to the candidate tables.</p>{% endif %}
+{% for fig in report.figures %}<figure class="{{ 'many-tracks' if fig.rows|length > 5 }}"><figcaption>{{ fig.source|title }} · {{ fig.rows|length }} plotted comparison{{ 's' if fig.rows|length != 1 }}</figcaption>
 {% include '_print_figure.html' %}</figure>
 {% else %}<p>No representative figure with bound comparison evidence is available.</p>{% endfor %}
 {% for group in report.attention if group.get('category') == 'QUEUE_SCAN' %}

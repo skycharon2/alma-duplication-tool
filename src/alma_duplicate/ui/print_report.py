@@ -64,21 +64,24 @@ def tick_step(span):
     return min((magnitude * n for n in (1, 2, 5, 10)), key=lambda n: abs(n - ideal))
 
 
-def figure_axes(row):
+def figure_axes(rows):
     axes = {}
-    spatial = row['spatial']
-    if spatial['available']:
-        points = [spatial['offset'], *(spatial['outline'] or [])]
-        extent = max(abs(v) for point in points for v in point)
+    spatial = [r['spatial'] for r in rows if r['spatial']['available']]
+    if spatial:
+        extent = max(abs(v) for s in spatial for point in [s['offset'], *(s['outline'] or [])] for v in point)
         step = tick_step(2 * extent if extent else 2)
         limit = max(1, math.ceil(extent / step))
         axes['sky'] = dict(limit=limit * step, ticks=[i * step for i in range(-limit, limit + 1)])
 
-    spectral = row['spectral']
-    if spectral['available']:
-        bands = [spectral] if spectral['kind'] == 'interval' else spectral.get('coverage') or []
-        values = [spectral['proposed'], spectral.get('candidate', spectral['proposed'])]
-        values.extend(v for band in bands for v in (band['low'], band['high']))
+    values = []
+    for row in rows:
+        spectral = row['spectral']
+        if spectral['available']:
+            values.append(spectral['proposed'])
+            if spectral['kind'] == 'representative':
+                values.append(spectral['candidate'])
+            values.extend(v for band in row['bands'] for v in (band['low'], band['high']))
+    if values:
         low, high = min(values), max(values)
         # Coincident markers occupy separate rows, without inventing bandwidth.
         span = high - low or max(abs(low) * 0.001, 0.001)
@@ -87,12 +90,12 @@ def figure_axes(row):
         end = math.ceil((high + span * 0.035) / step)
         ticks = [i * step for i in range(start, end + 1)]
         precision = max(0, -math.floor(math.log10(step)))
-        axes['frequency'] = dict(low=ticks[0], high=ticks[-1], bands=bands,
+        axes['frequency'] = dict(low=ticks[0], high=ticks[-1],
                                  ticks=[(v, f'{v:.{precision}f}') for v in ticks])
     return axes
 
 
-def representative_figure(document, context, index, spatial):
+def comparison_figures(document, context, index, spatial):
     data = dict(document=document, contexts=[context], context_indices=[index], spatial=spatial)
     page = 1
     while True:
@@ -104,9 +107,11 @@ def representative_figure(document, context, index, spatial):
                 variants = context.get('beam_variants') or [context]
                 scope = variants[row['beam_variant'] or 0]
                 row['spectral']['coverage'] = continuum_windows(scope.get('criteria', []))
-            return dict(row, context_id=context['context_id'], origin=visual['origin'], axes=figure_axes(row))
+            spectrum = row['spectral']
+            bands = [spectrum] if spectrum.get('kind') == 'interval' else spectrum.get('coverage') or []
+            yield dict(row, origin=visual['origin'], bands=bands)
         if page == visual['plot_pages']:
-            return None
+            return
         page += 1
 
 
@@ -123,7 +128,7 @@ class ScientificPrintProjection:
     def from_saved(cls, document, inspection, *, include_figures=True):
         index = report_projection(document, inspection)
         result = cls(index['summary'], index['source_overview'], index['attention'])
-        plotted = set()
+        by_source = {}
         candidate_number = 0
         for group in index['groups']:
             candidates = []
@@ -137,14 +142,30 @@ class ScientificPrintProjection:
                                                 identity.get('SPW'), scope.get('diameter_m')))
                 candidates.append(dict(id=context['context_id'], identity=identity, rows=rows,
                                        branches=context.get('branches', [])))
-                if include_figures and group['source'] not in plotted:
-                    figure = representative_figure(document, context, i, index['spatial'])
-                    if figure:
-                        result.figures.append(dict(figure, candidate_number=candidate_number))
-                        plotted.add(group['source'])
+                if include_figures:
+                    plotted = by_source.setdefault(group['source'], [])
+                    if len(plotted) < 8:
+                        for figure in comparison_figures(document, context, i, index['spatial']):
+                            plotted.append(dict(figure, candidate_number=candidate_number))
+                            if len(plotted) == 8:
+                                break
             result.groups.append(dict(title=group['label'], source=group['source'], member=group['member'],
                                       projects=group['projects'], candidates=candidates))
 
+        colors = {}
+        palette = ('#2474b5', '#c07816', '#27834b', '#7954b3', '#cb512b', '#557580', '#8c7130')
+        for source, plotted in by_source.items():
+            if not plotted:
+                continue
+            for row in plotted:
+                identity = row['identity']
+                key = (source, identity.get('Project'),
+                       identity.get('Queue candidate') or identity.get('Member OUS') or row['id'])
+                if key not in colors:
+                    i = len(colors)
+                    colors[key] = palette[i] if i < len(palette) else f'hsl({i * 137.508 % 360},58%,43%)'
+                row['color'] = colors[key]
+            result.figures.append(dict(source=source, rows=plotted, axes=figure_axes(plotted)))
         geometry = document.get('queue_geometry_assessment') or {}
         if geometry and not geometry.get('error'):
             result.geometry_counts = report_header(geometry)['candidate_counts']

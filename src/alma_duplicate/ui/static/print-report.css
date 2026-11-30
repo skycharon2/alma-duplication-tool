@@ -44,3 +44,11 @@ figure svg .axis-label { font-weight: bold }
 .candidates th,.candidates td { padding: 1.3mm }
 .candidates small { display: block; font-size: 8pt; font-weight: normal; color: #3d555e }
 .identity { margin: 1mm 0 2mm; color: #38545d; break-after: avoid }
+.proposal-diamond { fill: #7541aa; stroke: white; stroke-width: .65 }
+.proposal-key { color: #7541aa }
+.figure-readings { margin-top: 2mm; font-size: 8.5pt }
+.many-tracks { margin-bottom: 2mm }
+.many-tracks .figure-readings td,.many-tracks .figure-readings th { padding-block: .15em }
+.many-tracks .sky-notes { font-size: 9pt; line-height: 1.2 }
+.many-tracks .position-panel svg { height: 47mm }
+.many-tracks h4 { margin-top: 2mm }
