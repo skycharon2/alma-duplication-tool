@@ -366,10 +366,19 @@ function renderComparisonCharts(payload, printPanel) {
     document.getElementById("visual-focus").disabled = !row || (!row.spatial.available && !row.spectral.available);
     if (!row) { node("p", {}, "No comparison selected.", summary); return; }
     const identity=node("div", {class:"visual-current-identity"}, null, summary);
-    node("strong", {style: `border-left: 5px solid ${color(row)}; padding-left: 8px`}, `#${row.display_number} ${row.label}`, identity);
-    node("span", {}, row.geometry_kind ? `Queue · ${row.intent} · ${row.geometry_kind} · ${row.array_diameter_m}-m` : `${row.source === "QUEUE" ? "Queue" : "Archive"} · ${row.intent} · SPW ${row.spw}${row.window ? ` · requested ${row.window}` : ""}${row.beam_variant != null ? ` · beam path ${row.beam_variant+1}` : ""}`, identity);
-    node("small", {}, row.identity["Member OUS"] ? `Member ${row.identity["Member OUS"]}` : "Member OUS not recorded", identity);
+    const source = row.source === "QUEUE" ? "Queue" : "Archive";
+    const target = row.identity.Target || row.label;
+    node("strong", {style: `border-left: 5px solid ${color(row)}; padding-left: 8px`}, `#${row.display_number} · ${target}`, identity);
+    node("span", {}, `${source} · Project ${row.identity.Project || "not recorded"}`, identity);
+    const array = viewport.arrayKey(row);
+    const beam = row.spatial.diameter_m;
+    const arrayLabel = array === "Not recorded" && beam ? `Beam diameter ${beam} m` : `Array: ${array}`;
+    const windowLabel = row.source === "QUEUE" && row.intent === "CONTINUUM" ? "Continuum setup" :
+      `SPW ${row.geometry_kind && row.spw === "Mosaic" ? "not recorded" : row.spw}`;
+    node("span", {}, [arrayLabel, windowLabel, row.window && `Requested window ${row.window}`].filter(Boolean).join(" · "), identity);
+    if (row.source === "ARCHIVE" && row.identity["Member OUS"]) node("small", {}, `Member ${row.identity["Member OUS"]}`, identity);
     if (row.identity.ASDM) node("small", {}, `ASDM ${row.identity.ASDM}`, identity);
+    node("a", {href: row.details_url || summary.dataset.reportUrl + "#" + encodeURIComponent(row.anchor)}, "View parameter comparison", identity);
     const s=row.spatial, f=row.spectral, relation=viewport.relationships(row);
     const position=node("div", {class:"visual-current-values"}, null, summary);
     node("strong", {}, "Position", position);
@@ -548,7 +557,7 @@ function renderComparisonCharts(payload, printPanel) {
   }));
   function exportFigure() {
     closeChooser(false);
-    const shown=visibleRows(), reportLink=document.querySelector(".visual-heading > a");
+    const shown=visibleRows(), reportUrl=new URL(document.getElementById("visual-current").dataset.reportUrl, location.href);
     const figure=node("svg", {xmlns:ns, width:1200, role:"img"}, null, null, true);
     draw(figure,"title",{},"ALMA observation comparison: position and frequency");
     draw(figure,"rect",{width:"100%",height:"100%",fill:"white"});
@@ -562,7 +571,7 @@ function renderComparisonCharts(payload, printPanel) {
       }
     }
     text(document.querySelector(".visual-heading h1").textContent,true);
-    text(`Report: ${reportLink.href}`);
+    text(`Report: ${reportUrl.href}`);
     text(`Exported: ${new Date().toISOString()} | Current zoom; complete visible frequency rows`);
     text(document.querySelector(".visual-scope").textContent.replace(/\s+/g," ").trim());
     text(`Batch ${data.plot_page}/${data.plot_pages}; showing ${shown.length}/${rows.length} loaded comparisons. Other batches excluded.`);
@@ -597,10 +606,10 @@ function renderComparisonCharts(payload, printPanel) {
       for (const [key,value] of Object.entries(row.identity)) text(`${key}: ${value}`);
       if (!row.spatial.available) text(`Position: ${row.spatial.reason}`);
       if (!row.spectral.available) text(`Frequency: ${row.spectral.reason}`);
-      text(`Evidence: ${reportLink.href.split("#")[0]}#${row.anchor}`);
+      text(`Evidence: ${new URL(row.details_url || "#" + encodeURIComponent(row.anchor), reportUrl).href}`);
       y+=8;
     }
-    draw(figure,"metadata",{},JSON.stringify({report:reportLink.href,project,member,isolated,selected,views,rows:shown}));
+    draw(figure,"metadata",{},JSON.stringify({report:reportUrl.href,project,member,isolated,selected,views,rows:shown}));
     figure.setAttribute("height",y+16); figure.setAttribute("viewBox",`0 0 1200 ${y+16}`);
     const blob=new Blob([new XMLSerializer().serializeToString(figure)],{type:"image/svg+xml;charset=utf-8"});
     const url=URL.createObjectURL(blob), link=node("a",{href:url,download:"alma-comparison.svg"},null,document.body);

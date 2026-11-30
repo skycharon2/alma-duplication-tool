@@ -244,9 +244,12 @@ def visualization_data(data, plot_page=1):
         if spw is None:
             spw = ref.get('spw_number', identity.get('SPW', 'Not recorded'))
         key = f'{index}-{variant}-{pair_index if pair_index is not None else "cont"}'
-        anchor = f'context-{index}'
         if pair_index is not None:
             anchor = f'pair-{index}-' + (f'beam-{variant}-' if context.get('beam_variants') else '') + str(pair_index)
+        elif context.get('beam_variants'):
+            anchor = f'context-{index}-beam-{variant}'
+        else:
+            anchor = f'parameters-{index}'
         label = ' · '.join(str(identity[k]) for k in ('Target', 'Project') if identity.get(k)) or f'Comparison {index + 1}'
         visible_records = list(records)
         if intent == 'CONTINUUM':

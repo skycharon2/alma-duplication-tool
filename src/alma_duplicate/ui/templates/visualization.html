@@ -33,11 +33,11 @@
 </div>
 <p><strong id="visual-visible-count" role="status"></strong><span>Current loaded batch only ({{ visual.plot_page }} / {{ visual.plot_pages }} on report page {{ page }}). Other pages are unchanged.</span></p>
 </section>
-<section id="visual-current" class="visual-current" aria-label="Current comparison summary" hidden></section>
 <div class="visual-export" id="visual-export" hidden><button class="button" type="button" id="visual-export-svg">Export charts (SVG)</button><span>Current filters and zoom · includes comparison identities and report scope</span></div>
 <p id="visual-preview-status" class="visual-preview-status" role="status" aria-live="polite"></p>
 <p id="visual-empty" class="notice" hidden>No comparisons in this view. Use Clear filters to show the loaded comparisons. This is not a duplication verdict.</p>
 <div class="evidence-gallery-heading"><div><h2>Explore the evidence</h2><p>Scroll right for sky context · chart gestures stay inside each view</p></div><div class="evidence-pager" role="group" aria-label="Visualization views"><button type="button" id="position-offsets" aria-pressed="true" aria-controls="evidence-charts">Charts</button><span id="evidence-page-number" aria-live="polite">1 / 2</span><button type="button" id="position-sky" aria-pressed="false" aria-controls="report-sky-panel">Sky preview →</button></div></div>
+<section id="visual-current" data-report-url="{{ report_url }}" class="visual-current" aria-label="Current comparison summary" hidden></section>
 <div class="evidence-gallery" id="evidence-gallery" tabindex="0" aria-label="Visualization gallery. Use left and right arrows to change views.">
 <div class="evidence-slide" id="evidence-charts" role="group" aria-label="1 of 2: Position and frequency charts"><div class="visual-panels">
 <section class="visual-panel" aria-labelledby="spatial-title"><header><div><h2 id="spatial-title">Position</h2><p>Candidate half-power boundaries</p></div><div class="chart-tools" aria-label="Position zoom"><button type="button" data-zoom="spatial:in" aria-label="Zoom in position">+</button><button type="button" data-zoom="spatial:out" aria-label="Zoom out position">−</button><button type="button" data-zoom="spatial:reset">Reset</button></div></header>

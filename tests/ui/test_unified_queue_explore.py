@@ -26,7 +26,7 @@ def test_queue_rectangle_shares_archive_explore_rows_without_mutating_report():
     assert q['geometry_kind']=='RECTANGLE'
     assert q['source']=='QUEUE' and q['intent']=='CONTINUUM'
     assert q['array_diameter_m']==12.
-    assert q['details_url']=='/runs/example/queue?page=1'
+    assert q['details_url'] == f"/runs/example/queue?page=1#queue-{q['identity']['Queue candidate']}-array-12"
     assert q['spatial']['available'] and len(q['spatial']['beams'])==2
     assert q['spatial']['covered_beam_count']==1
     assert q['spatial']['center'] is None  # not a fictitious single pointing
