@@ -13,7 +13,6 @@ from datetime import datetime, timezone
 import weakref
 
 from flask import Flask, Response, abort, redirect, render_template, request, send_file, session, url_for
-from werkzeug.utils import secure_filename
 from itsdangerous import BadData, URLSafeSerializer
 from secrets import token_hex
 
@@ -438,9 +437,12 @@ def create_app(config=None):
             pdf = render_pdf(html)
         except PDFUnavailable as exc:
             abort(503, description=str(exc))
-        target = secure_filename(projection.summary['target'])[:65] or 'assessment'
+        target = re.sub(r'[^\w.+-]+', '_', projection.summary['target'])[:55].strip('._') or 'target'
+        date = (document.get('generated_at') or '')[:10]
+        if not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', date):
+            date = 'undated'
         return send_file(BytesIO(pdf), mimetype='application/pdf', as_attachment=True,
-                         download_name=f'{target}-duplication-assessment.pdf')
+                         download_name=f'{target}-duplication-assessment-{date}.pdf')
 
     @app.get("/reports/<report_id>/print")
     def report_print(report_id):

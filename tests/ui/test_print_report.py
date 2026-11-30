@@ -83,7 +83,7 @@ def test_download_uses_selected_run_and_checks_owner_before_render(monkeypatch):
         return b'%PDF-test'
 
     monkeypatch.setattr(web, 'render_pdf', capture)
-    for target in ('First target', 'Second target'):
+    for target in ('First target', 'B0218+357'):
         form = line_form()
         form.setlist('target_name', [target])
         url = client.post('/proposed', data=form).location
@@ -96,7 +96,9 @@ def test_download_uses_selected_run_and_checks_owner_before_render(monkeypatch):
         assert response.mimetype == 'application/pdf'
         assert response.data == b'%PDF-test'
         assert response.headers['Content-Disposition'].startswith('attachment;')
-        assert '-duplication-assessment.pdf' in response.headers['Content-Disposition']
+        date = client.get(url + '/download/report').json['generated_at'][:10]
+        filename = f"{target.replace(' ', '_')}-duplication-assessment-{date}.pdf"
+        assert response.headers['Content-Disposition'].endswith('filename=' + filename)
         for section in ('Assessment overview', 'Proposed observation', 'Duplication candidates',
                         'Scientific visualizations', '<svg'):
             assert section in rendered[-1]
