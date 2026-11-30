@@ -23,3 +23,5 @@ svg text { font: 10px Arial, sans-serif } .axis { stroke: #9faeb4 } .outline,.ca
  nav { display: none } .chapter { break-before: page }
  h2,h3,h4,figcaption { break-after: avoid } tr,figure { break-inside: avoid } thead { display: table-header-group }
 }
+
+.compact { display: inline; font-size: 8pt } .compact::before { content: " | " }

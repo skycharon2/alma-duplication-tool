@@ -483,3 +483,18 @@ default cookie signing key and temporary run store both belong to one applicatio
 instance; a restart ends access. Use a single worker with threads for this temporary
 browser workflow. Download important reports before restarting. Reports created
 before history tracking was enabled cannot be recovered from the new cookie.
+
+## Scientific Summary PDF
+
+Open a fixed-target Single Pointing report and select **Print / Save as PDF**.
+In the print view select the same button and choose **Save as PDF** in the
+browser. The A4 report uses the saved assessment date and the complete saved
+report, including comparisons beyond the current browser page. Opening it
+performs no Archive query, Queue update or rule evaluation.
+
+Counts distinguish standard intent branches from Queue geometry configurations.
+The candidate list keeps the saved context, beam and LINE window/SPW results.
+First comparisons have detailed tables and additional candidates use compact
+evidence rows. Up to one figure per source illustrates a plottable standard
+comparison in stored order. The figure selection has no scientific rank.
+The original JSON remains available for the complete technical audit.

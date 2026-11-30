@@ -126,6 +126,7 @@ def test_reports_and_completed_batches_survive_browser_app_restart(tmp_path, dat
         owner, visitor = app.test_client(), app.test_client()
         owner.set_cookie('alma_browser_reports', cookie.value)
         assert owner.get(single.location).status_code == 200
+        assert owner.get(single.location + '/print').status_code == 200
         assert owner.get(single.location + '/download/report').data == download
         assert owner.get(batch.location).status_code == 200
         assert owner.get(manifest_url).json == manifest
@@ -171,7 +172,7 @@ def test_reports_and_completed_batches_survive_browser_app_restart(tmp_path, dat
         visitor_listing = visitor.get('/reports').text
         assert single.location not in visitor_listing
         assert 'Reuse settings' not in visitor_listing
-        for url in (single.location, single.location + '/download/report',
+        for url in (single.location, single.location + '/download/report', single.location + '/print',
                     batch.location, manifest_url, batch_report, batch_report + '/visualization',
                     batch_report + '/queue?view=review'):
             assert visitor.get(url).status_code == 404

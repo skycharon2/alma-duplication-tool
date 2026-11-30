@@ -82,7 +82,7 @@ def register_auth(app):
             return None
         if request.endpoint == 'index':
             return redirect(url_for('auth_workspace'))
-        if request.endpoint in {'run_view', 'run_queue_view', 'run_visualization', 'mosaic_visualization', 'run_download'}:
+        if request.endpoint in {'run_view', 'run_queue_view', 'run_print', 'run_visualization', 'mosaic_visualization', 'run_download'}:
             try:
                 saved(request.view_args['report_id'])
             except RecordUnavailable:

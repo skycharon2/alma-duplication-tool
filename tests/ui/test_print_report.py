@@ -1,0 +1,70 @@
+from copy import deepcopy
+
+import pytest
+import requests
+
+from alma_duplicate.ui import create_app
+from alma_duplicate.ui.print_report import ScientificPrintProjection
+from tests.ui.test_calculation_view import case, report, serialized
+from tests.ui.test_runs import config, line_form
+
+
+def test_all_group_pages_and_line_pairs_survive_without_changing_report():
+    document = serialized(case(count=22)[1])
+    before = deepcopy(document)
+    result = ScientificPrintProjection.from_saved(document, {})
+    assert [c['id'] for g in result.groups for c in g['candidates']] == [
+        c['context_id'] for c in document['context_evaluations']]
+    assert result.summary['counts'][0]['met'] == 22
+    assert len(result.figures) == 1
+    assert document == before
+    document = serialized(report())
+    context = document['context_evaluations'][0]
+    context['line_pairs'] *= 33
+    result = ScientificPrintProjection.from_saved(document, {})
+    rows = result.groups[0]['candidates'][0]['rows']
+    assert len([r for r in rows if r['window'] == 'line-0']) == 33
+
+
+def test_owner_prints_complete_saved_run_offline(monkeypatch):
+    app = create_app(config(LIVE_AQ=False))
+    client = app.test_client()
+    form = line_form()
+    form.setlist('sources', ['ARCHIVE', 'QUEUE'])
+    form.setlist('target_name', ['星系 Ω <script>test</script>'])
+    url = client.post('/proposed', data=form).location
+    before = client.get(url + '/download/report').data
+    monkeypatch.setattr(requests.sessions.Session, 'request', lambda *a, **kw: pytest.fail('source access'))
+    assert url + '/print' in client.get(url).text
+    response = client.get(url + '/print?page=99')
+    assert response.status_code == 200
+    for value in ('Duplication Assessment', '星系 Ω &lt;script&gt;', 'CRITERIA_MET',
+                  'ARCHIVE', 'QUEUE', '<svg', 'SPW 0', 'line-0', 'Unresolved comparisons'):
+        assert value in response.text
+    assert client.get(url + '/download/report').data == before
+    assert app.test_client().get(url + '/print').status_code == 404
+    app.extensions['assessment_runs'].close()
+
+
+def test_unassessed_array_and_incomplete_source_remain_visible(tmp_path):
+    import json
+
+    document = serialized(report())
+    document['sources']['ARCHIVE']['status'] = 'INCOMPLETE'
+    positive = dict(branch='LINE', truth='TRUE', status='CRITERIA_MET')
+    unknown = dict(branch='LINE', truth='UNKNOWN', status='INDETERMINATE',
+                   reasons=['CUSTOM_ARRAY_POINTINGS_UNAVAILABLE'])
+    document['queue_geometry_assessment'] = dict(assessment_status='COMPLETED', geometry_reports={
+        'CUSTOM': dict(candidates=[dict(candidate_id='custom-23', group={'target_name': 'Test'},
+            pointing_ownership={'evaluated_arrays': ['12M'], 'unassessed_arrays': ['7M']},
+            science={'branches': [positive], 'variants': [
+                dict(diameter_m=12, branches=[positive]), dict(diameter_m=7, branches=[unknown])]})])})
+    directory = tmp_path / 'example'
+    directory.mkdir()
+    (directory / 'report.json').write_text(json.dumps(document))
+    client = create_app(config(REPORT_DIRECTORY=tmp_path)).test_client()
+    response = client.get('/reports/1/print')
+    assert response.status_code == 200
+    for phrase in ('Search or evidence is incomplete', 'custom-23', '12 m', '7 m', 'INDETERMINATE',
+                   'CUSTOM_ARRAY_POINTINGS_UNAVAILABLE', '7M pointing geometry unassessed'):
+        assert phrase in response.text

@@ -100,6 +100,7 @@ class StoredRun:
     byte_size: int
     expires_at: float
     downloads: dict
+    owner: str | None = None
 
 
 class DownloadLease:
@@ -223,7 +224,7 @@ class RunStore:
     def add(self, request_document, result, *, protect=False):
         return self.add_group([(request_document, result)], protect=protect)[0]
 
-    def add_group(self, assessments, *, protect=False):
+    def add_group(self, assessments, *, protect=False, owner=None):
         """Stage all reports, then publish them under one retention decision.
 
         Protected publications cannot be capacity victims before their fixed
@@ -269,7 +270,7 @@ class RunStore:
                         self._retire(old_id, "EVICTED")
                     expires_at = self._clock() + self.max_age
                     for run_id, item in staged:
-                        self._runs[run_id] = replace(item, expires_at=expires_at)
+                        self._runs[run_id] = replace(item, expires_at=expires_at, owner=owner)
                         self._size += item.byte_size
                         if protect:
                             self._protected.add(run_id)
@@ -454,6 +455,11 @@ class RunStore:
                                'generated_at': projection['document'].get('generated_at'),
                                'status': item.status})
             return result
+
+    def owned_by(self, run_id, owner):
+        with self._lock:
+            item = self._runs.get(run_id)
+            return bool(owner and item and item.owner == owner)
 
     def open_download(self, run_id, kind):
         if kind not in {'report', 'inspection', 'request'}:

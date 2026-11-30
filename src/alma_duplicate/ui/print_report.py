@@ -3,6 +3,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 
 from alma_duplicate.ui.queue_browser import presentation, report_header, result_bucket
+from alma_duplicate.ui.queue_spectral_display import continuum_windows
 from alma_duplicate.ui.report_pages import report_projection
 from alma_duplicate.ui.report_view import context_identity, criterion_status, criterion_view
 from alma_duplicate.ui.visualization import visualization_data
@@ -30,24 +31,46 @@ def scientific_operands(records):
 def comparison_rows(scope, request_criteria, spw, diameter):
     for branch in scope.get('branches', []):
         intent, status = branch['branch'], branch['status']
-        if status == 'CRITERIA_NOT_MET':
-            continue
         records = scope.get('criteria', [])
         if intent == 'CONTINUUM':
             records = [r for r in request_criteria if r['criterion_id'] == 'CONT-SETUP'] + records
         pairs = scope.get('line_pairs', []) if intent == 'LINE' else []
+        if pairs:
+            records = [r for r in records if not r['criterion_id'].startswith('CONT-')
+                       and not all(r in p.get('criteria', []) for p in pairs)]
+        if diameter is None:
+            position = next((r for r in scope.get('criteria', []) if r.get('criterion_id') == 'POS-SINGLE'), {})
+            diameter = dict(position.get('derived') or []).get('antenna_diameter_m')
         yield dict(intent=intent, status=status, diameter=diameter, spw=spw,
                    window=None, reasons=branch.get('reasons', []),
-                   evidence=scientific_operands(records) if not pairs and status == 'CRITERIA_MET' else [])
+                   evidence=scientific_operands(records) if status == 'CRITERIA_MET' else [])
         for pair in pairs:
-            if pair.get('status') == 'CRITERIA_NOT_MET':
+            if status == 'CRITERIA_NOT_MET' or pair.get('status') == 'CRITERIA_NOT_MET':
                 continue
             ref = (pair.get('attempt') or {}).get('reference') or pair.get('reference') or {}
             token = (ref.get('candidate_association') or {}).get('spw_token')
             yield dict(intent=intent, status=pair.get('status') or pair.get('truth'), diameter=diameter,
-                       spw=token if token is not None else ref.get('spw_number', spw),
+                       spw=token if token is not None else ref.get('spw_number'),
                        window=ref.get('proposed_window_id'), reasons=pair.get('reasons', []),
                        evidence=scientific_operands(pair.get('criteria', [])))
+
+
+def representative_figure(document, context, index, spatial):
+    data = dict(document=document, contexts=[context], context_indices=[index], spatial=spatial)
+    page = 1
+    while True:
+        visual = visualization_data(data, page)
+        for row in visual['rows']:
+            if not (row['spatial']['available'] or row['spectral']['available']):
+                continue
+            if row['source'] == 'QUEUE' and row['intent'] == 'CONTINUUM' and row['spectral']['available']:
+                variants = context.get('beam_variants') or [context]
+                scope = variants[row['beam_variant'] or 0]
+                row['spectral']['coverage'] = continuum_windows(scope.get('criteria', []))
+            return dict(row, context_id=context['context_id'], origin=visual['origin'])
+        if page == visual['plot_pages']:
+            return None
+        page += 1
 
 
 @dataclass
@@ -58,6 +81,7 @@ class ScientificPrintProjection:
     groups: list = field(default_factory=list)
     figures: list = field(default_factory=list)
     geometry_counts: dict = field(default_factory=dict)
+    gap_codes: Counter = field(default_factory=Counter)
     limitations: Counter = field(default_factory=Counter)
 
     @classmethod
@@ -77,22 +101,19 @@ class ScientificPrintProjection:
                 candidates.append(dict(id=context['context_id'], identity=identity, rows=rows,
                                        branches=context.get('branches', [])))
                 if group['source'] not in plotted:
-                    visual = visualization_data(dict(document=document, contexts=[context],
-                                                     context_indices=[i], spatial=index['spatial']))
-                    for row in visual['rows']:
-                        if row['spatial']['available'] or row['spectral']['available']:
-                            result.figures.append(dict(row, context_id=context['context_id'],
-                                                       origin=visual['origin']))
-                            plotted.add(group['source'])
-                            break
+                    figure = representative_figure(document, context, i, index['spatial'])
+                    if figure:
+                        result.figures.append(figure)
+                        plotted.add(group['source'])
             result.groups.append(dict(title=group['label'], source=group['source'],
                                       projects=group['projects'], candidates=candidates))
 
+        for gap in inspection.get('gap_occurrences', []):
+            if gap.get('code'):
+                result.gap_codes[gap['code']] += 1
         geometry = document.get('queue_geometry_assessment') or {}
-        if geometry:
+        if geometry and not geometry.get('error'):
             result.geometry_counts = report_header(geometry)['candidate_counts']
-            if geometry.get('error'):
-                result.limitations[str(geometry['error'])] += 1
         for entry in presentation(geometry):
             candidate = entry['candidate']
             ownership = candidate.get('pointing_ownership') or {}
@@ -108,8 +129,31 @@ class ScientificPrintProjection:
             rows = []
             for scope in science.get('variants', []):
                 rows.extend(comparison_rows(scope, [], None, scope.get('diameter_m')))
-            identity = {'Target': entry['target'], 'Geometry': entry['kind'], **ownership}
+            identity = {'Target': entry['target'], 'Geometry': entry['kind']}
+            for key in ('evaluated_arrays', 'unassessed_arrays'):
+                if ownership.get(key):
+                    identity[key.replace('_', ' ')] = ownership[key]
             result.groups.append(dict(title=candidate['candidate_id'], source='QUEUE',
                 projects=[entry['project']], candidates=[dict(id=candidate['candidate_id'],
                     identity=identity, rows=rows, branches=science.get('branches', []))]))
         return result
+
+
+def source_provenance(document):
+    sources = document.get('sources', {})
+    archive = sources.get('ARCHIVE') or {}
+    queue = sources.get('QUEUE') or {}
+    tap = (archive.get('source_metadata') or {}).get('provenance') or {}
+    snapshot = (queue.get('source_metadata') or {}).get('snapshot') or {}
+    result = {}
+    for label, source, keys in [
+        ('Archive TAP', tap, ('endpoint', 'query_run_id', 'query_hash', 'expected_count',
+                              'retrieved_count', 'finished_at')),
+        ('Queue snapshot', snapshot, ('source_as_of', 'source_url', 'snapshot_sha256')),
+        ('Managed Queue snapshot', queue.get('managed_snapshot') or {},
+         ('source_id', 'run_id', 'source_as_of', 'snapshot_sha256')),
+    ]:
+        values = {k: source[k] for k in keys if source.get(k) is not None}
+        if values:
+            result[label] = values
+    return result

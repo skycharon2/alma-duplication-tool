@@ -17,6 +17,7 @@
 {% if geometry.error %}<p>Queue geometry assessment · {{ geometry.error }}</p>{% endif %}
 <table><thead><tr><th>Standard comparisons</th><th>Matching</th><th>Not met</th><th>Unresolved</th><th>Missing / conflicting</th></tr></thead><tbody>
 {% for c in report.summary.counts %}<tr><th>{{ c.intent }}</th><td>{{ c.met }}</td><td>{{ c.not_met }}</td><td>{{ c.review }}</td><td>{{ c.unreported }}</td></tr>{% endfor %}</tbody></table>
+{% if report.summary.excluded %}<p>{{ report.summary.excluded }} explicitly excluded TP contexts.</p>{% endif %}
 {% if report.geometry_counts %}<p>Queue geometry configurations · {{ report.geometry_counts.matching }} matching · {{ report.geometry_counts.not_met }} not met · {{ report.geometry_counts.review }} unresolved</p>{% endif %}
 {% for s in report.sources %}<p><b>{{ s.name }} · {{ s.label }}</b><br>{{ s.notes|join(' ') }}</p>{% endfor %}
 <p><b>Search scope</b> · {{ value(doc.request.raw_search_options or doc.request.search_options or {}) }}{% if doc.plan and doc.plan.retrieval_radius_deg is number %} · Retrieval radius {{ doc.plan.retrieval_radius_deg }} deg{% endif %}</p>
@@ -25,16 +26,20 @@
 {% for item in v %}<tr><th>{{ k|replace('_',' ')|capitalize }} {{ loop.index }}</th><td>{{ value(item) }}</td></tr>{% endfor %}
 {% else %}<tr><th>{{ k|replace('_',' ')|capitalize }}</th><td>{{ value(v) }}</td></tr>{% endif %}{% endfor %}</tbody></table>
 <section class="chapter"><h2>03 — Duplication candidates</h2>
+{% set listing=namespace(count=0) %}
 {% for group in report.groups %}
 <h3>{{ group.source }} · {{ group.projects|join(', ') }} · {{ group.title }}</h3>
 {% for c in group.candidates %}
+{% set listing.count=listing.count+1 %}
+{% if listing.count==3 %}<h3>Extended candidate list</h3>{% endif %}
 <h4>{{ c.id }}</h4>
 <p>{% for k,v in c.identity.items() if k not in ['Member OUS','Project'] %}{{ k }} · {{ value(v) }}{{ ' | ' if not loop.last }}{% endfor %}</p>
 {% for b in c.branches %}{{ b.branch }} · <b>{{ b.status }}</b> {% endfor %}
 <table class="comparisons"><thead><tr><th>Array / window</th><th>Recorded comparison and evidence</th></tr></thead><tbody>
 {% for r in c.rows %}
-<tr><th>{{ r.intent }}{% if r.diameter is not none %} · {{ r.diameter }} m{% endif %}{% if r.window %}<br>{{ r.window }}{% endif %}{% if r.spw is not none %} · SPW {{ r.spw }}{% endif %}</th><td>{{ r.status }} {{ r.reasons|join(', ') }}</td></tr>
-{% for e in r.evidence %}<tr><td>{{ e.label }}</td><td>{{ e.status }}{% if e.proposed or e.candidate %} · Proposed {{ quantity(e.proposed) }} / candidate {{ quantity(e.candidate) }}{% endif %}
+<tr><th>{{ r.intent }}{% if r.diameter is not none %} · {{ r.diameter }} m{% endif %}{% if r.window %}<br>{{ r.window }}{% endif %}{% if r.spw is not none %} · SPW {{ r.spw }}{% endif %}</th><td>{{ r.status }} {{ r.reasons|join(', ') }}
+{% if listing.count > 2 %}{% for e in r.evidence %}<span class="compact">{{ e.label }} · {{ e.status }}{% if e.proposed or e.candidate %} (proposed {{ quantity(e.proposed) }} / candidate {{ quantity(e.candidate) }}){% endif %}{% for f in e.facts %} · {{ f.label }} {{ f.value }} {{ f.unit }}{% endfor %}</span>{% endfor %}{% endif %}</td></tr>
+{% for e in r.evidence if listing.count <= 2 %}<tr><td>{{ e.label }}</td><td>{{ e.status }}{% if e.proposed or e.candidate %} · Proposed {{ quantity(e.proposed) }} / candidate {{ quantity(e.candidate) }}{% endif %}
 {% for f in e.facts %} · {{ f.label }} {{ f.value }} {{ f.unit }}{% endfor %}</td></tr>{% endfor %}
 {% endfor %}</tbody></table>{% endfor %}
 {% else %}<p>No matching candidate is recorded within the evaluated scope.</p>{% endfor %}</section>
@@ -57,11 +62,12 @@
 {% for i in intervals %}<path d="M{{ fx(i.low) }} 78H{{ fx(i.high) }}" class="interval"/>{% endfor %}
 {% if f.kind=='representative' %}<circle class="candidate" cx="{{ fx(f.candidate) }}" cy="78" r="4"/>{% endif %}
 <path d="M{{ fx(f.proposed) }} 53v18" class="target"/><text x="20" y="101">{{ '%.7g'|format(lo) }}</text>{% if hi>lo %}<text x="180" y="118" text-anchor="end">{{ '%.7g'|format(hi) }}</text>{% endif %}</svg>
-<p>Vertical tick · Proposed SKY {{ f.proposed }} GHz<br>{% if f.kind=='representative' %}○ Candidate {{ f.candidate }} GHz{% endif %}{% for i in intervals %} Band · {{ i.low }}–{{ i.high }} GHz{% endfor %}</p>
+<p>Vertical tick · Proposed SKY {{ f.proposed }} GHz<br>{% if f.kind=='representative' %}○ Candidate {{ f.candidate }} GHz{% endif %}{% for i in intervals %} {% if i.spw is defined %}SPW {{ i.spw }} · usable {% endif %}Band · {{ i.low }}–{{ i.high }} GHz{% endfor %}</p>
 {% else %}<p>{{ f.reason }}</p>{% endif %}</div></div></figure>
 {% else %}<p>No representative figure with bound comparison evidence is available.</p>{% endfor %}
 <h2>Limitations and provenance</h2>
 {% for g in report.attention %}<p><b>{{ g.title }}</b> · {{ g.messages|join(' ') }}</p>{% endfor %}
+{% if report.gap_codes %}<p><b>Saved evidence gaps (occurrences)</b> · {% for reason,count in report.gap_codes.items() %}{{ reason }} ({{ count }}){{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
 {% for reason,count in report.limitations.items() %}<p>{{ reason }} · {{ count }} Queue configurations</p>{% endfor %}
 {% for k,v in provenance.items() %}<p><b>{{ k }}</b> · {{ value(v) }}</p>{% endfor %}
 <p>Saved report v{{ doc.report_version }} · Generated {{ doc.generated_at or 'date not recorded' }}{% if doc.input_sha256 %}<br>Input SHA-256 · {{ doc.input_sha256 }}{% endif %}</p>

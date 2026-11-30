@@ -29,6 +29,7 @@ from alma_duplicate.ui.report_view import (
     summary_line_conditions,
 )
 from alma_duplicate.ui.runs import ARCHIVE_CONNECTIONS, BrowserAssessment, RunStore
+from alma_duplicate.ui.print_report import ScientificPrintProjection, source_provenance, supported as print_supported
 from alma_duplicate.ui.report_pages import report_page, report_projection
 from alma_duplicate.ui.visualization import visualization_data
 from alma_duplicate.ui.queue_geometry_visualization import queue_geometry_visualization_data
@@ -316,6 +317,8 @@ def create_app(config=None):
                                    pair_title=pair_title, display_number=display_number,
                                    status_labels=STATUS_LABELS)
         return render_template("report.html", **data, report_id=report_id,
+                               print_url=(url_for("run_print" if is_run else "report_print", report_id=report_id)
+                                          if print_supported(data["document"]) else None),
                                archive_status=archive_run_status(data['document']),
                                show_technical=request.args.get('technical') == '1',
                                visualization_url=url_for("run_visualization" if is_run else "report_visualization",
@@ -414,6 +417,39 @@ def create_app(config=None):
         finally:
             lease.close()
         return submitted.get('request', {})
+
+    def scientific_print(document, inspection, proposal=None, failures=()):
+        if not print_supported(document):
+            abort(404)
+        return render_template('print_report.html', doc=document,
+            report=ScientificPrintProjection.from_saved(document, inspection),
+            geometry=document.get('queue_geometry_assessment') or {}, failures=failures,
+            proposal=proposal or document['request'].get('raw') or document['request']['normalized'],
+            provenance=source_provenance(document))
+
+    @app.get("/reports/<report_id>/print")
+    def report_print(report_id):
+        item = artifact(report_id)
+        return scientific_print(item.document, item.inspection)
+
+    @app.get("/runs/<report_id>/print")
+    def run_print(report_id):
+        if app.config['REPORT_STORAGE'] != 'database' and app.config['AUTH_MODE'] == 'local':
+            owner = session.get('batch_owner')
+            if not (runs.owned_by(report_id, owner) or runs.batches.lookup_run(report_id, owner)):
+                abort(404)
+        documents = {}
+        for kind in ('report', 'inspection', 'request'):
+            lease = open_run_download(report_id, kind)
+            if lease is None:
+                return unavailable_run(report_id)
+            try:
+                documents[kind] = json.load(lease.stream)
+            finally:
+                lease.close()
+        return scientific_print(documents['report'], documents['inspection'],
+                                documents['request'].get('request'),
+                                assessment_navigation(report_id)['failed_branches'])
 
     @app.get("/runs/<report_id>/queue")
     def run_queue_view(report_id):
@@ -751,6 +787,8 @@ def create_app(config=None):
                         source_labels=successful_labels if dual_source or failures else None,
                         failed_branches=failures, pair_purposes=both and not (dual_source or failures),
                     )
+                else:
+                    input_options['owner'] = session.setdefault('batch_owner', token_hex(24))
                 with measure_stage('report_save'):
                     ids = runs.add_group(completed, **input_options)
                 history = (ids + session.get("report_history", []))[:20]
