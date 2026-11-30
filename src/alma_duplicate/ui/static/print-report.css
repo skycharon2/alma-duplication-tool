@@ -14,10 +14,24 @@ th,td { vertical-align: top; text-align: left; padding: .32em .45em; border-bott
 th { font-weight: 600 } thead { background: #eaf0f1 }
 .proposal th,.comparisons th:first-child { width: 27% }
 .notice { border-left: 3px solid #9c5e20; padding: .5em .8em; background: #fbf4e9 }
-figure { margin: 1em 0 } figcaption { font-weight: bold }
-.plots { display: flex; gap: 5%; } .plots > div { width: 47.5% } svg { width: 100%; height: 32mm }
-svg text { font: 10px Arial, sans-serif } .axis { stroke: #9faeb4 } .outline,.candidate { fill: none; stroke: #285769; stroke-width: 1.8 }
-.target { stroke: #974822; stroke-width: 2 } .interval { stroke: #285769; stroke-width: 5 }
+figure { margin: 4mm 0 7mm }
+figcaption { border-bottom: 1px solid #849da6; padding-bottom: 2mm; font-weight: bold }
+figure h4 { font-size: 12pt; margin: 4mm 0 1mm }
+.position-panel { display: flex; align-items: center; gap: 6mm }
+.position-panel svg { width: 53%; height: 55mm }
+.sky-notes { font-size: 9.5pt }
+.sky-notes p { margin: 0 0 2mm }
+figure svg text { font: 11px Arial, sans-serif; fill: #243d47 }
+figure svg .axis-label { font-weight: bold }
+.grid { stroke: #d6e0e3; stroke-width: .8 }
+.axis { stroke: #68818b }
+.footprint { fill: #e1eff133; stroke: #27657a; stroke-width: 1.7 }
+.sky-center { fill: white; stroke: #27657a; stroke-width: 2 }
+.proposed-mark { stroke: #a44419; stroke-width: 2.2 }
+.band,.band-end { stroke: #27657a; stroke-width: 5 }
+.band-end { stroke-width: 1.6 }
+.spectrum { display: block; width: 100%; height: auto }
+.freq-values { font-size: 9pt; margin: 0 0 4mm }
 @media print {
  body { margin: 0; max-width: none; print-color-adjust: exact }
  nav { display: none } .chapter { break-before: page }

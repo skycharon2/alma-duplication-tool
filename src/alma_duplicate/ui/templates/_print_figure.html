@@ -1,0 +1,42 @@
+{% set s = fig.spatial %}
+<h4>Position and primary beam</h4>
+{% if s.available %}
+{% set axis = fig.axes.sky %}{% set k = 74 / axis.limit %}
+<div class="position-panel">
+<svg viewBox="0 0 248 208" role="img" aria-label="Sky offsets in arcseconds, east left and north up">
+{% for tick in axis.ticks %}
+{% set x = 130-tick*k %}{% set y = 89-tick*k %}
+<path class="grid" d="M{{ x }} 15V163 M56 {{ y }}H204"/>
+<text x="{{ x }}" y="179" text-anchor="middle">{{ '%.4g'|format(tick) }}</text>
+<text x="49" y="{{ y+4 }}" text-anchor="end">{{ '%.4g'|format(tick) }}</text>
+{% endfor %}
+<text class="axis-label" x="130" y="200" text-anchor="middle">East offset (arcsec)</text>
+<text class="axis-label" transform="translate(13 89) rotate(-90)" text-anchor="middle">North offset (arcsec)</text>
+{% if s.outline %}<polygon class="footprint" points="{% for x,y in s.outline %}{{ 130+x*k }},{{ 89-y*k }} {% endfor %}"/>{% endif %}
+<circle class="sky-center" cx="{{ 130+s.offset[0]*k }}" cy="{{ 89-s.offset[1]*k }}" r="5.5"/>
+<path d="M126 89h8 M130 85v8" class="proposed-mark"/>
+</svg>
+<div class="sky-notes"><p><strong>+ Proposed pointing</strong><br>RA {{ '%.7f'|format(fig.origin[0]) }}°<br>Dec {{ '%.7f'|format(fig.origin[1]) }}° (ICRS)</p>
+<p><strong>○ {{ 'Region reference point' if s.coverage_source else 'Candidate pointing' }}</strong><br>RA {{ '%.7f'|format(s.center[0]) }}°<br>Dec {{ '%.7f'|format(s.center[1]) }}° (ICRS)</p>
+{% if s.separation_arcsec is number %}<p>Centre separation <b>{{ '%.4g'|format(s.separation_arcsec) }}″</b></p>{% endif %}
+{% if s.radius_arcsec is number %}<p>Half-power radius <b>{{ '%.4g'|format(s.radius_arcsec) }}″</b></p>{% elif s.reason %}<p>{{ s.reason }}</p>{% endif %}</div>
+</div>
+{% else %}<p>{{ s.reason }}</p>{% endif %}
+{% set f = fig.spectral %}
+<h4>Sky frequency and spectral coverage</h4>
+{% if f.available %}
+{% set axis = fig.axes.frequency %}
+{% macro x(v) %}{{ 124 + 445 * (v-axis.low)/(axis.high-axis.low) }}{% endmacro %}
+{% set first_band = 72 if f.kind == 'representative' else 48 %}
+{% set baseline = first_band + axis.bands|length * 22 %}
+<svg class="spectrum" viewBox="0 0 605 {{ baseline+52 }}" role="img" aria-label="Proposed and candidate sky frequencies and recorded spectral windows in GHz">
+{% for v,label in axis.ticks %}<path class="grid" d="M{{ x(v) }} 14V{{ baseline }}"/><text x="{{ x(v) }}" y="{{ baseline+16 }}" text-anchor="middle">{{ label }}</text>{% endfor %}
+<path class="axis" d="M124 {{ baseline }}H569"/>
+<text x="347" y="{{ baseline+37 }}" text-anchor="middle" class="axis-label">Sky frequency (GHz)</text>
+<text x="0" y="29">Proposed</text><path class="proposed-mark" d="M{{ x(f.proposed) }} 16v16"/>
+{% if f.kind=='representative' %}<text x="0" y="51">Candidate</text><circle class="sky-center" cx="{{ x(f.candidate) }}" cy="47" r="4"/>{% endif %}
+{% for b in axis.bands %}{% set y=first_band+loop.index0*22 %}<text x="0" y="{{ y+4 }}">SPW {{ b.spw if b.spw is defined else fig.spw }}</text>
+<path class="band" d="M{{ x(b.low) }} {{ y }}H{{ x(b.high) }}"/><path class="band-end" d="M{{ x(b.low) }} {{ y-4 }}v8 M{{ x(b.high) }} {{ y-4 }}v8"/>{% endfor %}</svg>
+<p class="freq-values"><b>Proposed</b> {{ '%.8g'|format(f.proposed) }} GHz{% if f.kind=='representative' %} · <b>Candidate</b> {{ '%.8g'|format(f.candidate) }} GHz{% endif %}
+{% for b in axis.bands %}<br><b>SPW {{ b.spw if b.spw is defined else fig.spw }}</b> {{ '%.9g'|format(b.low) }}–{{ '%.9g'|format(b.high) }} GHz{% endfor %}</p>
+{% else %}<p>{{ f.reason }}</p>{% endif %}

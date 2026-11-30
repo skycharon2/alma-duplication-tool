@@ -148,3 +148,19 @@ def test_print_translates_saved_continuum_settings(tmp_path):
         assert label in html
     for internal in ('DIRECT_DECLARATION', 'AGGREGATE', 'reference frame unspecified', 'frame UNKNOWN', 'scope SETUP'):
         assert internal not in html
+
+
+def test_print_axes_for_coincident_markers_and_multiple_windows():
+    from alma_duplicate.ui.print_report import figure_axes
+
+    row = dict(spatial=dict(available=True, offset=[0, 0], outline=None),
+               spectral=dict(available=True, kind='representative', proposed=230, candidate=230))
+    axes = figure_axes(row)
+    assert axes['sky']['limit'] > 0 and 0 in axes['sky']['ticks']
+    assert axes['frequency']['low'] < 230 < axes['frequency']['high']
+    assert axes['frequency']['bands'] == []
+    row['spectral']['coverage'] = [
+        dict(spw=1, low=222.0, high=223.5), dict(spw=2, low=250.0, high=251.5)]
+    axes = figure_axes(row)
+    assert axes['frequency']['low'] <= 222 < 251.5 <= axes['frequency']['high']
+    assert [band['spw'] for band in axes['frequency']['bands']] == [1, 2]

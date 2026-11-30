@@ -50,24 +50,7 @@
 <section class="chapter"><h2>04 — Scientific visualizations</h2>
 {% if report.figures %}<p>First plottable comparison in saved order for each source. Figure order carries no scientific ranking.</p>{% endif %}
 {% for fig in report.figures %}<figure><figcaption>Candidate {{ fig.candidate_number }} · {{ fig.source|title }} · {{ names.get(fig.intent,fig.intent) }} · SPW {{ fig.spw }}{% if fig.window %} · {{ fig.window }}{% endif %}{% if fig.beam_variant is not none %} · Beam variant {{ fig.beam_variant + 1 }}{% endif %}</figcaption>
-<div class="plots"><div><h4>Position / beam</h4>{% set s=fig.spatial %}
-{% if s.available %}{% set pts=(s.outline or []) + [s.offset] %}{% set scale=namespace(extent=0.001) %}{% for x,y in pts %}{% set scale.extent=[scale.extent,x|abs,y|abs]|max %}{% endfor %}
-{% set k=54/scale.extent %}<svg viewBox="0 0 200 145" role="img" aria-label="Tangent plane offsets in arcseconds">
-<path d="M25 70H175 M100 9V133 M46 67v6 M154 67v6" class="axis"/><text x="9" y="72">E</text><text x="104" y="13">N</text>
-{% if s.outline %}<polygon class="outline" points="{% for x,y in s.outline %}{{ 100+x*k }},{{ 70-y*k }} {% endfor %}"/>{% endif %}
-<circle class="candidate" cx="{{ 100+s.offset[0]*k }}" cy="{{ 70-s.offset[1]*k }}" r="4"/><path d="M96 70h8 M100 66v8" class="target"/></svg>
-<p>+ Proposed · ○ Candidate{% if s.outline %} · Outline: {{ 'Archive region' if s.coverage_source else 'half-power boundary' }}{% endif %}<br>Horizontal ticks ±{{ '%.5g'|format(scale.extent) }}″. ICRS origin {{ fig.origin|join(', ') }}°.</p>
-{% else %}<p>{{ s.reason }}</p>{% endif %}</div>
-<div><h4>Frequency / SPWs</h4>{% set f=fig.spectral %}
-{% if f.available %}{% set intervals=[f] if f.kind=='interval' else f.coverage or [] %}
-{% set vals=[f.proposed]+([f.candidate] if f.kind=='representative' else [])+intervals|map(attribute='low')|list+intervals|map(attribute='high')|list %}
-{% set lo=vals|min %}{% set hi=vals|max %}{% macro fx(v) %}{{ 20+160*(v-lo)/(hi-lo) if hi>lo else 100 }}{% endmacro %}
-<svg viewBox="0 0 200 145" role="img" aria-label="Recorded sky frequency comparison in GHz"><path d="M20 78H180" class="axis"/>
-{% for i in intervals %}<path d="M{{ fx(i.low) }} 78H{{ fx(i.high) }}" class="interval"/>{% endfor %}
-{% if f.kind=='representative' %}<circle class="candidate" cx="{{ fx(f.candidate) }}" cy="78" r="4"/>{% endif %}
-<path d="M{{ fx(f.proposed) }} 53v18" class="target"/><text x="20" y="101">{{ '%.7g'|format(lo) }}</text>{% if hi>lo %}<text x="180" y="118" text-anchor="end">{{ '%.7g'|format(hi) }}</text>{% endif %}</svg>
-<p>Vertical tick · Proposed sky frequency {{ '%.7g'|format(f.proposed) }} GHz<br>{% if f.kind=='representative' %}○ Candidate {{ '%.7g'|format(f.candidate) }} GHz{% endif %}{% for i in intervals %} {% if i.spw is defined %}SPW {{ i.spw }} · usable {% endif %}Band · {{ i.low }}–{{ i.high }} GHz{% endfor %}</p>
-{% else %}<p>{{ f.reason }}</p>{% endif %}</div></div></figure>
+{% include '_print_figure.html' %}</figure>
 {% else %}<p>No representative figure with bound comparison evidence is available.</p>{% endfor %}
 {% for group in report.attention if group.get('category') == 'QUEUE_SCAN' %}
 <h2>Scientific limitations</h2>

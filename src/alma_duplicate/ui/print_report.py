@@ -1,5 +1,6 @@
 """Read-only scientific summary of one complete saved single-pointing report."""
 from dataclasses import dataclass, field
+import math
 
 from alma_duplicate.ui.queue_browser import presentation, report_header, result_bucket
 from alma_duplicate.ui.queue_spectral_display import continuum_windows
@@ -56,6 +57,41 @@ def comparison_rows(scope, request_criteria, spw, diameter):
                        evidence=scientific_operands(pair.get('criteria', [])))
 
 
+def tick_step(span):
+    """Choose a round display interval for roughly five axis divisions."""
+    ideal = span / 5
+    magnitude = 10 ** math.floor(math.log10(ideal))
+    return min((magnitude * n for n in (1, 2, 5, 10)), key=lambda n: abs(n - ideal))
+
+
+def figure_axes(row):
+    axes = {}
+    spatial = row['spatial']
+    if spatial['available']:
+        points = [spatial['offset'], *(spatial['outline'] or [])]
+        extent = max(abs(v) for point in points for v in point)
+        step = tick_step(2 * extent if extent else 2)
+        limit = max(1, math.ceil(extent / step))
+        axes['sky'] = dict(limit=limit * step, ticks=[i * step for i in range(-limit, limit + 1)])
+
+    spectral = row['spectral']
+    if spectral['available']:
+        bands = [spectral] if spectral['kind'] == 'interval' else spectral.get('coverage') or []
+        values = [spectral['proposed'], spectral.get('candidate', spectral['proposed'])]
+        values.extend(v for band in bands for v in (band['low'], band['high']))
+        low, high = min(values), max(values)
+        # Coincident markers occupy separate rows, without inventing bandwidth.
+        span = high - low or max(abs(low) * 0.001, 0.001)
+        step = tick_step(span)
+        start = math.floor((low - span * 0.035) / step)
+        end = math.ceil((high + span * 0.035) / step)
+        ticks = [i * step for i in range(start, end + 1)]
+        precision = max(0, -math.floor(math.log10(step)))
+        axes['frequency'] = dict(low=ticks[0], high=ticks[-1], bands=bands,
+                                 ticks=[(v, f'{v:.{precision}f}') for v in ticks])
+    return axes
+
+
 def representative_figure(document, context, index, spatial):
     data = dict(document=document, contexts=[context], context_indices=[index], spatial=spatial)
     page = 1
@@ -68,7 +104,7 @@ def representative_figure(document, context, index, spatial):
                 variants = context.get('beam_variants') or [context]
                 scope = variants[row['beam_variant'] or 0]
                 row['spectral']['coverage'] = continuum_windows(scope.get('criteria', []))
-            return dict(row, context_id=context['context_id'], origin=visual['origin'])
+            return dict(row, context_id=context['context_id'], origin=visual['origin'], axes=figure_axes(row))
         if page == visual['plot_pages']:
             return None
         page += 1
