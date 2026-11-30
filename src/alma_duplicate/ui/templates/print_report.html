@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>{{ report.summary.target }} · Duplication Assessment</title>
-<link rel="stylesheet" href="{{ url_for('static', filename='print-report.css') }}"></head><body>
+{% if pdf_css %}<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><style>{{ pdf_css|safe }}</style>{% else %}<link rel="stylesheet" href="{{ url_for('static', filename='print-report.css') }}">{% endif %}</head><body>
 {% macro value(v) -%}
 {% if v is none %}Not recorded{% elif v is mapping %}
 {% for k,x in v.items() %}{% if k not in ('value','unit') %}{{ k|replace('_',' ') }} {% endif %}{{ value(x) }}{{ ' · ' if not loop.last }}{% endfor %}

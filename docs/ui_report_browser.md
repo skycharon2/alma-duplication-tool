@@ -486,9 +486,9 @@ before history tracking was enabled cannot be recovered from the new cookie.
 
 ## Scientific Summary PDF
 
-Open a fixed-target Single Pointing report and select **Print / Save as PDF**.
-In the print view select the same button and choose **Save as PDF** in the
-browser. The A4 report uses the saved assessment date and the complete saved
+After a fixed-target Single Pointing assessment finishes, select **Download report (PDF)**
+on its results page. The server returns the PDF as a file attachment. Install Google Chrome
+or Chromium on the server for PDF rendering. The A4 report uses the saved assessment date and the complete saved
 report, including comparisons beyond the current browser page. Opening it
 performs no Archive query, Queue update or rule evaluation.
 

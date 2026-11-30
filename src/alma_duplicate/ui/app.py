@@ -1,5 +1,7 @@
 """Flask application factory for the thin browser interface."""
 
+from io import BytesIO
+from pathlib import Path
 import json
 import os
 import re
@@ -10,7 +12,8 @@ from dataclasses import replace
 from datetime import datetime, timezone
 import weakref
 
-from flask import Flask, Response, abort, redirect, render_template, request, session, url_for
+from flask import Flask, Response, abort, redirect, render_template, request, send_file, session, url_for
+from werkzeug.utils import secure_filename
 from itsdangerous import BadData, URLSafeSerializer
 from secrets import token_hex
 
@@ -29,6 +32,7 @@ from alma_duplicate.ui.report_view import (
     summary_line_conditions,
 )
 from alma_duplicate.ui.runs import ARCHIVE_CONNECTIONS, BrowserAssessment, RunStore
+from alma_duplicate.ui.pdf_download import PDFUnavailable, render_pdf
 from alma_duplicate.ui.print_report import ScientificPrintProjection, source_provenance, supported as print_supported
 from alma_duplicate.ui.report_pages import report_page, report_projection
 from alma_duplicate.ui.visualization import visualization_data
@@ -317,7 +321,7 @@ def create_app(config=None):
                                    pair_title=pair_title, display_number=display_number,
                                    status_labels=STATUS_LABELS)
         return render_template("report.html", **data, report_id=report_id,
-                               print_url=(url_for("run_print" if is_run else "report_print", report_id=report_id)
+                               pdf_url=(url_for("run_print" if is_run else "report_print", report_id=report_id, download="pdf")
                                           if print_supported(data["document"]) else None),
                                archive_status=archive_run_status(data['document']),
                                show_technical=request.args.get('technical') == '1',
@@ -421,11 +425,24 @@ def create_app(config=None):
     def scientific_print(document, inspection, proposal=None, failures=()):
         if not print_supported(document):
             abort(404)
-        return render_template('print_report.html', doc=document,
-            report=ScientificPrintProjection.from_saved(document, inspection),
+        download = request.args.get('download') == 'pdf'
+        projection = ScientificPrintProjection.from_saved(document, inspection)
+        css = (Path(app.static_folder) / 'print-report.css').read_text(encoding='utf-8') if download else None
+        html = render_template('print_report.html', doc=document, pdf_css=css,
+            report=projection,
             geometry=document.get('queue_geometry_assessment') or {}, failures=failures,
             proposal=proposal or document['request'].get('raw') or document['request']['normalized'],
             provenance=source_provenance(document))
+        if not download:
+            return html
+        try:
+            pdf = render_pdf(html)
+        except PDFUnavailable as exc:
+            abort(503, description=str(exc))
+        target = secure_filename(projection.summary['target'])[:65] or 'assessment'
+        report_id = secure_filename(request.view_args['report_id'])
+        return send_file(BytesIO(pdf), mimetype='application/pdf', as_attachment=True,
+                         download_name=f'{target}-{report_id}.pdf')
 
     @app.get("/reports/<report_id>/print")
     def report_print(report_id):

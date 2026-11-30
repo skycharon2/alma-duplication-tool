@@ -68,3 +68,34 @@ def test_unassessed_array_and_incomplete_source_remain_visible(tmp_path):
     for phrase in ('Search or evidence is incomplete', 'custom-23', '12 m', '7 m', 'INDETERMINATE',
                    'CUSTOM_ARRAY_POINTINGS_UNAVAILABLE', '7M pointing geometry unassessed'):
         assert phrase in response.text
+
+
+def test_download_uses_selected_run_and_checks_owner_before_render(monkeypatch):
+    from alma_duplicate.ui import app as web
+
+    app = create_app(config(LIVE_AQ=False))
+    client = app.test_client()
+    rendered = []
+
+    def capture(html):
+        rendered.append(html)
+        return b'%PDF-test'
+
+    monkeypatch.setattr(web, 'render_pdf', capture)
+    for target in ('First target', 'Second target'):
+        form = line_form()
+        form.setlist('target_name', [target])
+        url = client.post('/proposed', data=form).location
+        link = url + '/print?download=pdf'
+        assert link in client.get(url).text
+        assert app.test_client().get(link).status_code == 404
+        assert len(rendered) == (0 if target == 'First target' else 1)
+        response = client.get(link)
+        assert response.status_code == 200
+        assert response.mimetype == 'application/pdf'
+        assert response.data == b'%PDF-test'
+        assert response.headers['Content-Disposition'].startswith('attachment;')
+        assert url.split('/')[-1] + '.pdf' in response.headers['Content-Disposition']
+        assert target in rendered[-1] and '<style>' in rendered[-1]
+    assert 'First target' not in rendered[-1]
+    app.extensions['assessment_runs'].close()
