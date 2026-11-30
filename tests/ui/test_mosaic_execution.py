@@ -379,3 +379,24 @@ def test_queue_review_does_not_call_other_missing_evidence_a_spectral_scan():
 
     assert candidate_scope_help(dict(science=dict(branches=[
         dict(reasons=['ARRAY_INFERENCE_UNRESOLVED'])]))) is None
+
+
+def test_mosaic_pdf_combines_saved_sources_without_retrieval(browser, monkeypatch):
+    from bs4 import BeautifulSoup
+    from alma_duplicate.ui import app as web
+
+    client, calls = browser
+    data = form() | dict(sources=['ARCHIVE', 'QUEUE'], mosaic_upload_token=upload(client), action='assess')
+    url = client.post('/proposed/mosaic', data=data).location
+    searches = len(calls)
+    link = BeautifulSoup(client.get(url).data, 'html.parser').find('a', string='Download report (PDF)')['href']
+    assert client.application.test_client().get(link).status_code == 404
+    output = []
+    monkeypatch.setattr(web, 'render_pdf', lambda html: output.append(html) or b'%PDF-test')
+    response = client.get(link)
+    assert response.mimetype == 'application/pdf'
+    date = re.search(r' · (\d{4}-\d{2}-\d{2})</p></header>', output[0]).group(1)
+    assert f'NGC253_CASE2_SYNTHETIC_LINE-duplication-assessment-{date}.pdf' in response.headers['Content-Disposition']
+    for text in ('Mosaic', 'Archive', 'Queue', 'SPW 25', 'Frequency (GHz)', 'East offset', '3 submitted'):
+        assert text in output[0]
+    assert searches == len(calls)

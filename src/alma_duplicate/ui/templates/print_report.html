@@ -24,8 +24,11 @@
 {%- endmacro %}
 <nav><button type="button" onclick="window.print()">Print / Save as PDF</button></nav>
 <header><div class="kicker">ALMA · Scientific report</div><h1>Duplication Assessment</h1>
-<p>{{ report.summary.target }} · Single Pointing · {% for intent in report.summary.intents %}{{ names.get(intent,intent) }}{{ ' / ' if not loop.last }}{% endfor %} · {{ doc.generated_at[:10] if doc.generated_at else 'Date not recorded' }}</p></header>
+<p>{{ report.summary.target }} · {{ 'Mosaic' if mosaic_sections is defined else 'Single Pointing' }} · {% for intent in report.summary.intents %}{{ names.get(intent,intent) }}{{ ' / ' if not loop.last }}{% endfor %} · {{ doc.generated_at[:10] if doc.generated_at else 'Date not recorded' }}</p></header>
 <h2>1. Assessment overview</h2>
+{% if mosaic_sections is defined %}
+{% include '_mosaic_print_overview.html' %}
+{% else %}
 {% if failures or report.sources|selectattr('attention')|list or geometry.error %}<p class="notice"><b>Search or evidence is incomplete.</b> Interpret these results within the recorded scope.</p>{% endif %}
 {% for failure in failures %}<p>Unavailable assessment branch · {{ failure }}</p>{% endfor %}
 {% if geometry.error %}<p>Queue geometry assessment · {{ geometry.error }}</p>{% endif %}
@@ -38,8 +41,10 @@
 {% if report.geometry_counts %}<p>Queue geometry configurations · {{ report.geometry_counts.matching }} matching · {{ report.geometry_counts.not_met }} not met · {{ report.geometry_counts.review }} unresolved</p>{% endif %}
 {% for s in report.sources %}<p><b>{{ s.name }} · {{ s.label }}</b><br>{{ s.notes|join(' ') }}</p>{% endfor %}
 <p><b>Search scope</b> · {{ value(doc.request.raw_search_options or doc.request.search_options or {}) }}{% if doc.plan and doc.plan.retrieval_radius_deg is number %} · Retrieval radius {{ doc.plan.retrieval_radius_deg }} deg{% endif %}</p>
+{% endif %}
 <h2>2. Proposed observation</h2>
 <table class="proposal"><tbody>
+{% if mosaic_sections is defined %}<tr><th>Mosaic pointings</th><td>{{ pointings.points|length }} submitted{% if pointings.array %} · {{ pointings.array }}{% endif %}</td></tr>{% endif %}
 {% for k,v in proposal.items() if k not in hidden and k not in ('target_kind','geometry','intents','target_name') and v is not none and v != [] %}
 {% if k == 'sensitivities' %}{% for sensitivity in v %}
 <tr><th>{{ 'Continuum RMS sensitivity' if sensitivity.purpose == 'CONTINUUM' else 'Spectral line RMS sensitivity' }}</th>
@@ -48,6 +53,7 @@
 {% for item in v %}<tr><th>{{ field_names.get(k,k|replace('_',' ')|capitalize) }} {{ loop.index }}</th><td>{{ value(item,k) }}</td></tr>{% endfor %}
 {% else %}<tr><th>{{ field_names.get(k,k|replace('_',' ')|capitalize) }}</th><td>{{ value(v,k) }}</td></tr>{% endif %}{% endfor %}
 </tbody></table>
+{% if mosaic_sections is defined %}{% include '_mosaic_print_details.html' %}{% else %}
 <section class="chapter"><h2>3. Duplication candidates</h2>
 {% include '_print_candidates.html' %}</section>
 <section class="chapter plates"><h2>4. Scientific visualizations</h2>
@@ -58,4 +64,4 @@
 </section>
 {% if report.figures %}{% for name in ('visualization_view.js','visualization.js') %}
 <script nonce="{{ plot_nonce }}" src="{{ name if pdf_css else url_for('static',filename=name) }}"></script>
-{% endfor %}{% endif %}</body></html>
+{% endfor %}{% endif %}{% endif %}</body></html>

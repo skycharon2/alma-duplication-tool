@@ -1,0 +1,6 @@
+{% for label in failures %}<p class="notice">{{ label }} · Assessment unavailable.</p>{% endfor %}
+<table><thead><tr><th>Source and scope</th><th>Matching</th><th>Not met</th><th>Unresolved</th><th>Unavailable</th></tr></thead><tbody>
+{% for section in mosaic_sections %}<tr><th>{{ section.source }}<br><small>{{ section.unit }}</small></th>{% for count in section.counts %}<td>{{ count if count is not none else '—' }}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table>
+{% for section in mosaic_sections if not section.complete %}<p class="notice">{{ section.source }} assessment incomplete. Only retained evidence is available.</p>{% endfor %}
+<p>Counts describe the recorded search scope. Unresolved comparisons do not establish the absence of duplication.</p>

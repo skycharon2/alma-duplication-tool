@@ -2,6 +2,7 @@
 
 from collections import OrderedDict
 from dataclasses import dataclass, replace
+from datetime import datetime, timezone
 from functools import partial
 import hashlib
 import json
@@ -355,6 +356,11 @@ class RunStore:
                               mosaic_report_projection(document) if mosaic
                               else report_projection(dict(document, queue_geometry_assessment=queue_index['header'])
                                    if queue_index is not None else document, inspection, compact=True))
+            if mosaic or unified_queue:
+                generated_at = document.get('generated_at') or datetime.now(timezone.utc).isoformat()
+                projection['document']['generated_at'] = generated_at
+                if unified_queue:
+                    queue_index['header']['generated_at'] = generated_at
             if queue_index is not None:
                 projection['queue_index'] = queue_index
             projection['offsets'] = offsets

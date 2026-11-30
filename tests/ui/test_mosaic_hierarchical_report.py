@@ -189,3 +189,21 @@ def test_hierarchical_template_renders_recorded_context_evidence():
     assert 'inside Archive s_region' not in rendered
     assert 'data-status="SATISFIED"' in rendered
     assert 'SENSITIVE' not in rendered
+
+
+def test_mosaic_print_lists_matches_beyond_first_member_page():
+    from alma_duplicate.ui.mosaic_print import mosaic_section
+
+    document = _document()
+    for candidate in document['candidates']:
+        for context in candidate.get('evaluation', {}).get('contexts', []):
+            context['branches'][0]['status'] = 'CRITERIA_MET'
+    projection = mosaic_report_projection(document)
+
+    def page(number):
+        return mosaic_report_page(projection, number, 'matching', document['candidates'].__getitem__)
+
+    result = mosaic_section(page(1), page, {})
+    assert [row['target'] for row in result['rows']] == [f'target-{i}' for i in range(42) if i != 3]
+    assert len(result['figures']) == 2
+    assert not result['complete']

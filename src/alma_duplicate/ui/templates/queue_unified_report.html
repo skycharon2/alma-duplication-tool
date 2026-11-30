@@ -3,7 +3,7 @@
 <article class="report-page"><h1>Queue Mosaic assessment</h1>
 {% set target = (document.get('proposed') or {}).get('source_name') or (document.get('scientific_request') or {}).get('target_name') %}
 {% if target %}<p>{{ target }}</p>{% endif %}
-<details><summary>Source coverage and downloads</summary>
+{% if document.report_kind == 'QUEUE_MOSAIC' %}<a class="button" href="{{ url_for('run_print', report_id=report_id, download='pdf') }}">Download report (PDF)</a>{% endif %}<details><summary>Source coverage and downloads</summary>
 <p>Queue observation data</p>
 {% if ((document.get('sources') or {}).get('QUEUE') or {}).get('status') != 'COMPLETE' %}<p role="alert">Queue unavailable or incomplete; no absence conclusion is established.</p>{% endif %}
 <a href="{{ url_for('run_download', report_id=report_id, kind='report') }}">Download full report</a>

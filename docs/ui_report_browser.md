@@ -500,3 +500,9 @@ The PDF uses numbered sections and ruled scientific tables on portrait A4 pages.
 Landscape figure pages use the explorer's vector charts with spectral setups
 expanded, a shared comparison number for each candidate, and up to eight plotted
 comparisons per source. The chart scripts are bundled locally for offline printing.
+
+Fixed-target Mosaic result pages also offer **Download report (PDF)**. The
+download follows the selected science intent across its saved Archive and
+Queue reports and includes matches from every results page. Source totals
+retain their own units. Up to two comparisons per source use the same
+footprint and spectral SVGs as the Mosaic explorer.

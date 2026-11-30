@@ -1,0 +1,10 @@
+<svg viewBox="0 0 490 425" role="img" aria-label="Your Mosaic pointings and proposed half-power beam circles compared with the saved candidate footprint">
+{% for tick in chart.ticks %}<line class="plot-grid" x1="{{ tick.pixel }}" x2="{{ tick.pixel }}" y1="45" y2="375"/><line class="plot-grid" x1="80" x2="410" y1="{{ tick.y }}" y2="{{ tick.y }}"/>
+<text data-value="{{ tick.east }}" x="{{ tick.pixel }}" y="393" text-anchor="middle">{{ '%.3g'|format(tick.east) }}</text><text data-value="{{ tick.north }}" x="72" y="{{ tick.y+4 }}" text-anchor="end">{{ '%.3g'|format(tick.north) }}</text>{% endfor %}
+<text x="245" y="418" text-anchor="middle">East offset (arcsec) ←</text><text transform="translate(19 210) rotate(-90)" text-anchor="middle">North offset (arcsec)</text>
+<g class="candidate-area">{% for outline in chart.outlines %}<polygon class="{{ row.source|lower }}" points="{{ outline }}"/>{% endfor %}</g>
+<g class="footprint {{ row.source|lower }}">{% for outline in chart.outlines %}<polygon points="{{ outline }}"><title>{{ row.source }} · {{ row.candidate }} · saved footprint</title></polygon>{% endfor %}</g>
+<g class="proposal-area">{% for beam in chart.proposal_beams %}{% for outline in beam.outlines %}<polygon points="{{ outline }}"/>{% endfor %}{% endfor %}</g>
+{% for beam in chart.proposal_beams %}<g class="proposed-beams">{% for outline in beam.outlines %}<polygon points="{{ outline }}"><title>Proposed {{ chart.diameter|int }}-m half-power beam · {{ '%.7g'|format(beam.frequency) }} GHz · radius {{ '%.4g'|format(beam.radius) }} arcsec</title></polygon>{% endfor %}</g>{% endfor %}
+{% for point in chart.points %}<g class="proposal-point" tabindex="0" aria-label="{{ point.id }}: RA {{ point.ra }} degrees, Dec {{ point.dec }} degrees"><title>{{ point.id }} · RA {{ '%.7f'|format(point.ra) }}°, Dec {{ '%.7f'|format(point.dec) }}°</title><path class="pointing proposed-marker" transform="translate({{ point.xy[0] }} {{ point.xy[1] }})" d="M0 -6 L6 0 0 6 -6 0Z"/>{% if chart.points|length <= 30 %}<text class="point-label" x="{{ point.xy[0]+9 }}" y="{{ point.xy[1]-9 }}">P{{ loop.index }}</text>{% endif %}</g>{% endfor %}
+</svg>
