@@ -143,8 +143,8 @@ def test_print_translates_saved_continuum_settings(tmp_path):
     directory.mkdir()
     (directory / 'report.json').write_text(json.dumps(document))
     html = create_app(config(REPORT_DIRECTORY=tmp_path)).test_client().get('/reports/1/print').text
-    for label in ('230 GHz (sky frequency)', 'reference frame unspecified', 'Continuum RMS sensitivity',
+    for label in ('230 GHz (sky frequency)', 'Continuum RMS sensitivity',
                   '0.1 mJy/beam', 'At least two usable windows wider than 1.8 GHz'):
         assert label in html
-    for internal in ('DIRECT_DECLARATION', 'AGGREGATE', 'frame UNKNOWN', 'scope SETUP'):
+    for internal in ('DIRECT_DECLARATION', 'AGGREGATE', 'reference frame unspecified', 'frame UNKNOWN', 'scope SETUP'):
         assert internal not in html

@@ -16,7 +16,7 @@
 {% macro value(v, key='') -%}
 {% if v is none %}Not recorded{% elif v is sameas true %}Yes{% elif v is sameas false %}No
 {% elif key == 'position' and v is mapping and 'ra' in v and 'dec' in v %}RA {{ v.ra }}{{ '°' if v.ra_format == 'DEG' }} · Dec {{ v.dec }}{{ '°' if v.dec_format == 'DEG' }}{% if v.frame %} ({{ names.get(v.frame,v.frame) }}){% endif %}
-{% elif v is mapping and 'unit' in v and 'value' in v %}{{ v.value }} {{ v.unit }}{% if v.kind %} ({{ names.get(v.kind,v.kind) }}){% endif %}{% if v.frame == 'UNKNOWN' %} · reference frame unspecified{% elif v.frame %} · {{ v.frame }}{% endif %}
+{% elif v is mapping and 'unit' in v and 'value' in v %}{{ v.value }} {{ v.unit }}{% if v.kind %} ({{ names.get(v.kind,v.kind) }}){% endif %}{% if v.frame and v.frame != 'UNKNOWN' %} · {{ v.frame }}{% endif %}
 {% elif v is mapping %}{% for k,x in v.items() if x is not none and x != [] and k not in hidden %}{{ field_names.get(k,k|replace('_',' ')|capitalize) }} {{ value(x,k) }}{{ ' · ' if not loop.last }}{% endfor %}
 {% elif v is sequence and v is not string %}{% for x in v %}{{ value(x,key) }}{{ ' / ' if not loop.last }}{% endfor %}
 {% elif v is string and key not in ('window_id','spw_id','window_ids','requirement_id','linked_line_requirement_id') %}{{ names.get(v,v) }}
