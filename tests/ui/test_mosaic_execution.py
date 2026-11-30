@@ -400,3 +400,8 @@ def test_mosaic_pdf_combines_saved_sources_without_retrieval(browser, monkeypatc
     for text in ('Mosaic', 'Archive', 'Queue', 'SPW 25', 'Frequency (GHz)', 'East offset', '3 submitted'):
         assert text in output[0]
     assert searches == len(calls)
+    soup = BeautifulSoup(output[0], 'html.parser')
+    coordinates = soup.select('.pointing-list tbody tr')
+    assert len(coordinates) == 3
+    assert list(coordinates[0].stripped_strings) == ['P1', 'row-1', '11.887184567', '-25.288874822', 'ICRS']
+    assert 'Requested RMS' in soup.select_one('.proposal').text

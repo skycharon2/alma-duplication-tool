@@ -43,17 +43,34 @@
 <p><b>Search scope</b> · {{ value(doc.request.raw_search_options or doc.request.search_options or {}) }}{% if doc.plan and doc.plan.retrieval_radius_deg is number %} · Retrieval radius {{ doc.plan.retrieval_radius_deg }} deg{% endif %}</p>
 {% endif %}
 <h2>2. Proposed observation</h2>
+{% if mosaic_sections is defined %}
+{% from '_mosaic_print_pointings.html' import pointing_table %}
+{% set saved_points = pointings.points or [] %}
+{% endif %}
 <table class="proposal"><tbody>
-{% if mosaic_sections is defined %}<tr><th>Mosaic pointings</th><td>{{ pointings.points|length }} submitted{% if pointings.array %} · {{ pointings.array }}{% endif %}</td></tr>{% endif %}
+{% if mosaic_sections is defined %}
+<tr><th>Target</th><td>{{ report.summary.target }} · Fixed-target Mosaic</td></tr>
+{% if pointings.array %}<tr><th>Proposed array</th><td>{{ {'12m':'12 m','7m':'7 m'}.get(pointings.array, pointings.array) }}</td></tr>{% endif %}
+<tr><th>Mosaic pointings</th><td>{% if pointings.points is defined %}{{ saved_points|length }} submitted{% else %}Pointing list unavailable{% endif %}{% if pointings.completeness == 'USER_CONFIRMED_COMPLETE' %} · List confirmed complete{% endif %}{% if saved_points|length > 8 %} · Coordinates in Appendix A{% endif %}</td></tr>
+{% if pointings.sensitivity_basis == 'PER_POINTING' %}<tr><th>Sensitivity basis</th><td>Per pointing</td></tr>{% endif %}
+{% endif %}
 {% for k,v in proposal.items() if k not in hidden and k not in ('target_kind','geometry','intents','target_name') and v is not none and v != [] %}
-{% if k == 'sensitivities' %}{% for sensitivity in v %}
+{% if mosaic_sections is defined and k in ('line_requirements','spectral_windows','physical_spw_evidence') %}
+{% for item in v %}<tr><th>{{ field_names[k] }} {{ loop.index }}</th><td>
+{% for field,x in item.items() if field not in hidden and x is not none and x != [] %}
+<div>{{ {'requirement_id':'Line ID','window_id':'Window ID','spw_id':'SPW ID','window_center':'Centre frequency','center':'Centre frequency','spectral_resolution':'Spectral resolution','rms':'Requested RMS'}.get(field,field_names.get(field,field|replace('_',' ')|capitalize)) }} · {{ value(x,field) }}</div>{% endfor %}
+</td></tr>{% endfor %}
+{% elif k == 'sensitivities' %}{% for sensitivity in v %}
 <tr><th>{{ 'Continuum RMS sensitivity' if sensitivity.purpose == 'CONTINUUM' else 'Spectral line RMS sensitivity' }}</th>
 <td>{{ value(sensitivity.rms) }}{% if sensitivity.basis == 'AGGREGATE' %} across the contributing windows{% endif %}{% if sensitivity.smoothing_resolution %} at {{ value(sensitivity.smoothing_resolution) }} resolution{% endif %}{% if sensitivity.window_ids %} · Windows {{ sensitivity.window_ids|join(', ') }}{% endif %}</td></tr>{% endfor %}
 {% elif v is sequence and v is not string and v is not mapping and v|length and v[0] is mapping %}
 {% for item in v %}<tr><th>{{ field_names.get(k,k|replace('_',' ')|capitalize) }} {{ loop.index }}</th><td>{{ value(item,k) }}</td></tr>{% endfor %}
 {% else %}<tr><th>{{ field_names.get(k,k|replace('_',' ')|capitalize) }}</th><td>{{ value(v,k) }}</td></tr>{% endif %}{% endfor %}
 </tbody></table>
-{% if mosaic_sections is defined %}{% include '_mosaic_print_details.html' %}{% else %}
+{% if mosaic_sections is defined %}
+{% if saved_points and saved_points|length <= 8 %}<h3>Submitted pointing coordinates</h3>{{ pointing_table(saved_points) }}{% endif %}
+{% include '_mosaic_print_details.html' %}
+{% if saved_points|length > 8 %}<section class="chapter"><h2>Appendix A. Submitted pointing coordinates</h2>{{ pointing_table(saved_points) }}</section>{% endif %}{% else %}
 <section class="chapter"><h2>3. Duplication candidates</h2>
 {% include '_print_candidates.html' %}</section>
 <section class="chapter plates"><h2>4. Scientific visualizations</h2>
