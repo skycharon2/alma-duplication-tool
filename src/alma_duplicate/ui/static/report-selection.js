@@ -7,6 +7,7 @@ if (selectionForm) {
 
   function updateSelection() {
     const count = entries.filter(entry => entry.checked).length;
+    selectionForm.hidden = count === 0;
     counter.textContent = `${count} selected`;
     for (const button of buttons) button.disabled = count === 0;
   }
