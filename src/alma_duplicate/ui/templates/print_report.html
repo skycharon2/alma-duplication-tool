@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>{{ report.summary.target }} · Duplication Assessment</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='print-report.css') }}"></head><body>
+{% macro value(v) -%}
+{% if v is none %}Not recorded{% elif v is mapping %}
+{% for k,x in v.items() %}{% if k not in ('value','unit') %}{{ k|replace('_',' ') }} {% endif %}{{ value(x) }}{{ ' · ' if not loop.last }}{% endfor %}
+{% elif v is sequence and v is not string %}{% for x in v %}{{ value(x) }}{{ ' / ' if not loop.last }}{% else %}None{% endfor %}
+{% else %}{{ v }}{% endif %}
+{%- endmacro %}
+{% macro quantity(q) %}{% if q and q.value is defined and q.value is not none %}{{ q.value }} {{ q.unit or '' }}{% else %}—{% endif %}{% endmacro %}
+<nav><button type="button" onclick="window.print()">Print / Save as PDF</button></nav>
+<header><div class="kicker">ALMA DUPLICATION CHECK TOOL</div><p>Scientific Report</p><h1>Duplication Assessment</h1>
+<p>{{ report.summary.target }} · Single Pointing · {{ report.summary.intents|join(' / ') }} · {{ doc.generated_at or 'Date not recorded' }}</p></header>
+<h2>01 — Assessment overview</h2>
+{% if failures or report.sources|selectattr('attention')|list or geometry.error %}<p class="notice"><b>Search or evidence is incomplete.</b> Interpret these results within the recorded scope.</p>{% endif %}
+{% for failure in failures %}<p>Unavailable assessment branch · {{ failure }}</p>{% endfor %}
+{% if geometry.error %}<p>Queue geometry assessment · {{ geometry.error }}</p>{% endif %}
+<table><thead><tr><th>Standard comparisons</th><th>Matching</th><th>Not met</th><th>Unresolved</th><th>Missing / conflicting</th></tr></thead><tbody>
+{% for c in report.summary.counts %}<tr><th>{{ c.intent }}</th><td>{{ c.met }}</td><td>{{ c.not_met }}</td><td>{{ c.review }}</td><td>{{ c.unreported }}</td></tr>{% endfor %}</tbody></table>
+{% if report.geometry_counts %}<p>Queue geometry configurations · {{ report.geometry_counts.matching }} matching · {{ report.geometry_counts.not_met }} not met · {{ report.geometry_counts.review }} unresolved</p>{% endif %}
+{% for s in report.sources %}<p><b>{{ s.name }} · {{ s.label }}</b><br>{{ s.notes|join(' ') }}</p>{% endfor %}
+<p><b>Search scope</b> · {{ value(doc.request.raw_search_options or doc.request.search_options or {}) }}{% if doc.plan and doc.plan.retrieval_radius_deg is number %} · Retrieval radius {{ doc.plan.retrieval_radius_deg }} deg{% endif %}</p>
+<h2>02 — Proposed observation</h2>
+<table class="proposal"><tbody>{% for k,v in proposal.items() %}{% if v is sequence and v is not string and v is not mapping and v|length and v[0] is mapping %}
+{% for item in v %}<tr><th>{{ k|replace('_',' ')|capitalize }} {{ loop.index }}</th><td>{{ value(item) }}</td></tr>{% endfor %}
+{% else %}<tr><th>{{ k|replace('_',' ')|capitalize }}</th><td>{{ value(v) }}</td></tr>{% endif %}{% endfor %}</tbody></table>
+<section class="chapter"><h2>03 — Duplication candidates</h2>
+{% for group in report.groups %}
+<h3>{{ group.source }} · {{ group.projects|join(', ') }} · {{ group.title }}</h3>
+{% for c in group.candidates %}
+<h4>{{ c.id }}</h4>
+<p>{% for k,v in c.identity.items() if k not in ['Member OUS','Project'] %}{{ k }} · {{ value(v) }}{{ ' | ' if not loop.last }}{% endfor %}</p>
+{% for b in c.branches %}{{ b.branch }} · <b>{{ b.status }}</b> {% endfor %}
+<table class="comparisons"><thead><tr><th>Array / window</th><th>Recorded comparison and evidence</th></tr></thead><tbody>
+{% for r in c.rows %}
+<tr><th>{{ r.intent }}{% if r.diameter is not none %} · {{ r.diameter }} m{% endif %}{% if r.window %}<br>{{ r.window }}{% endif %}{% if r.spw is not none %} · SPW {{ r.spw }}{% endif %}</th><td>{{ r.status }} {{ r.reasons|join(', ') }}</td></tr>
+{% for e in r.evidence %}<tr><td>{{ e.label }}</td><td>{{ e.status }}{% if e.proposed or e.candidate %} · Proposed {{ quantity(e.proposed) }} / candidate {{ quantity(e.candidate) }}{% endif %}
+{% for f in e.facts %} · {{ f.label }} {{ f.value }} {{ f.unit }}{% endfor %}</td></tr>{% endfor %}
+{% endfor %}</tbody></table>{% endfor %}
+{% else %}<p>No matching candidate is recorded within the evaluated scope.</p>{% endfor %}</section>
+<section class="chapter"><h2>04 — Scientific visualizations</h2>
+{% if report.figures %}<p>First plottable comparison in saved order for each source. Figure order carries no scientific ranking.</p>{% endif %}
+{% for fig in report.figures %}<figure><figcaption>{{ fig.source }} · {{ fig.context_id }} · {{ fig.intent }} · SPW {{ fig.spw }}{% if fig.window %} · {{ fig.window }}{% endif %}{% if fig.beam_variant is not none %} · Beam variant {{ fig.beam_variant + 1 }}{% endif %}</figcaption>
+<div class="plots"><div><h4>Position / beam</h4>{% set s=fig.spatial %}
+{% if s.available %}{% set pts=(s.outline or []) + [s.offset] %}{% set scale=namespace(extent=0.001) %}{% for x,y in pts %}{% set scale.extent=[scale.extent,x|abs,y|abs]|max %}{% endfor %}
+{% set k=54/scale.extent %}<svg viewBox="0 0 200 145" role="img" aria-label="Tangent plane offsets in arcseconds">
+<path d="M25 70H175 M100 9V133 M46 67v6 M154 67v6" class="axis"/><text x="9" y="72">E</text><text x="104" y="13">N</text>
+{% if s.outline %}<polygon class="outline" points="{% for x,y in s.outline %}{{ 100+x*k }},{{ 70-y*k }} {% endfor %}"/>{% endif %}
+<circle class="candidate" cx="{{ 100+s.offset[0]*k }}" cy="{{ 70-s.offset[1]*k }}" r="4"/><path d="M96 70h8 M100 66v8" class="target"/></svg>
+<p>+ Proposed · ○ Candidate{% if s.outline %} · Outline: {{ 'Archive region' if s.coverage_source else 'half-power boundary' }}{% endif %}<br>Horizontal ticks ±{{ '%.5g'|format(scale.extent) }}″. ICRS origin {{ fig.origin|join(', ') }}°.</p>
+{% else %}<p>{{ s.reason }}</p>{% endif %}</div>
+<div><h4>Frequency / SPWs</h4>{% set f=fig.spectral %}
+{% if f.available %}{% set intervals=[f] if f.kind=='interval' else f.coverage or [] %}
+{% set vals=[f.proposed]+([f.candidate] if f.kind=='representative' else [])+intervals|map(attribute='low')|list+intervals|map(attribute='high')|list %}
+{% set lo=vals|min %}{% set hi=vals|max %}{% macro fx(v) %}{{ 20+160*(v-lo)/(hi-lo) if hi>lo else 100 }}{% endmacro %}
+<svg viewBox="0 0 200 145" role="img" aria-label="Recorded sky frequency comparison in GHz"><path d="M20 78H180" class="axis"/>
+{% for i in intervals %}<path d="M{{ fx(i.low) }} 78H{{ fx(i.high) }}" class="interval"/>{% endfor %}
+{% if f.kind=='representative' %}<circle class="candidate" cx="{{ fx(f.candidate) }}" cy="78" r="4"/>{% endif %}
+<path d="M{{ fx(f.proposed) }} 53v18" class="target"/><text x="20" y="101">{{ '%.7g'|format(lo) }}</text>{% if hi>lo %}<text x="180" y="118" text-anchor="end">{{ '%.7g'|format(hi) }}</text>{% endif %}</svg>
+<p>Vertical tick · Proposed SKY {{ f.proposed }} GHz<br>{% if f.kind=='representative' %}○ Candidate {{ f.candidate }} GHz{% endif %}{% for i in intervals %} Band · {{ i.low }}–{{ i.high }} GHz{% endfor %}</p>
+{% else %}<p>{{ f.reason }}</p>{% endif %}</div></div></figure>
+{% else %}<p>No representative figure with bound comparison evidence is available.</p>{% endfor %}
+<h2>Limitations and provenance</h2>
+{% for g in report.attention %}<p><b>{{ g.title }}</b> · {{ g.messages|join(' ') }}</p>{% endfor %}
+{% for reason,count in report.limitations.items() %}<p>{{ reason }} · {{ count }} Queue configurations</p>{% endfor %}
+{% for k,v in provenance.items() %}<p><b>{{ k }}</b> · {{ value(v) }}</p>{% endfor %}
+<p>Saved report v{{ doc.report_version }} · Generated {{ doc.generated_at or 'date not recorded' }}{% if doc.input_sha256 %}<br>Input SHA-256 · {{ doc.input_sha256 }}{% endif %}</p>
+<p class="notice">The assessment reflects the recorded Archive and Queue evidence and its evaluated scope. Unresolved comparisons do not establish the absence of duplication.</p></section>
+</body></html>
