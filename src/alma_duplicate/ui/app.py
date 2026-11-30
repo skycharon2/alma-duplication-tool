@@ -432,11 +432,11 @@ def create_app(config=None):
             tables=candidate_tables(projection.groups))
         return print_response(html, projection.summary['target'], document.get('generated_at'))
 
-    def print_response(html, target, generated_at):
+    def print_response(html, target, generated_at, *, pdf_factory=None):
         if request.args.get('download') != 'pdf':
             return html
         try:
-            pdf = render_pdf(html)
+            pdf = pdf_factory() if pdf_factory else render_pdf(html)
         except PDFUnavailable as exc:
             abort(503, description=str(exc))
         target = re.sub(r'[^\w.+-]+', '_', target)[:55].strip('._') or 'target'

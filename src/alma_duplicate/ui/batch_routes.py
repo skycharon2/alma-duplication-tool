@@ -256,9 +256,16 @@ def register_batch_routes(app, configured, runs, progress, print_response):
             for child in item['reports']:
                 child['result'] = project_child(child, runs)
         css = (Path(app.static_folder) / 'print-report.css').read_text(encoding='utf-8')
-        html = render_template('batch_print.html', batch=manifest, css=css, plot_nonce=token_hex(16),
-                               download_pdf=request.args.get('download') == 'pdf')
-        return print_response(html, manifest.get('name') or 'batch', manifest['created_at'])
+        from alma_duplicate.ui.batch_pdf import indexed_pdf
+
+        def render_html(pages):
+            return render_template('batch_print.html', batch=manifest, css=css, plot_nonce=token_hex(16),
+                                   download_pdf=request.args.get('download') == 'pdf', pages=pages)
+
+        if request.args.get('download') != 'pdf':
+            return render_html({})
+        return print_response(None, manifest.get('name') or 'batch', manifest['created_at'],
+                              pdf_factory=lambda: indexed_pdf(manifest, render_html))
 
     @routes.get('/batches/<batch_id>/download/manifest')
     def download_manifest(batch_id):

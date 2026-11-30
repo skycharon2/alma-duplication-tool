@@ -26,6 +26,7 @@ persistence = [
 ]
 ui = [
     "Flask>=3.1,<4",
+    "pypdf>=6.1,<7",
 ]
 test = [
     "pytest",

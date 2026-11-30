@@ -94,8 +94,8 @@ def test_real_run_overview_exports_history_and_existing_report_links(client, v2,
             assert client.get('/runs/' + report['run_id'] + '/download/request').is_json
     pdf_link = soup.find('a', string='Download batch report (PDF)')['href']
     rendered = []
-    from alma_duplicate.ui import app as web
-    monkeypatch.setattr(web, 'render_pdf', lambda html: rendered.append(html) or b'%PDF-test')
+    from alma_duplicate.ui import batch_pdf
+    monkeypatch.setattr(batch_pdf, 'indexed_pdf', lambda batch, build: rendered.append(build({})) or b'%PDF-test')
     assert client.application.test_client().get(pdf_link).status_code == 404
     assert not rendered
     pdf = client.get(pdf_link)
@@ -117,7 +117,7 @@ def test_real_run_overview_exports_history_and_existing_report_links(client, v2,
             single = BeautifulSoup(client.get('/runs/' + report['run_id'] + '/print').data, 'html.parser')
             assert single.table.td.text.strip() + ' matching' in cell.text
             for table in single.select('.candidate-set'):
-                assert table.get_text(strip=True) in paper.get_text(strip=True)
+                assert table.tbody.get_text(strip=True) in paper.get_text(strip=True)
     history = client.get('/reports')
     assert history.text.count('class="report-library-name">Multi-source assessment · 2 targets<') == 1
     with client.session_transaction() as session:

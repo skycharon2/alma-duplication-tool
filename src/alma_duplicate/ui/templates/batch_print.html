@@ -5,13 +5,16 @@
 {% set intents = batch.shared_setup.document.request.intents %}
 <header><div class="kicker">ALMA · Scientific report</div><h1>Batch Duplication Assessment</h1>
 <p>{% if batch.name %}{{ batch.name }} · {% endif %}{{ batch.sources|length }} targets · {{ batch.created_at[:10] }}</p></header>
+{% set pages=pages|default({}) %}
 <section class="batch-contents" aria-labelledby="contents"><h2 id="contents">Contents</h2>
 <table><thead><tr><th>Target</th><th>Observation</th><th>Results</th><th>Candidates</th><th>Figures</th></tr></thead><tbody>
 {% for item in batch.sources %}{% set number=loop.index %}{% for child in item.reports %}
+{% set suffix=number ~ '-' ~ child.purpose %}
 <tr><th>{{ number }}. {{ item.source.name }}</th><td>{{ names.get(child.purpose,child.purpose) }}</td>
-<td><a href="#result-{{ number }}-{{ child.purpose }}">Summary</a></td>
-<td>{% if child.result.tables %}<a href="#details-{{ number }}-{{ child.purpose }}">Comparisons</a>{% else %}—{% endif %}</td>
-<td>{% for fig in child.result.figures %}<a href="#plate-{{ number }}-{{ child.purpose }}-{{ loop.index }}">{{ fig.source|title }}</a>{{ ' / ' if not loop.last }}{% else %}—{% endfor %}</td></tr>
+<td><a href="#result-{{ number }}-{{ child.purpose }}">{{ pages.get('result-' ~ suffix, 'Summary') }}</a></td>
+<td>{% if child.result.tables %}{% set start=pages.get('details-' ~ suffix) %}{% set end=pages.get('end-' ~ suffix) %}
+<a href="#details-{{ suffix }}">{{ 'p.' if start and start == end else start or 'Start' }}</a>{{ ' ' if start and start == end else '–' }}<a href="#end-{{ suffix }}">{{ end or 'End' }}</a>{% else %}—{% endif %}</td>
+<td>{% for fig in child.result.figures %}<a href="#plate-{{ number }}-{{ child.purpose }}-{{ loop.index }}">{{ fig.source|title }}{{ ' · ' ~ pages['plate-' ~ suffix ~ '-' ~ loop.index] if pages }}</a>{{ ' / ' if not loop.last }}{% else %}—{% endfor %}</td></tr>
 {% endfor %}{% endfor %}</tbody></table>
 </section>
 <h2 id="results">1. Results by target</h2>
@@ -24,11 +27,12 @@
 {% else %}Report unavailable{% endfor %}</td>{% endfor %}</tr>{% endfor %}
 </tbody></table>
 <p class="plate-note">Matching counts apply to each saved assessment. Additional Queue geometry counts refer to configurations. Unresolved comparisons do not establish the absence of duplication.</p>
+<p class="batch-return"><a href="#contents">Back to contents</a></p>
 {% set details=namespace(started=false) %}
 {% for item in batch.sources %}{% set target_number=loop.index %}{% for child in item.reports if child.result.tables %}
 {% if not details.started %}<section class="chapter"><h2>2. Matching candidates</h2>{% set details.started=true %}{% endif %}
 <h3 id="details-{{ target_number }}-{{ child.purpose }}">{{ target_number }}. {{ item.source.name }} · {{ names.get(child.purpose,child.purpose) }}</h3>
-{% with tables=child.result.tables %}{% include '_print_candidates.html' %}{% endwith %}
+{% with tables=child.result.tables, batch_label=item.source.name ~ " · " ~ names.get(child.purpose,child.purpose), end_id="end-" ~ target_number ~ "-" ~ child.purpose %}{% include '_print_candidates.html' %}{% endwith %}
 <p class="batch-return"><a href="#contents">Back to contents</a></p>
 {% endfor %}{% endfor %}{% if details.started %}</section>{% endif %}
 {% set plots=namespace(started=false, number=0) %}
