@@ -53,7 +53,7 @@
 {{ card(summary.target, observation_settings or (document.request or {}).get('raw') or (document.request or {}).get('normalized') or {}, trigger_label='Observation settings') }}
 </div></div>
 <nav class="report-actions" aria-label="Report actions">
-{% if pdf_url %}<a class="button" href="{{ pdf_url }}" title="Scientific Summary PDF">Download report (PDF)</a>{% endif %}
+{% if pdf_url %}{% with pdf_download_url=pdf_url, pdf_download_label='Download report (PDF)' %}{% include '_pdf_download.html' %}{% endwith %}{% endif %}
 {% if document.report_kind != 'SOLAR_EXEMPTION' and not (batch_navigation and batch_navigation.visual_url) %}<a class="button" href="{{ visualization_url }}">Explore this report</a>{% endif %}
 <a class="button" href="{{ url_for('proposed') }}">Enter another observation</a>
 <a class="button" href="{{ url_for('report_index') }}">Existing reports</a>
