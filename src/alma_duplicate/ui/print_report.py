@@ -1,5 +1,4 @@
 """Read-only scientific summary of one complete saved single-pointing report."""
-from collections import Counter
 from dataclasses import dataclass, field
 
 from alma_duplicate.ui.queue_browser import presentation, report_header, result_bucket
@@ -83,8 +82,6 @@ class ScientificPrintProjection:
     groups: list = field(default_factory=list)
     figures: list = field(default_factory=list)
     geometry_counts: dict = field(default_factory=dict)
-    gap_codes: Counter = field(default_factory=Counter)
-    limitations: Counter = field(default_factory=Counter)
 
     @classmethod
     def from_saved(cls, document, inspection, *, include_figures=True):
@@ -112,24 +109,15 @@ class ScientificPrintProjection:
             result.groups.append(dict(title=group['label'], source=group['source'], member=group['member'],
                                       projects=group['projects'], candidates=candidates))
 
-        for gap in inspection.get('gap_occurrences', []):
-            if gap.get('code'):
-                result.gap_codes[gap['code']] += 1
         geometry = document.get('queue_geometry_assessment') or {}
         if geometry and not geometry.get('error'):
             result.geometry_counts = report_header(geometry)['candidate_counts']
         for entry in presentation(geometry):
             candidate = entry['candidate']
             ownership = candidate.get('pointing_ownership') or {}
-            bucket = result_bucket(candidate)
-            for array in ownership.get('unassessed_arrays', []):
-                result.limitations[f'{array} pointing geometry unassessed'] += 1
-            science = candidate.get('science') or {}
-            if bucket != 'matching':
-                if bucket == 'review':
-                    for reason in {r for b in science.get('branches', []) for r in b.get('reasons', [])}:
-                        result.limitations[reason] += 1
+            if result_bucket(candidate) != 'matching':
                 continue
+            science = candidate.get('science') or {}
             rows = []
             for scope in science.get('variants', []):
                 rows.extend(comparison_rows(scope, [], None, scope.get('diameter_m')))
@@ -141,26 +129,6 @@ class ScientificPrintProjection:
                 projects=[entry['project']], candidates=[dict(id=candidate['candidate_id'],
                     identity=identity, rows=rows, branches=science.get('branches', []))]))
         return result
-
-
-def source_provenance(document):
-    sources = document.get('sources', {})
-    archive = sources.get('ARCHIVE') or {}
-    queue = sources.get('QUEUE') or {}
-    tap = (archive.get('source_metadata') or {}).get('provenance') or {}
-    snapshot = (queue.get('source_metadata') or {}).get('snapshot') or {}
-    result = {}
-    for label, source, keys in [
-        ('Archive TAP', tap, ('endpoint', 'query_run_id', 'query_hash', 'expected_count',
-                              'retrieved_count', 'finished_at')),
-        ('Queue snapshot', snapshot, ('source_as_of', 'source_url', 'snapshot_sha256')),
-        ('Managed Queue snapshot', queue.get('managed_snapshot') or {},
-         ('source_id', 'run_id', 'source_as_of', 'snapshot_sha256')),
-    ]:
-        values = {k: source[k] for k in keys if source.get(k) is not None}
-        if values:
-            result[label] = values
-    return result
 
 
 def candidate_tables(groups):

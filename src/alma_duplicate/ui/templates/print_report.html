@@ -69,10 +69,8 @@
 <p>Vertical tick · Proposed sky frequency {{ '%.7g'|format(f.proposed) }} GHz<br>{% if f.kind=='representative' %}○ Candidate {{ '%.7g'|format(f.candidate) }} GHz{% endif %}{% for i in intervals %} {% if i.spw is defined %}SPW {{ i.spw }} · usable {% endif %}Band · {{ i.low }}–{{ i.high }} GHz{% endfor %}</p>
 {% else %}<p>{{ f.reason }}</p>{% endif %}</div></div></figure>
 {% else %}<p>No representative figure with bound comparison evidence is available.</p>{% endfor %}
-<h2>Limitations and provenance</h2>
-{% for g in report.attention %}<p><b>{{ g.title }}</b> · {{ g.messages|join(' ') }}</p>{% endfor %}
-{% for reason,count in report.limitations.items() %}<p>{{ reason }} · {{ count }} Queue configurations</p>{% endfor %}
-{% for k,v in provenance.items() if k != 'Managed Queue snapshot' or not provenance.get('Queue snapshot') %}<p><b>{{ k }}</b>{% for label,field in v.items() if label not in ('query_hash','query_run_id','snapshot_sha256','run_id','source_id') %} · {{ label|replace('_',' ') }}: {{ field }}{% endfor %}{% if v.snapshot_sha256 %} · Snapshot SHA-256 {{ v.snapshot_sha256 }}{% endif %}</p>{% endfor %}
-<p>Saved report v{{ doc.report_version }} · Generated {{ doc.generated_at or 'date not recorded' }}</p>
-<p class="notice">The assessment reflects the recorded Archive and Queue evidence and its evaluated scope. Unresolved comparisons do not establish the absence of duplication.</p></section>
+{% for group in report.attention if group.get('category') == 'QUEUE_SCAN' %}
+<h2>Scientific limitations</h2>
+<p><b>{{ group.title }}</b> · Queue spectral scans cannot be evaluated with the regular spectral window criteria. The affected comparisons remain unresolved.</p>
+{% endfor %}</section>
 </body></html>

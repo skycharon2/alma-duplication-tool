@@ -33,7 +33,7 @@ from alma_duplicate.ui.report_view import (
 )
 from alma_duplicate.ui.runs import ARCHIVE_CONNECTIONS, BrowserAssessment, RunStore
 from alma_duplicate.ui.pdf_download import PDFUnavailable, render_pdf
-from alma_duplicate.ui.print_report import ScientificPrintProjection, candidate_tables, source_provenance, supported as print_supported
+from alma_duplicate.ui.print_report import ScientificPrintProjection, candidate_tables, supported as print_supported
 from alma_duplicate.ui.report_pages import report_page, report_projection
 from alma_duplicate.ui.visualization import visualization_data
 from alma_duplicate.ui.queue_geometry_visualization import queue_geometry_visualization_data
@@ -431,7 +431,7 @@ def create_app(config=None):
         html = render_template('print_report.html', doc=document, report=projection, pdf_css=css,
             geometry=document.get('queue_geometry_assessment') or {}, failures=failures,
             proposal=proposal or document['request'].get('raw') or document['request']['normalized'],
-            tables=candidate_tables(projection.groups), provenance=source_provenance(document))
+            tables=candidate_tables(projection.groups))
         if not download:
             return html
         try:

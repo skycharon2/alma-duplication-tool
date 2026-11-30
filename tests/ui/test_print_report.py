@@ -39,7 +39,7 @@ def test_owner_prints_complete_saved_run_offline(monkeypatch):
     response = client.get(url + '/print?page=99')
     assert response.status_code == 200
     for value in ('Duplication Assessment', '星系 Ω &lt;script&gt;', 'CRITERIA_MET',
-                  'Archive', 'Queue', '<svg', 'SPW 0', 'line-0', 'Unresolved comparisons'):
+                  'Archive', 'Queue', '<svg', 'SPW 0', 'line-0'):
         assert value in response.text
     assert client.get(url + '/download/report').data == before
     assert app.test_client().get(url + '/print').status_code == 404
@@ -66,7 +66,7 @@ def test_unassessed_array_and_incomplete_source_remain_visible(tmp_path):
     response = client.get('/reports/1/print')
     assert response.status_code == 200
     for phrase in ('Search or evidence is incomplete', 'custom-23', '12 m', '7 m', 'INDETERMINATE',
-                   'Custom array pointings unavailable', '7M pointing geometry unassessed'):
+                   'Custom array pointings unavailable', 'Unassessed: 7M'):
         assert phrase in response.text
 
 
@@ -97,9 +97,11 @@ def test_download_uses_selected_run_and_checks_owner_before_render(monkeypatch):
         assert response.headers['Content-Disposition'].startswith('attachment;')
         assert '-duplication-assessment.pdf' in response.headers['Content-Disposition']
         for section in ('Assessment overview', 'Proposed observation', 'Duplication candidates',
-                        'Scientific visualizations', 'Limitations and provenance', '<svg'):
+                        'Scientific visualizations', '<svg'):
             assert section in rendered[-1]
-        assert 'Input SHA-256' not in rendered[-1]
+        for omitted in ('Scientific limitations', 'Snapshot SHA-256', 'Saved report v',
+                        'Input SHA-256', 'The assessment reflects the recorded'):
+            assert omitted not in rendered[-1]
         assert 'Recorded result' in rendered[-1] and 'SPW 0' in rendered[-1]
         for internal in ('FDM', 'TDM', 'DIRECT_DECLARATION', 'correlator mode', 'purpose LINE'):
             assert internal not in rendered[-1]
