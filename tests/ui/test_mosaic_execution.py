@@ -397,11 +397,16 @@ def test_mosaic_pdf_combines_saved_sources_without_retrieval(browser, monkeypatc
     assert response.mimetype == 'application/pdf'
     date = re.search(r' · (\d{4}-\d{2}-\d{2})</p></header>', output[0]).group(1)
     assert f'NGC253_CASE2_SYNTHETIC_LINE-duplication-assessment-{date}.pdf' in response.headers['Content-Disposition']
-    for text in ('Mosaic', 'Archive', 'Queue', 'SPW 25', 'Frequency (GHz)', 'East offset', '3 submitted'):
+    for text in ('Mosaic', 'Archive', 'Queue', 'SPW 25', 'Frequency (GHz)', 'East offset', 'Mosaic pointing coordinates'):
         assert text in output[0]
     assert searches == len(calls)
     soup = BeautifulSoup(output[0], 'html.parser')
     coordinates = soup.select('.pointing-list tbody tr')
     assert len(coordinates) == 3
     assert list(coordinates[0].stripped_strings) == ['P1', 'row-1', '11.887184567', '-25.288874822', 'ICRS']
-    assert 'Requested RMS' in soup.select_one('.proposal').text
+    parameters = {row.th.text.strip(): row.td.text.strip() for row in soup.select('.proposal tr') if row.td}
+    assert parameters['Centre frequency'] == '690.8931792321085 GHz (sky frequency)'
+    assert parameters['Requested RMS'] == '8 mJy/beam'
+    assert parameters['Spectral resolution'] == '10 km/s'
+    assert 'Complete spectral window list' not in parameters
+    assert 'List confirmed complete' not in soup.text
