@@ -416,3 +416,7 @@ def test_mosaic_pdf_combines_saved_sources_without_retrieval(browser, monkeypatc
     assert 'line-0 · SPW 25' in comparison.text
     identity = comparison.find_previous('p', class_='identity').get_text(' ', strip=True)
     assert 'Member OUS uid://' in identity and 'ARCHIVE:' not in identity
+    summary = soup.select_one('.mosaic-results')
+    assert [list(row.stripped_strings) for row in summary.tbody.select('tr')] == [
+        ['Archive member / target candidates', '1', '1', '0'], ['Queue configurations', '0', '0', '0']]
+    assert 'Candidates with unavailable evidence: 0' in summary.find_next('p').text
