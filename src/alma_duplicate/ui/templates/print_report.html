@@ -2,8 +2,8 @@
 <html lang="en"><head><meta charset="utf-8"><title>{{ report.summary.target }} · Duplication Assessment</title>
 {% if pdf_css %}<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><style>{{ pdf_css|safe }}</style>{% else %}<link rel="stylesheet" href="{{ url_for('static', filename='print-report.css') }}">{% endif %}</head><body>
 {% macro value(v) -%}
-{% if v is none %}Not recorded{% elif v is mapping %}
-{% for k,x in v.items() %}{% if k not in ('value','unit') %}{{ k|replace('_',' ') }} {% endif %}{{ value(x) }}{{ ' · ' if not loop.last }}{% endfor %}
+{% if v is none %}Not recorded{% elif v is sameas true %}Yes{% elif v is sameas false %}No{% elif v == 'AT_LEAST_TWO_USABLE_WINDOWS_GT_1_8_GHZ' %}At least two usable windows wider than 1.8 GHz{% elif v is mapping and 'unit' in v and 'value' in v %}{{ v.value }} {{ v.unit }}{% if v.kind %} ({{ v.kind }}){% endif %}{% if v.frame %} · frame {{ v.frame }}{% endif %}{% elif v is mapping %}
+{% for k,x in v.items() if x is not none and x != [] and k not in ('sensitivity_id','setup_id') %}{% if k not in ('value','unit') %}{{ k|replace('_',' ') }} {% endif %}{{ value(x) }}{{ ' · ' if not loop.last }}{% endfor %}
 {% elif v is sequence and v is not string %}{% for x in v %}{{ value(x) }}{{ ' / ' if not loop.last }}{% else %}None{% endfor %}
 {% else %}{{ v }}{% endif %}
 {%- endmacro %}
@@ -22,30 +22,14 @@
 {% for s in report.sources %}<p><b>{{ s.name }} · {{ s.label }}</b><br>{{ s.notes|join(' ') }}</p>{% endfor %}
 <p><b>Search scope</b> · {{ value(doc.request.raw_search_options or doc.request.search_options or {}) }}{% if doc.plan and doc.plan.retrieval_radius_deg is number %} · Retrieval radius {{ doc.plan.retrieval_radius_deg }} deg{% endif %}</p>
 <h2>02 — Proposed observation</h2>
-<table class="proposal"><tbody>{% for k,v in proposal.items() %}{% if v is sequence and v is not string and v is not mapping and v|length and v[0] is mapping %}
-{% for item in v %}<tr><th>{{ k|replace('_',' ')|capitalize }} {{ loop.index }}</th><td>{{ value(item) }}</td></tr>{% endfor %}
-{% else %}<tr><th>{{ k|replace('_',' ')|capitalize }}</th><td>{{ value(v) }}</td></tr>{% endif %}{% endfor %}</tbody></table>
+<table class="proposal"><tbody>{% for k,v in proposal.items() if k not in ('setup_id','target_kind','geometry','intents','target_name') and v is not none and v != [] %}{% if v is sequence and v is not string and v is not mapping and v|length and v[0] is mapping %}
+{% for item in v %}<tr><th>{{ {'position':'Target coordinates','spectral_windows':'Spectral window','sensitivities':'Sensitivity','continuum_setup_declaration':'Continuum setup'}.get(k,k|replace('_',' ')|capitalize) }} {{ loop.index }}</th><td>{{ value(item) }}</td></tr>{% endfor %}
+{% else %}<tr><th>{{ {'position':'Target coordinates','spectral_windows':'Spectral window','sensitivities':'Sensitivity','continuum_setup_declaration':'Continuum setup'}.get(k,k|replace('_',' ')|capitalize) }}</th><td>{{ value(v) }}</td></tr>{% endif %}{% endfor %}</tbody></table>
 <section class="chapter"><h2>03 — Duplication candidates</h2>
-{% set listing=namespace(count=0) %}
-{% for group in report.groups %}
-<h3>{{ group.source }} · {{ group.projects|join(', ') }} · {{ group.title }}</h3>
-{% for c in group.candidates %}
-{% set listing.count=listing.count+1 %}
-{% if listing.count==3 %}<h3>Extended candidate list</h3>{% endif %}
-<h4>{{ c.id }}</h4>
-<p>{% for k,v in c.identity.items() if k not in ['Member OUS','Project'] %}{{ k }} · {{ value(v) }}{{ ' | ' if not loop.last }}{% endfor %}</p>
-{% for b in c.branches %}{{ b.branch }} · <b>{{ b.status }}</b> {% endfor %}
-<table class="comparisons"><thead><tr><th>Array / window</th><th>Recorded comparison and evidence</th></tr></thead><tbody>
-{% for r in c.rows %}
-<tr><th>{{ r.intent }}{% if r.diameter is not none %} · {{ r.diameter }} m{% endif %}{% if r.window %}<br>{{ r.window }}{% endif %}{% if r.spw is not none %} · SPW {{ r.spw }}{% endif %}</th><td>{{ r.status }} {{ r.reasons|join(', ') }}
-{% if listing.count > 2 %}{% for e in r.evidence %}<span class="compact">{{ e.label }} · {{ e.status }}{% if e.proposed or e.candidate %} (proposed {{ quantity(e.proposed) }} / candidate {{ quantity(e.candidate) }}){% endif %}{% for f in e.facts %} · {{ f.label }} {{ f.value }} {{ f.unit }}{% endfor %}</span>{% endfor %}{% endif %}</td></tr>
-{% for e in r.evidence if listing.count <= 2 %}<tr><td>{{ e.label }}</td><td>{{ e.status }}{% if e.proposed or e.candidate %} · Proposed {{ quantity(e.proposed) }} / candidate {{ quantity(e.candidate) }}{% endif %}
-{% for f in e.facts %} · {{ f.label }} {{ f.value }} {{ f.unit }}{% endfor %}</td></tr>{% endfor %}
-{% endfor %}</tbody></table>{% endfor %}
-{% else %}<p>No matching candidate is recorded within the evaluated scope.</p>{% endfor %}</section>
+{% include '_print_candidates.html' %}</section>
 <section class="chapter"><h2>04 — Scientific visualizations</h2>
 {% if report.figures %}<p>First plottable comparison in saved order for each source. Figure order carries no scientific ranking.</p>{% endif %}
-{% for fig in report.figures %}<figure><figcaption>{{ fig.source }} · {{ fig.context_id }} · {{ fig.intent }} · SPW {{ fig.spw }}{% if fig.window %} · {{ fig.window }}{% endif %}{% if fig.beam_variant is not none %} · Beam variant {{ fig.beam_variant + 1 }}{% endif %}</figcaption>
+{% for fig in report.figures %}<figure><figcaption>Candidate {{ fig.candidate_number }} · {{ fig.source }} · {{ fig.intent }} · SPW {{ fig.spw }}{% if fig.window %} · {{ fig.window }}{% endif %}{% if fig.beam_variant is not none %} · Beam variant {{ fig.beam_variant + 1 }}{% endif %}</figcaption>
 <div class="plots"><div><h4>Position / beam</h4>{% set s=fig.spatial %}
 {% if s.available %}{% set pts=(s.outline or []) + [s.offset] %}{% set scale=namespace(extent=0.001) %}{% for x,y in pts %}{% set scale.extent=[scale.extent,x|abs,y|abs]|max %}{% endfor %}
 {% set k=54/scale.extent %}<svg viewBox="0 0 200 145" role="img" aria-label="Tangent plane offsets in arcseconds">
@@ -62,14 +46,13 @@
 {% for i in intervals %}<path d="M{{ fx(i.low) }} 78H{{ fx(i.high) }}" class="interval"/>{% endfor %}
 {% if f.kind=='representative' %}<circle class="candidate" cx="{{ fx(f.candidate) }}" cy="78" r="4"/>{% endif %}
 <path d="M{{ fx(f.proposed) }} 53v18" class="target"/><text x="20" y="101">{{ '%.7g'|format(lo) }}</text>{% if hi>lo %}<text x="180" y="118" text-anchor="end">{{ '%.7g'|format(hi) }}</text>{% endif %}</svg>
-<p>Vertical tick · Proposed SKY {{ f.proposed }} GHz<br>{% if f.kind=='representative' %}○ Candidate {{ f.candidate }} GHz{% endif %}{% for i in intervals %} {% if i.spw is defined %}SPW {{ i.spw }} · usable {% endif %}Band · {{ i.low }}–{{ i.high }} GHz{% endfor %}</p>
+<p>Vertical tick · Proposed SKY {{ '%.7g'|format(f.proposed) }} GHz<br>{% if f.kind=='representative' %}○ Candidate {{ '%.7g'|format(f.candidate) }} GHz{% endif %}{% for i in intervals %} {% if i.spw is defined %}SPW {{ i.spw }} · usable {% endif %}Band · {{ i.low }}–{{ i.high }} GHz{% endfor %}</p>
 {% else %}<p>{{ f.reason }}</p>{% endif %}</div></div></figure>
 {% else %}<p>No representative figure with bound comparison evidence is available.</p>{% endfor %}
 <h2>Limitations and provenance</h2>
 {% for g in report.attention %}<p><b>{{ g.title }}</b> · {{ g.messages|join(' ') }}</p>{% endfor %}
-{% if report.gap_codes %}<p><b>Saved evidence gaps (occurrences)</b> · {% for reason,count in report.gap_codes.items() %}{{ reason }} ({{ count }}){{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
 {% for reason,count in report.limitations.items() %}<p>{{ reason }} · {{ count }} Queue configurations</p>{% endfor %}
-{% for k,v in provenance.items() %}<p><b>{{ k }}</b> · {{ value(v) }}</p>{% endfor %}
-<p>Saved report v{{ doc.report_version }} · Generated {{ doc.generated_at or 'date not recorded' }}{% if doc.input_sha256 %}<br>Input SHA-256 · {{ doc.input_sha256 }}{% endif %}</p>
+{% for k,v in provenance.items() if k != 'Managed Queue snapshot' or not provenance.get('Queue snapshot') %}<p><b>{{ k }}</b>{% for label,field in v.items() if label not in ('query_hash','query_run_id','snapshot_sha256','run_id','source_id') %} · {{ label|replace('_',' ') }}: {{ field }}{% endfor %}{% if v.snapshot_sha256 %} · Snapshot SHA-256 {{ v.snapshot_sha256 }}{% endif %}</p>{% endfor %}
+<p>Saved report v{{ doc.report_version }} · Generated {{ doc.generated_at or 'date not recorded' }}</p>
 <p class="notice">The assessment reflects the recorded Archive and Queue evidence and its evaluated scope. Unresolved comparisons do not establish the absence of duplication.</p></section>
 </body></html>

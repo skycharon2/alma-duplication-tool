@@ -89,9 +89,11 @@ class ScientificPrintProjection:
         index = report_projection(document, inspection)
         result = cls(index['summary'], index['source_overview'], index['attention'])
         plotted = set()
+        candidate_number = 0
         for group in index['groups']:
             candidates = []
             for i in group['entries']:
+                candidate_number += 1
                 context = document['context_evaluations'][i]
                 identity = dict(context_identity(context))
                 rows = []
@@ -103,7 +105,7 @@ class ScientificPrintProjection:
                 if include_figures and group['source'] not in plotted:
                     figure = representative_figure(document, context, i, index['spatial'])
                     if figure:
-                        result.figures.append(figure)
+                        result.figures.append(dict(figure, candidate_number=candidate_number))
                         plotted.add(group['source'])
             result.groups.append(dict(title=group['label'], source=group['source'], member=group['member'],
                                       projects=group['projects'], candidates=candidates))
@@ -197,5 +199,6 @@ def candidate_tables(groups):
                     metrics.append(dict(label=label, proposed=common, cells=cells))
                 tables.append(dict(source=group['source'], projects=group['projects'],
                                    member=group.get('member'), target=target, execution=execution,
+                                   queue_id=group['title'] if group['source'] == 'QUEUE' else None,
                                    columns=subset, metrics=metrics))
     return tables

@@ -95,10 +95,11 @@ def test_download_uses_selected_run_and_checks_owner_before_render(monkeypatch):
         assert response.mimetype == 'application/pdf'
         assert response.data == b'%PDF-test'
         assert response.headers['Content-Disposition'].startswith('attachment;')
-        assert '-duplication-candidates.pdf' in response.headers['Content-Disposition']
-        for excluded in ('Assessment overview', 'Scientific visualizations', 'Source provenance',
-                         'Input SHA-256', '<svg', url.split('/')[-1]):
-            assert excluded not in rendered[-1]
+        assert '-duplication-assessment.pdf' in response.headers['Content-Disposition']
+        for section in ('Assessment overview', 'Proposed observation', 'Duplication candidates',
+                        'Scientific visualizations', 'Limitations and provenance', '<svg'):
+            assert section in rendered[-1]
+        assert 'Input SHA-256' not in rendered[-1]
         assert 'Recorded result' in rendered[-1] and 'SPW 0' in rendered[-1]
         assert target in rendered[-1] and '<style>' in rendered[-1]
     assert 'First target' not in rendered[-1]

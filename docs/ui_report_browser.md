@@ -488,10 +488,10 @@ before history tracking was enabled cannot be recovered from the new cookie.
 
 After a fixed-target Single Pointing assessment finishes, select **Download report (PDF)**
 on its results page. The server returns the PDF as a file attachment. Install Google Chrome
-or Chromium on the server for PDF rendering. The A4 download contains the target, assessment date and the detailed
+or Chromium on the server for PDF rendering. The A4 download includes the assessment overview, proposal settings, figures,
+limitations and source provenance alongside the detailed
 matching candidates from the entire saved assessment. Archive comparisons are
 grouped by Member OUS, target and execution. Each column identifies its candidate,
 SPW or proposed window, array and recorded result. Proposed values appear beside
 each criterion when shared across columns. Values use six significant digits for
-display; the saved assessment retains the original precision. Search settings,
-charts, source diagnostics and audit identifiers remain available in the web report.
+display; the saved assessment retains the original precision. The web report retains the detailed technical audit.
