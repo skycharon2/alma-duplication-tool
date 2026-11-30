@@ -256,7 +256,8 @@ def register_batch_routes(app, configured, runs, progress, print_response):
             for child in item['reports']:
                 child['result'] = project_child(child, runs)
         css = (Path(app.static_folder) / 'print-report.css').read_text(encoding='utf-8')
-        html = render_template('batch_print.html', batch=manifest, css=css)
+        html = render_template('batch_print.html', batch=manifest, css=css, plot_nonce=token_hex(16),
+                               download_pdf=request.args.get('download') == 'pdf')
         return print_response(html, manifest.get('name') or 'batch', manifest['created_at'])
 
     @routes.get('/batches/<batch_id>/download/manifest')

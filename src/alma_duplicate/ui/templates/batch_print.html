@@ -1,14 +1,18 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Batch Duplication Assessment</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><style>{{ css|safe }}</style></head><body>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-{{ plot_nonce }}'"><style>{{ css|safe }}</style></head><body>
 {% set names = {'LINE':'Spectral line', 'CONTINUUM':'Continuum'} %}
 {% set intents = batch.shared_setup.document.request.intents %}
 <header><div class="kicker">ALMA · Scientific report</div><h1>Batch Duplication Assessment</h1>
 <p>{% if batch.name %}{{ batch.name }} · {% endif %}{{ batch.sources|length }} targets · {{ batch.created_at[:10] }}</p></header>
 <section class="batch-contents" aria-labelledby="contents"><h2 id="contents">Contents</h2>
-<a href="#results">1. Results by target</a>
-<ol>{% for item in batch.sources %}{% set number=loop.index %}<li><b>{{ item.source.name }}</b>
-{% for child in item.reports %} · <a href="#{{ 'details' if child.result.tables else 'result' }}-{{ number }}-{{ child.purpose }}">{{ names.get(child.purpose,child.purpose) }}</a>{% endfor %}</li>{% endfor %}</ol>
+<table><thead><tr><th>Target</th><th>Observation</th><th>Results</th><th>Candidates</th><th>Figures</th></tr></thead><tbody>
+{% for item in batch.sources %}{% set number=loop.index %}{% for child in item.reports %}
+<tr><th>{{ number }}. {{ item.source.name }}</th><td>{{ names.get(child.purpose,child.purpose) }}</td>
+<td><a href="#result-{{ number }}-{{ child.purpose }}">Summary</a></td>
+<td>{% if child.result.tables %}<a href="#details-{{ number }}-{{ child.purpose }}">Comparisons</a>{% else %}—{% endif %}</td>
+<td>{% for fig in child.result.figures %}<a href="#plate-{{ number }}-{{ child.purpose }}-{{ loop.index }}">{{ fig.source|title }}</a>{{ ' / ' if not loop.last }}{% else %}—{% endfor %}</td></tr>
+{% endfor %}{% endfor %}</tbody></table>
 </section>
 <h2 id="results">1. Results by target</h2>
 {% if not batch.execution_complete %}<p class="notice">Batch execution in progress.</p>{% endif %}
@@ -27,4 +31,17 @@
 {% with tables=child.result.tables %}{% include '_print_candidates.html' %}{% endwith %}
 <p class="batch-return"><a href="#contents">Back to contents</a></p>
 {% endfor %}{% endfor %}{% if details.started %}</section>{% endif %}
+{% set plots=namespace(started=false, number=0) %}
+{% for item in batch.sources %}{% set number=loop.index %}{% for child in item.reports %}
+{% for fig in child.result.figures %}
+{% if not plots.started %}<section class="chapter plates"><h2>3. Scientific visualizations</h2><p class="plate-note">Up to eight recorded comparisons per target, observation type and source, in saved order. Numbers refer to the candidate tables.</p>{% set plots.started=true %}{% endif %}
+{% set plots.number = plots.number + 1 %}
+<figure class="batch-plate" id="plate-{{ number }}-{{ child.purpose }}-{{ loop.index }}" data-print-comparisons>
+<h3>{{ number }}. {{ item.source.name }} · {{ names.get(child.purpose,child.purpose) }} · {{ fig.source|title }}</h3>
+{% with figure_target=item.source.name, figure_number=plots.number %}{% include '_print_figure.html' %}{% endwith %}
+<p class="batch-return"><a href="#details-{{ number }}-{{ child.purpose }}">Candidate comparisons</a> · <a href="#contents">Back to contents</a></p>
+</figure>
+{% endfor %}{% endfor %}{% endfor %}
+{% if plots.started %}</section>{% for name in ('visualization_view.js','visualization.js') %}
+<script nonce="{{ plot_nonce }}" src="{{ name if download_pdf else url_for('static',filename=name) }}"></script>{% endfor %}{% endif %}
 </body></html>

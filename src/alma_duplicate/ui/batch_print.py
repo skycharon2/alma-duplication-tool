@@ -25,8 +25,7 @@ def project_child(child, runs):
         if availability != 'AVAILABLE':
             return dict(status={'EXPIRED': 'Report expired', 'EVICTED': 'Report evicted',
                                 'UNREADABLE': 'Report unreadable'}.get(availability, 'Report unavailable'))
-        projection = ScientificPrintProjection.from_saved(documents['report'], documents['inspection'],
-                                                         include_figures=False)
+        projection = ScientificPrintProjection.from_saved(documents['report'], documents['inspection'])
         count = next(c for c in projection.summary['counts'] if c['intent'] == child['purpose'])
         tables = candidate_tables(projection.groups)
     except (OSError, ValueError, KeyError, TypeError, StopIteration):
@@ -41,4 +40,4 @@ def project_child(child, runs):
     if count['review'] or count['unreported'] or projection.geometry_counts.get('review'):
         notes.append('Some comparisons remain unresolved')
     return dict(matches=count['met'], geometry=projection.geometry_counts.get('matching'), incomplete=incomplete,
-                note='. '.join(notes), tables=tables)
+                note='. '.join(notes), tables=tables, figures=projection.figures)
