@@ -39,7 +39,7 @@ def test_owner_prints_complete_saved_run_offline(monkeypatch):
     response = client.get(url + '/print?page=99')
     assert response.status_code == 200
     for value in ('Duplication Assessment', '星系 Ω &lt;script&gt;', 'CRITERIA_MET',
-                  'ARCHIVE', 'QUEUE', '<svg', 'SPW 0', 'line-0', 'Unresolved comparisons'):
+                  'Archive', 'Queue', '<svg', 'SPW 0', 'line-0', 'Unresolved comparisons'):
         assert value in response.text
     assert client.get(url + '/download/report').data == before
     assert app.test_client().get(url + '/print').status_code == 404
@@ -66,7 +66,7 @@ def test_unassessed_array_and_incomplete_source_remain_visible(tmp_path):
     response = client.get('/reports/1/print')
     assert response.status_code == 200
     for phrase in ('Search or evidence is incomplete', 'custom-23', '12 m', '7 m', 'INDETERMINATE',
-                   'CUSTOM_ARRAY_POINTINGS_UNAVAILABLE', '7M pointing geometry unassessed'):
+                   'Custom array pointings unavailable', '7M pointing geometry unassessed'):
         assert phrase in response.text
 
 
@@ -101,6 +101,8 @@ def test_download_uses_selected_run_and_checks_owner_before_render(monkeypatch):
             assert section in rendered[-1]
         assert 'Input SHA-256' not in rendered[-1]
         assert 'Recorded result' in rendered[-1] and 'SPW 0' in rendered[-1]
+        for internal in ('FDM', 'TDM', 'DIRECT_DECLARATION', 'correlator mode', 'purpose LINE'):
+            assert internal not in rendered[-1]
         assert target in rendered[-1] and '<style>' in rendered[-1]
     assert 'First target' not in rendered[-1]
     app.extensions['assessment_runs'].close()
@@ -127,3 +129,20 @@ def test_candidate_tables_keep_every_window_and_array_separate():
     assert all(len(t['columns']) <= 4 for t in tables)
     assert [(c['row']['diameter'], c['row']['window']) for c in columns] == [
         (diameter, f'window-{i}') for diameter in (7, 12) for i in range(5)]
+
+
+def test_print_translates_saved_continuum_settings(tmp_path):
+    import json
+
+    document = serialized(case()[1])
+    proposal = document['request']['raw']
+    proposal['continuum_setup_declaration'] = 'AT_LEAST_TWO_USABLE_WINDOWS_GT_1_8_GHZ'
+    directory = tmp_path / 'continuum'
+    directory.mkdir()
+    (directory / 'report.json').write_text(json.dumps(document))
+    html = create_app(config(REPORT_DIRECTORY=tmp_path)).test_client().get('/reports/1/print').text
+    for label in ('230 GHz (sky frequency)', 'reference frame unspecified', 'Continuum RMS sensitivity',
+                  '0.1 mJy/beam', 'At least two usable windows wider than 1.8 GHz'):
+        assert label in html
+    for internal in ('DIRECT_DECLARATION', 'AGGREGATE', 'frame UNKNOWN', 'scope SETUP'):
+        assert internal not in html

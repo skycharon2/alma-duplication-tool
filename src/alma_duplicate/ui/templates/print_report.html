@@ -1,35 +1,55 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>{{ report.summary.target }} · Duplication Assessment</title>
 {% if pdf_css %}<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><style>{{ pdf_css|safe }}</style>{% else %}<link rel="stylesheet" href="{{ url_for('static', filename='print-report.css') }}">{% endif %}</head><body>
-{% macro value(v) -%}
-{% if v is none %}Not recorded{% elif v is sameas true %}Yes{% elif v is sameas false %}No{% elif v == 'AT_LEAST_TWO_USABLE_WINDOWS_GT_1_8_GHZ' %}At least two usable windows wider than 1.8 GHz{% elif v is mapping and 'unit' in v and 'value' in v %}{{ v.value }} {{ v.unit }}{% if v.kind %} ({{ v.kind }}){% endif %}{% if v.frame %} · frame {{ v.frame }}{% endif %}{% elif v is mapping %}
-{% for k,x in v.items() if x is not none and x != [] and k not in ('sensitivity_id','setup_id') %}{% if k not in ('value','unit') %}{{ k|replace('_',' ') }} {% endif %}{{ value(x) }}{{ ' · ' if not loop.last }}{% endfor %}
-{% elif v is sequence and v is not string %}{% for x in v %}{{ value(x) }}{{ ' / ' if not loop.last }}{% else %}None{% endfor %}
+{% set names = {'LINE':'Spectral line', 'CONTINUUM':'Continuum', 'ARCHIVE':'Archive', 'QUEUE':'Queue',
+'AUTO':'Automatic', 'EXPLICIT':'User specified', 'SKY':'sky frequency', 'REST':'rest frequency',
+'UNKNOWN':'Not specified', 'USABLE':'usable', 'NOMINAL':'nominal',
+'AT_LEAST_TWO_USABLE_WINDOWS_GT_1_8_GHZ':'At least two usable windows wider than 1.8 GHz'} %}
+{% set field_names = {'position':'Target coordinates', 'ra':'RA', 'dec':'Dec', 'window_ids':'Windows',
+'window_id':'Window', 'spw_id':'SPW', 'linked_line_requirement_id':'Linked line', 'requirement_id':'Line',
+'spectral_windows':'Spectral window', 'line_requirements':'Spectral line', 'physical_spw_evidence':'Spectral window',
+'continuum_setup_declaration':'Continuum bandwidth', 'source_redshift':'Source redshift',
+'physical_spw_ids':'Contributing windows', 'physical_spw_inventory_complete':'Complete spectral window list',
+'continuum_requirement':'Continuum sensitivity', 'rms':'RMS', 'radius_mode':'Search radius', 'bandwidth_kind':'Bandwidth type'} %}
+{% set hidden = ['setup_id','sensitivity_id','setup_complete','line_input_contract','correlator_mode',
+'representation','aggregate_path','origin','ra_format','dec_format'] %}
+{% macro value(v, key='') -%}
+{% if v is none %}Not recorded{% elif v is sameas true %}Yes{% elif v is sameas false %}No
+{% elif key == 'position' and v is mapping and 'ra' in v and 'dec' in v %}RA {{ v.ra }}{{ '°' if v.ra_format == 'DEG' }} · Dec {{ v.dec }}{{ '°' if v.dec_format == 'DEG' }}{% if v.frame %} ({{ names.get(v.frame,v.frame) }}){% endif %}
+{% elif v is mapping and 'unit' in v and 'value' in v %}{{ v.value }} {{ v.unit }}{% if v.kind %} ({{ names.get(v.kind,v.kind) }}){% endif %}{% if v.frame == 'UNKNOWN' %} · reference frame unspecified{% elif v.frame %} · {{ v.frame }}{% endif %}
+{% elif v is mapping %}{% for k,x in v.items() if x is not none and x != [] and k not in hidden %}{{ field_names.get(k,k|replace('_',' ')|capitalize) }} {{ value(x,k) }}{{ ' · ' if not loop.last }}{% endfor %}
+{% elif v is sequence and v is not string %}{% for x in v %}{{ value(x,key) }}{{ ' / ' if not loop.last }}{% endfor %}
+{% elif v is string and key not in ('window_id','spw_id','window_ids','requirement_id','linked_line_requirement_id') %}{{ names.get(v,v) }}
 {% else %}{{ v }}{% endif %}
 {%- endmacro %}
-{% macro quantity(q) %}{% if q and q.value is defined and q.value is not none %}{{ q.value }} {{ q.unit or '' }}{% else %}—{% endif %}{% endmacro %}
 <nav><button type="button" onclick="window.print()">Print / Save as PDF</button></nav>
 <header><div class="kicker">ALMA DUPLICATION CHECK TOOL</div><p>Scientific Report</p><h1>Duplication Assessment</h1>
-<p>{{ report.summary.target }} · Single Pointing · {{ report.summary.intents|join(' / ') }} · {{ doc.generated_at or 'Date not recorded' }}</p></header>
+<p>{{ report.summary.target }} · Single Pointing · {% for intent in report.summary.intents %}{{ names.get(intent,intent) }}{{ ' / ' if not loop.last }}{% endfor %} · {{ doc.generated_at or 'Date not recorded' }}</p></header>
 <h2>01 — Assessment overview</h2>
 {% if failures or report.sources|selectattr('attention')|list or geometry.error %}<p class="notice"><b>Search or evidence is incomplete.</b> Interpret these results within the recorded scope.</p>{% endif %}
 {% for failure in failures %}<p>Unavailable assessment branch · {{ failure }}</p>{% endfor %}
 {% if geometry.error %}<p>Queue geometry assessment · {{ geometry.error }}</p>{% endif %}
 <table><thead><tr><th>Standard comparisons</th><th>Matching</th><th>Not met</th><th>Unresolved</th><th>Missing / conflicting</th></tr></thead><tbody>
-{% for c in report.summary.counts %}<tr><th>{{ c.intent }}</th><td>{{ c.met }}</td><td>{{ c.not_met }}</td><td>{{ c.review }}</td><td>{{ c.unreported }}</td></tr>{% endfor %}</tbody></table>
+{% for c in report.summary.counts %}<tr><th>{{ names.get(c.intent,c.intent) }}</th><td>{{ c.met }}</td><td>{{ c.not_met }}</td><td>{{ c.review }}</td><td>{{ c.unreported }}</td></tr>{% endfor %}</tbody></table>
 {% if report.summary.excluded %}<p>{{ report.summary.excluded }} explicitly excluded TP contexts.</p>{% endif %}
 {% if report.geometry_counts %}<p>Queue geometry configurations · {{ report.geometry_counts.matching }} matching · {{ report.geometry_counts.not_met }} not met · {{ report.geometry_counts.review }} unresolved</p>{% endif %}
 {% for s in report.sources %}<p><b>{{ s.name }} · {{ s.label }}</b><br>{{ s.notes|join(' ') }}</p>{% endfor %}
 <p><b>Search scope</b> · {{ value(doc.request.raw_search_options or doc.request.search_options or {}) }}{% if doc.plan and doc.plan.retrieval_radius_deg is number %} · Retrieval radius {{ doc.plan.retrieval_radius_deg }} deg{% endif %}</p>
 <h2>02 — Proposed observation</h2>
-<table class="proposal"><tbody>{% for k,v in proposal.items() if k not in ('setup_id','target_kind','geometry','intents','target_name') and v is not none and v != [] %}{% if v is sequence and v is not string and v is not mapping and v|length and v[0] is mapping %}
-{% for item in v %}<tr><th>{{ {'position':'Target coordinates','spectral_windows':'Spectral window','sensitivities':'Sensitivity','continuum_setup_declaration':'Continuum setup'}.get(k,k|replace('_',' ')|capitalize) }} {{ loop.index }}</th><td>{{ value(item) }}</td></tr>{% endfor %}
-{% else %}<tr><th>{{ {'position':'Target coordinates','spectral_windows':'Spectral window','sensitivities':'Sensitivity','continuum_setup_declaration':'Continuum setup'}.get(k,k|replace('_',' ')|capitalize) }}</th><td>{{ value(v) }}</td></tr>{% endif %}{% endfor %}</tbody></table>
+<table class="proposal"><tbody>
+{% for k,v in proposal.items() if k not in hidden and k not in ('target_kind','geometry','intents','target_name') and v is not none and v != [] %}
+{% if k == 'sensitivities' %}{% for sensitivity in v %}
+<tr><th>{{ 'Continuum RMS sensitivity' if sensitivity.purpose == 'CONTINUUM' else 'Spectral line RMS sensitivity' }}</th>
+<td>{{ value(sensitivity.rms) }}{% if sensitivity.basis == 'AGGREGATE' %} across the contributing windows{% endif %}{% if sensitivity.smoothing_resolution %} at {{ value(sensitivity.smoothing_resolution) }} resolution{% endif %}{% if sensitivity.window_ids %} · Windows {{ sensitivity.window_ids|join(', ') }}{% endif %}</td></tr>{% endfor %}
+{% elif v is sequence and v is not string and v is not mapping and v|length and v[0] is mapping %}
+{% for item in v %}<tr><th>{{ field_names.get(k,k|replace('_',' ')|capitalize) }} {{ loop.index }}</th><td>{{ value(item,k) }}</td></tr>{% endfor %}
+{% else %}<tr><th>{{ field_names.get(k,k|replace('_',' ')|capitalize) }}</th><td>{{ value(v,k) }}</td></tr>{% endif %}{% endfor %}
+</tbody></table>
 <section class="chapter"><h2>03 — Duplication candidates</h2>
 {% include '_print_candidates.html' %}</section>
 <section class="chapter"><h2>04 — Scientific visualizations</h2>
 {% if report.figures %}<p>First plottable comparison in saved order for each source. Figure order carries no scientific ranking.</p>{% endif %}
-{% for fig in report.figures %}<figure><figcaption>Candidate {{ fig.candidate_number }} · {{ fig.source }} · {{ fig.intent }} · SPW {{ fig.spw }}{% if fig.window %} · {{ fig.window }}{% endif %}{% if fig.beam_variant is not none %} · Beam variant {{ fig.beam_variant + 1 }}{% endif %}</figcaption>
+{% for fig in report.figures %}<figure><figcaption>Candidate {{ fig.candidate_number }} · {{ fig.source|title }} · {{ names.get(fig.intent,fig.intent) }} · SPW {{ fig.spw }}{% if fig.window %} · {{ fig.window }}{% endif %}{% if fig.beam_variant is not none %} · Beam variant {{ fig.beam_variant + 1 }}{% endif %}</figcaption>
 <div class="plots"><div><h4>Position / beam</h4>{% set s=fig.spatial %}
 {% if s.available %}{% set pts=(s.outline or []) + [s.offset] %}{% set scale=namespace(extent=0.001) %}{% for x,y in pts %}{% set scale.extent=[scale.extent,x|abs,y|abs]|max %}{% endfor %}
 {% set k=54/scale.extent %}<svg viewBox="0 0 200 145" role="img" aria-label="Tangent plane offsets in arcseconds">
@@ -46,7 +66,7 @@
 {% for i in intervals %}<path d="M{{ fx(i.low) }} 78H{{ fx(i.high) }}" class="interval"/>{% endfor %}
 {% if f.kind=='representative' %}<circle class="candidate" cx="{{ fx(f.candidate) }}" cy="78" r="4"/>{% endif %}
 <path d="M{{ fx(f.proposed) }} 53v18" class="target"/><text x="20" y="101">{{ '%.7g'|format(lo) }}</text>{% if hi>lo %}<text x="180" y="118" text-anchor="end">{{ '%.7g'|format(hi) }}</text>{% endif %}</svg>
-<p>Vertical tick · Proposed SKY {{ '%.7g'|format(f.proposed) }} GHz<br>{% if f.kind=='representative' %}○ Candidate {{ '%.7g'|format(f.candidate) }} GHz{% endif %}{% for i in intervals %} {% if i.spw is defined %}SPW {{ i.spw }} · usable {% endif %}Band · {{ i.low }}–{{ i.high }} GHz{% endfor %}</p>
+<p>Vertical tick · Proposed sky frequency {{ '%.7g'|format(f.proposed) }} GHz<br>{% if f.kind=='representative' %}○ Candidate {{ '%.7g'|format(f.candidate) }} GHz{% endif %}{% for i in intervals %} {% if i.spw is defined %}SPW {{ i.spw }} · usable {% endif %}Band · {{ i.low }}–{{ i.high }} GHz{% endfor %}</p>
 {% else %}<p>{{ f.reason }}</p>{% endif %}</div></div></figure>
 {% else %}<p>No representative figure with bound comparison evidence is available.</p>{% endfor %}
 <h2>Limitations and provenance</h2>

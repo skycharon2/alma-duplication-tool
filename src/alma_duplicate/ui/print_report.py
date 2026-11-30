@@ -17,6 +17,8 @@ def supported(document):
 def scientific_operands(records):
     result = []
     for record in records:
+        if record['criterion_id'] == 'LINE-FDM':
+            continue
         view = criterion_view(record)
         derived = {f['key']: f for f in view['derived']}
         # Position often stores the actual operands only in the derived quantities.
@@ -121,7 +123,7 @@ class ScientificPrintProjection:
             ownership = candidate.get('pointing_ownership') or {}
             bucket = result_bucket(candidate)
             for array in ownership.get('unassessed_arrays', []):
-                result.limitations[f'{array} pointing geometry unassessed (UNKNOWN)'] += 1
+                result.limitations[f'{array} pointing geometry unassessed'] += 1
             science = candidate.get('science') or {}
             if bucket != 'matching':
                 if bucket == 'review':
