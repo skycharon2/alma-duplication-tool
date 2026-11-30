@@ -181,7 +181,7 @@
 .batch-overview .batch-table th,
 .batch-overview .batch-table td { padding: 11px 12px; }
 .batch-overview .batch-table th[scope="rowgroup"] { width: 16%; }
-.batch-overview .batch-table th[scope="col"]:nth-child(2) { width: 15%; }
+.batch-overview .batch-table th[scope="col"]:nth-child(2) { width: 12%; }
 .batch-overview .batch-table tbody + tbody { border-top-width: 1px; }
 .batch-overview .batch-coordinate { margin-top: 3px; font-variant-numeric: tabular-nums; color: var(--muted); }
 .batch-execution { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); }
@@ -217,9 +217,23 @@
 .batch-overview :is(.report-actions .button, .batch-report-links a, summary):focus-visible {
   outline: 3px solid #25658b; outline-offset: 2px;
 }
-.batch-secondary-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; font-size: 12px; }
-.batch-report-links .pdf-download-status { font-size: 12px; }
-.batch-overview .batch-report-links { width: 22%; }
+.batch-target-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 4px; font-size: 12px; }
+.batch-target-actions a { white-space: nowrap; }
+.batch-overview .batch-report-links .batch-target-actions a { padding: 4px 6px; }
+.batch-overview .batch-target-actions .batch-read-action { background: #e6f1fa; border-color: #a9c3d6; }
+.batch-overview .batch-target-actions :is(.batch-visual-action, [data-pdf-download]) {
+  background: transparent; border-color: transparent; text-decoration: underline;
+  text-underline-offset: 3px; font-weight: 500;
+}
+.batch-overview .batch-target-actions a:hover { background: #deedf5; }
+.batch-target-actions .pdf-download-status:not(:empty) { flex-basis: 100%; font-size: 12px; }
+.batch-target-actions .pdf-download-status:empty { display: none; }
+@media (min-width: 761px) {
+  .batch-overview .batch-report-links { width: 27%; }
+  .batch-overview .batch-report-links, .batch-overview .batch-table thead th:last-child {
+    border-inline-start: 1px solid var(--border); padding-inline-start: 18px;
+  }
+}
 .batch-overview .batch-results-heading { font-size: 20px; }
 @media (max-width: 760px) {
   .batch-overview .batch-table { display: block; min-width: 0; }
@@ -232,7 +246,7 @@
   .batch-overview .batch-execution { margin: 0; }
   .batch-result-cell,.batch-overview .batch-report-links { grid-column: 1 / -1; }
   .finding-mobile-head { display: block; border-bottom: 1px solid var(--border); margin-bottom: 3px; padding-bottom: 4px; color: var(--muted); }
-  .batch-report-links .batch-secondary-actions { display: inline-flex; margin-left: 10px; }
+
 
 }
 .batch-retention { margin-top: 12px; font-size: 13px; }
