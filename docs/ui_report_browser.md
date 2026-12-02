@@ -483,3 +483,20 @@ default cookie signing key and temporary run store both belong to one applicatio
 instance; a restart ends access. Use a single worker with threads for this temporary
 browser workflow. Download important reports before restarting. Reports created
 before history tracking was enabled cannot be recovered from the new cookie.
+
+## Scientific Summary PDF
+
+After a fixed-target Single Pointing assessment finishes, select **Download report (PDF)**
+on its results page. The server returns the PDF as a file attachment. Install Google Chrome
+or Chromium on the server for PDF rendering. The A4 download includes the assessment overview, proposal settings, figures,
+a brief limitation when Queue spectral scans remain unresolved, and the detailed
+matching candidates from the entire saved assessment. Archive comparisons are
+grouped by Member OUS, target and execution. Each column identifies its candidate,
+SPW or proposed window, array and recorded result. Proposed values appear beside
+each criterion when shared across columns. Values use six significant digits for
+display; the saved assessment retains the original precision. The web report retains the detailed technical audit.
+
+The PDF uses numbered sections and ruled scientific tables on portrait A4 pages.
+Landscape figure pages use the explorer's vector charts with spectral setups
+expanded, a shared comparison number for each candidate, and up to eight plotted
+comparisons per source. The chart scripts are bundled locally for offline printing.

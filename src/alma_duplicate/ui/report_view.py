@@ -555,7 +555,7 @@ def attention_groups(document, inspection):
         help_text = scope_help.get(gap.get('context_id')) if gap['code'] in QUEUE_SCOPE_CODES else None
         if help_text:
             category, title, fallback = help_text
-        group = groups.setdefault(category, {'title': title, 'count': 0, 'messages': [], 'candidates': []})
+        group = groups.setdefault(category, {'category': category, 'title': title, 'count': 0, 'messages': [], 'candidates': []})
         group['count'] += 1
         # Unknown reason codes do not inherit user-input advice from a category.
         message = fallback if help_text else REASON_HELP.get(gap['code'], fallback if category != 'USER_INPUT_MISSING'

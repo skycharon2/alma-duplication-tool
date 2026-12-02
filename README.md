@@ -69,6 +69,9 @@ source .venv/bin/activate
 python -m pip install -e '.[ui,persistence]'
 ```
 
+To enable **Download report (PDF)** on Single Pointing results, install Google Chrome
+or Chromium on the machine running the web application.
+
 If Git is unavailable, use GitHub's **Code → Download ZIP**, extract it,
 and run the Python commands from the extracted project folder.
 

@@ -1,0 +1,12 @@
+<div class="chart-pair">
+<div><h3>(a) Pointing offsets</h3><svg data-chart="spatial" viewBox="0 0 460 460" role="img" aria-label="Candidate footprints and proposed pointing"></svg></div>
+<div><h3>(b) Spectral coverage</h3><svg data-chart="spectral" role="img" aria-label="Recorded spectral setups and individual comparisons"></svg></div>
+</div>
+<figcaption><strong>Figure {{ loop.index }}.</strong> {{ fig.source|title }} comparisons for {{ report.summary.target }}. Diamonds mark proposed sky frequencies and the proposed pointing. In (a), outlines show half-power beams or recorded regions{% if fig.source=='QUEUE' %}; Queue outlines are dashed{% endif %}. In (b), bars show spectral coverage and dots mark representative frequencies. The first comparison is highlighted.</figcaption>
+<script type="application/json">{{ fig|tojson }}</script>
+<table class="figure-readings"><thead><tr><th>Comparison</th><th>Separation</th><th>Beam radius</th><th>Proposed (GHz)</th><th>Candidate (GHz)</th></tr></thead><tbody>
+{% for r in fig.rows %}{% set s=r.spatial %}{% set f=r.spectral %}
+<tr><th><span data-color-number="{{ r.display_number }}">●</span> #{{ r.display_number }}{% if r.spw != 'Not recorded' %} · SPW {{ r.spw }}{% endif %}{% if r.window %} · {{ r.window }}{% endif %}{% if s.diameter_m is number %} · {{ '%g'|format(s.diameter_m) }} m{% elif r.beam_variant is not none %} · Beam {{ r.beam_variant+1 }}{% endif %}</th>
+<td>{{ ('%.4g'|format(s.separation_arcsec))~'″' if s.separation_arcsec is number else '—' }}</td><td>{{ ('%.4g'|format(s.radius_arcsec))~'″' if s.radius_arcsec is number else '—' }}</td>
+<td>{{ '%.8g'|format(f.proposed) if f.available else '—' }}</td><td>{% if f.candidate is number %}{{ '%.8g'|format(f.candidate) }}{% elif f.available %}{{ '%.8g'|format(f.low) }}–{{ '%.8g'|format(f.high) }}{% else %}—{% endif %}</td></tr>{% endfor %}
+</tbody></table>

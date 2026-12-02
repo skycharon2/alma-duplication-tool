@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>{{ report.summary.target }} · Duplication Assessment</title>
+{% if pdf_css %}<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-{{ plot_nonce }}'"><style>{{ pdf_css|safe }}</style>{% else %}<link rel="stylesheet" href="{{ url_for('static', filename='print-report.css') }}">{% endif %}</head><body>
+{% set names = {'LINE':'Spectral line', 'CONTINUUM':'Continuum', 'ARCHIVE':'Archive', 'QUEUE':'Queue',
+'AUTO':'Automatic', 'EXPLICIT':'User specified', 'SKY':'sky frequency', 'REST':'rest frequency',
+'UNKNOWN':'Not specified', 'USABLE':'usable', 'NOMINAL':'nominal',
+'AT_LEAST_TWO_USABLE_WINDOWS_GT_1_8_GHZ':'At least two usable windows wider than 1.8 GHz'} %}
+{% set field_names = {'position':'Target coordinates', 'ra':'RA', 'dec':'Dec', 'window_ids':'Windows',
+'window_id':'Window', 'spw_id':'SPW', 'linked_line_requirement_id':'Linked line', 'requirement_id':'Line',
+'spectral_windows':'Spectral window', 'line_requirements':'Spectral line', 'physical_spw_evidence':'Spectral window',
+'continuum_setup_declaration':'Continuum bandwidth', 'source_redshift':'Source redshift',
+'physical_spw_ids':'Contributing windows', 'physical_spw_inventory_complete':'Complete spectral window list',
+'continuum_requirement':'Continuum sensitivity', 'rms':'RMS', 'radius_mode':'Search radius', 'bandwidth_kind':'Bandwidth type'} %}
+{% set hidden = ['setup_id','sensitivity_id','setup_complete','line_input_contract','correlator_mode',
+'representation','aggregate_path','origin','ra_format','dec_format'] %}
+{% macro value(v, key='') -%}
+{% if v is none %}Not recorded{% elif v is sameas true %}Yes{% elif v is sameas false %}No
+{% elif key == 'position' and v is mapping and 'ra' in v and 'dec' in v %}RA {{ v.ra }}{{ '°' if v.ra_format == 'DEG' }} · Dec {{ v.dec }}{{ '°' if v.dec_format == 'DEG' }}{% if v.frame %} ({{ names.get(v.frame,v.frame) }}){% endif %}
+{% elif v is mapping and 'unit' in v and 'value' in v %}{{ v.value }} {{ v.unit }}{% if v.kind %} ({{ names.get(v.kind,v.kind) }}){% endif %}{% if v.frame and v.frame != 'UNKNOWN' %} · {{ v.frame }}{% endif %}
+{% elif v is mapping %}{% for k,x in v.items() if x is not none and x != [] and k not in hidden %}{{ field_names.get(k,k|replace('_',' ')|capitalize) }} {{ value(x,k) }}{{ ' · ' if not loop.last }}{% endfor %}
+{% elif v is sequence and v is not string %}{% for x in v %}{{ value(x,key) }}{{ ' / ' if not loop.last }}{% endfor %}
+{% elif v is string and key not in ('window_id','spw_id','window_ids','requirement_id','linked_line_requirement_id') %}{{ names.get(v,v) }}
+{% else %}{{ v }}{% endif %}
+{%- endmacro %}
+<nav><button type="button" onclick="window.print()">Print / Save as PDF</button></nav>
+<header><div class="kicker">ALMA · Scientific report</div><h1>Duplication Assessment</h1>
+<p>{{ report.summary.target }} · Single Pointing · {% for intent in report.summary.intents %}{{ names.get(intent,intent) }}{{ ' / ' if not loop.last }}{% endfor %} · {{ doc.generated_at[:10] if doc.generated_at else 'Date not recorded' }}</p></header>
+<h2>1. Assessment overview</h2>
+{% if failures or report.sources|selectattr('attention')|list or geometry.error %}<p class="notice"><b>Search or evidence is incomplete.</b> Interpret these results within the recorded scope.</p>{% endif %}
+{% for failure in failures %}<p>Unavailable assessment branch · {{ failure }}</p>{% endfor %}
+{% if geometry.error %}<p>Queue geometry assessment · {{ geometry.error }}</p>{% endif %}
+<table><thead><tr><th>Standard comparisons</th><th>Matching</th><th>Not met</th><th>Unresolved</th><th>Missing / conflicting</th></tr></thead><tbody>
+{% for c in report.summary.counts %}<tr><th>{{ names.get(c.intent,c.intent) }}</th><td>{{ c.met }}</td><td>{{ c.not_met }}</td><td>{{ c.review }}</td><td>{{ c.unreported }}</td></tr>{% endfor %}</tbody></table>
+{% if report.summary.excluded %}<p>{{ report.summary.excluded }} explicitly excluded TP contexts.</p>{% endif %}
+{% for group in report.attention if group.get('category') == 'QUEUE_SCAN' %}
+<p class="plate-note"><b>Scientific limitations.</b> {{ group.title }} · Queue spectral scans cannot be evaluated with the regular spectral window criteria. The affected comparisons remain unresolved.</p>
+{% endfor %}
+{% if report.geometry_counts %}<p>Queue geometry configurations · {{ report.geometry_counts.matching }} matching · {{ report.geometry_counts.not_met }} not met · {{ report.geometry_counts.review }} unresolved</p>{% endif %}
+{% for s in report.sources %}<p><b>{{ s.name }} · {{ s.label }}</b><br>{{ s.notes|join(' ') }}</p>{% endfor %}
+<p><b>Search scope</b> · {{ value(doc.request.raw_search_options or doc.request.search_options or {}) }}{% if doc.plan and doc.plan.retrieval_radius_deg is number %} · Retrieval radius {{ doc.plan.retrieval_radius_deg }} deg{% endif %}</p>
+<h2>2. Proposed observation</h2>
+<table class="proposal"><tbody>
+{% for k,v in proposal.items() if k not in hidden and k not in ('target_kind','geometry','intents','target_name') and v is not none and v != [] %}
+{% if k == 'sensitivities' %}{% for sensitivity in v %}
+<tr><th>{{ 'Continuum RMS sensitivity' if sensitivity.purpose == 'CONTINUUM' else 'Spectral line RMS sensitivity' }}</th>
+<td>{{ value(sensitivity.rms) }}{% if sensitivity.basis == 'AGGREGATE' %} across the contributing windows{% endif %}{% if sensitivity.smoothing_resolution %} at {{ value(sensitivity.smoothing_resolution) }} resolution{% endif %}{% if sensitivity.window_ids %} · Windows {{ sensitivity.window_ids|join(', ') }}{% endif %}</td></tr>{% endfor %}
+{% elif v is sequence and v is not string and v is not mapping and v|length and v[0] is mapping %}
+{% for item in v %}<tr><th>{{ field_names.get(k,k|replace('_',' ')|capitalize) }} {{ loop.index }}</th><td>{{ value(item,k) }}</td></tr>{% endfor %}
+{% else %}<tr><th>{{ field_names.get(k,k|replace('_',' ')|capitalize) }}</th><td>{{ value(v,k) }}</td></tr>{% endif %}{% endfor %}
+</tbody></table>
+<section class="chapter"><h2>3. Duplication candidates</h2>
+{% include '_print_candidates.html' %}</section>
+<section class="chapter plates"><h2>4. Scientific visualizations</h2>
+{% if report.figures %}<p>Up to eight comparisons per source, in saved order. Numbers refer to the candidate tables.</p>{% endif %}
+{% for fig in report.figures %}<figure id="plate-{{ loop.index }}" data-print-comparisons>
+{% include '_print_figure.html' %}</figure>
+{% else %}<p>No representative figure with bound comparison evidence is available.</p>{% endfor %}
+</section>
+{% if report.figures %}{% for name in ('visualization_view.js','visualization.js') %}
+<script nonce="{{ plot_nonce }}" src="{{ name if pdf_css else url_for('static',filename=name) }}"></script>
+{% endfor %}{% endif %}</body></html>

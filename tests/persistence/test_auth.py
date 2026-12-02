@@ -126,7 +126,7 @@ def test_private_routes_deny_legacy_workflows(login_app):
     for path in ['/reports', '/reports/known', '/batches/known', '/assessment-progress/known', '/proposed']:
         assert client.get(path, base_url=ORIGIN).status_code == 403
     for path in ['/runs/unknown', '/runs/unknown/visualization', '/runs/unknown/download/report',
-                 '/runs/unknown/queue', '/runs/unknown/mosaic-visualization']:
+                 '/runs/unknown/print', '/runs/unknown/queue', '/runs/unknown/mosaic-visualization']:
         assert client.get(path, base_url=ORIGIN).status_code == 404
     assert client.post('/proposed', base_url=ORIGIN).status_code == 403
     assert client.get('/workspace', base_url='http://alma.example.test').status_code == 400
@@ -164,7 +164,7 @@ def test_two_signed_in_users_cannot_read_each_others_report(login_app, assessmen
         attempt=1, lease_token='token', request_document=assessment[0], result=assessment[1], source_provenance={})
     with second.session_transaction(base_url=ORIGIN) as state:
         state['workspace_id'] = workspace  # Client-side workspace selection is not authority.
-    for suffix in ['', '/visualization', '/download/report', '/download/request', '/download/inspection']:
+    for suffix in ['', '/print', '/visualization', '/download/report', '/download/request', '/download/inspection']:
         owned = first.get('/runs/'+run_id+suffix, base_url=ORIGIN)
         assert owned.status_code == 200
         owned.close()

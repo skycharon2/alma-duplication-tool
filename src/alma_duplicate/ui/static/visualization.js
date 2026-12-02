@@ -1,8 +1,10 @@
 /* Read-only charts over the current report. No source requests or verdicts. */
-(() => {
+function renderComparisonCharts(payload, printPanel) {
   "use strict";
-  const payload = document.getElementById("visual-data");
-  if (!payload) return;
+  const chart = name => printPanel
+    ? printPanel.querySelector(`[data-chart="${name}"]`)
+    : document.getElementById(`${name}-chart`);
+  const clipId = name => printPanel ? `${printPanel.id}-${name}` : name;
   const data = JSON.parse(payload.textContent);
   if (!data.rows.length) return;
   const rows = data.rows;
@@ -70,7 +72,7 @@
   const sky = window.createReportSky?.({origin: data.origin, rows: visibleRows, selected: highlighted, select});
   function spatialChart() {
     sky?.update();
-    const svg = document.getElementById("spatial-chart");
+    const svg = chart("spatial");
     svg.replaceChildren();
     const points = spatialPoints(visibleRows());
     const view = views.spatial, span = extent / view.k;
@@ -87,8 +89,8 @@
     }
     draw(svg, "text", {x: 240, y: 450, "text-anchor": "middle"}, "East offset (arcsec) ←");
     draw(svg, "text", {transform: "translate(13 220) rotate(-90)", "text-anchor": "middle"}, "North offset (arcsec)");
-    clip(svg, "position-clip", 55, 35, 370, 370);
-    const layer = draw(svg, "g", {"clip-path": "url(#position-clip)"});
+    clip(svg, clipId("position-clip"), 55, 35, 370, 370);
+    const layer = draw(svg, "g", {"clip-path": `url(#${clipId("position-clip")})`});
     // Paint the selected geometry last so coincident centers remain visible.
     visibleRows().slice().sort((a, b) => Number(a.id === highlighted()) - Number(b.id === highlighted())).forEach(row => {
       if (!row.spatial.available) return;
@@ -145,7 +147,7 @@
     return `SPW ${c.spw ?? row.spw} · Coverage ${fmt(c.low)}–${fmt(c.high)} GHz · Interval width ${fmt(c.bandwidth_ghz)} GHz · Spectral resolution ${resolution}`;
   }
   function spectralChart() {
-    const svg = document.getElementById("spectral-chart");
+    const svg = chart("spectral");
     const shown = visibleRows();
     const entries = [], groups = new Map();
     shown.forEach(row => {
@@ -157,14 +159,15 @@
     groups.forEach(group => {
       entries.push({group});
       if (expandedSetups.has(group.setup.id)) {
-        if (group.setup.queue) {
+        if (group.setup.queue && !printPanel) {
           group.setup.components.forEach(component => entries.push({component, row:group.rows[0]}));
           group.rows.forEach(row => entries.push({row}));
         }
         else group.rows.forEach(row => entries.push({row}));
       }
     });
-    const height = Math.max(330, 90 + entries.length * 40);
+    const pitch = printPanel ? 29 : 40;
+    const height = Math.max(printPanel ? 245 : 330, 90 + entries.length * pitch);
     svg.setAttribute("viewBox", `0 0 600 ${height}`);
     svg.replaceChildren();
     const values = frequencyValues(shown);
@@ -183,21 +186,21 @@
       draw(svg, "text", {x: px, y: bottom+16, "text-anchor": "middle"}, fmt(value));
     }
     draw(svg, "text", {x: 350, y: height-3, "text-anchor": "middle"}, "Frequency (GHz)");
-    clip(svg, "frequency-clip", 135, 30, 430, bottom-30);
+    clip(svg, clipId("frequency-clip"), 135, 30, 430, bottom-30);
     entries.forEach((entry, i) => {
-      const y = 48 + i*40;
+      const y = 48 + i*pitch;
       if (entry.group) {
         const {setup, rows: members} = entry.group;
         const opened = expandedSetups.has(setup.id);
         const g = draw(svg, "g", {role:"button", tabindex:"0", "aria-expanded":String(opened),
           "aria-label":`${opened ? "Collapse" : "Expand"} SPW comparisons for ${members[0].label}`});
-        draw(g, "rect", {x:5,y:y-17,width:585,height:34,fill:members.some(r => r.id === highlighted()) ? "#e9f4fa" : "transparent"});
+        draw(g, "rect", {x:5,y:y-pitch*.425,width:585,height:pitch*.85,fill:members.some(r => r.id === highlighted()) ? "#e9f4fa" : "transparent"});
         draw(g, "text", {x:12,y:y+3}, `${opened ? "▾" : "▸"} ${setup.line ? "Evaluated" : "Setup"} · ${setup.queue ? setup.components.length + " SPWs · " + viewport.arrayKey(members[0]) : members.length + " rows"}`);
         draw(g, "title", {}, setup.queue ? members[0].label + " · Recorded Queue SPW coverage; expand for individual windows" : members[0].label+" · ASDM "+(setup.execution?.ASDM || "not recorded")+" · "+members.length+" comparisons · Full frequency_support; expand for SPWs");
         const toggle = () => { if (opened) expandedSetups.delete(setup.id); else expandedSetups.add(setup.id); spectralChart(); };
         g.addEventListener("click", event => { if (suppressClick) return; event.stopPropagation(); toggle(); });
         g.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggle(); } });
-        const layer = draw(g, "g", {"clip-path":"url(#frequency-clip)"});
+        const layer = draw(g, "g", {"clip-path":`url(#${clipId("frequency-clip")})`});
         setup.components.filter(c => c.interval).forEach((c, j) => {
           const bar = draw(layer, "rect", {x:x(c.interval.low),y:y-7+(j%2)*7,
             width:Math.max(.5,x(c.interval.high)-x(c.interval.low)),height:6,fill:color(members[0]),opacity:.65});
@@ -212,7 +215,7 @@
         const g = draw(svg, "g", {role:"group", "aria-label":`SPW ${c.spw ?? "?"} coverage reference; not a matching comparison`});
         draw(g, "title", {}, coverageLabel(row,c));
         draw(g, "text", {x:12,y:y+3}, `SPW ${c.spw ?? "?"} · coverage`);
-        const layer = draw(g, "g", {"clip-path":"url(#frequency-clip)"});
+        const layer = draw(g, "g", {"clip-path":`url(#${clipId("frequency-clip")})`});
         const nominal = Number.isFinite(c.nominal_low) && Number.isFinite(c.nominal_high) && c.nominal_low > 0 && c.nominal_high > c.nominal_low;
         if(nominal){
           const outer=draw(layer,"rect",{x:x(c.nominal_low),y:y-5,width:Math.max(.5,x(c.nominal_high)-x(c.nominal_low)),height:10,fill:color(row),opacity:.25});
@@ -232,10 +235,10 @@
         `Requested ${fmt(f.proposed)} GHz; candidate interval ${fmt(f.low)} to ${fmt(f.high)} GHz` :
         `Requested ${fmt(f.proposed)} GHz; candidate representative frequency ${fmt(f.candidate)} GHz`;
       const g = selectable(svg, row, description);
-      draw(g, "rect", {x: 5, y: y-15, width: 585, height: 30, fill: active ? "#e9f4fa" : "transparent"});
+      draw(g, "rect", {x: 5, y: y-pitch*.375, width: 585, height: pitch*.75, fill: active ? "#e9f4fa" : "transparent"});
       draw(g, "text", {x: 12, y: y+3}, `#${row.display_number} ${row.intent === "LINE" ? "LINE" : "CONT"} · ${row.source === "QUEUE" && row.intent === "CONTINUUM" ? "aggregate comparison" : "SPW " + row.spw}`);
       if (!f.available) { draw(g, "text", {x: 145, y: y+3}, "Frequency evidence unavailable"); return; }
-      const layer = draw(g, "g", {"clip-path": "url(#frequency-clip)"});
+      const layer = draw(g, "g", {"clip-path": `url(#${clipId("frequency-clip")})`});
       if (f.kind === "interval") {
         draw(layer, "rect", {x: x(f.low), y: y-4, width: Math.max(.5, x(f.high)-x(f.low)), height: 8, rx: 1,
           fill: color(row), opacity: active ? 1 : .55});
@@ -255,6 +258,17 @@
     entries.map(e => `${fmt(e.value)} ${e.unit} (${e.basis})`).join("; ") : "Not recorded";
   function componentText(c) {
     return `Component ${c.index} · ${fmt(c.interval.low)}–${fmt(c.interval.high)} GHz · Width ${fmt(c.interval.bandwidth_ghz)} GHz · Resolution ${c.resolution ? fmt(c.resolution.value)+" "+c.resolution.unit : "not recorded"} · Sensitivity ${sensitivityText(c.sensitivities)} · Polarization ${c.polarization.join(", ")}`;
+  }
+  if (printPanel) {
+    for (const row of rows) {
+      const setup = row.spectral_setup_id || viewport.queueSetup(row)?.id;
+      if (setup) expandedSetups.add(setup);
+      const key = printPanel.querySelector(`[data-color-number="${row.display_number}"]`);
+      if (key) key.style.color = color(row);
+    }
+    spatialChart();
+    spectralChart();
+    return;
   }
   function details() {
     const row = rows.find(r => r.id === selected), body = document.getElementById("visual-detail-body");
@@ -596,4 +610,12 @@
   document.getElementById("visual-export").hidden=false;
   document.getElementById("visual-export-svg").addEventListener("click",exportFigure);
   select(selected);
+}
+
+(() => {
+  const explorer = document.getElementById("visual-data");
+  if (explorer) renderComparisonCharts(explorer);
+  document.querySelectorAll("[data-print-comparisons]").forEach(panel => {
+    renderComparisonCharts(panel.querySelector('script[type="application/json"]'), panel);
+  });
 })();
