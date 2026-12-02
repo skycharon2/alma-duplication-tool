@@ -18,6 +18,13 @@
 <div class="page-heading"><h1>{{ batch.name or 'Batch overview' }}</h1><p>{{ batch.sources|length }} independent {{ 'target' if batch.sources|length == 1 else 'targets' }}. {{ 'Execution finished.' if batch.execution_complete else 'Execution in progress.' }}</p></div>
 <nav class="report-actions" aria-label="Batch actions">{% with pdf_download_url=url_for('batch.print_report', batch_id=batch.batch_id, download='pdf'), pdf_download_label='Download batch report (PDF)' %}{% include '_pdf_download.html' %}{% endwith %}<a class="button" href="{{ url_for('batch.proposed') }}">New batch</a><a class="button" href="{{ url_for('batch.download_manifest', batch_id=batch.batch_id) }}">Download batch manifest</a>{% if not batch.execution_complete %}<a class="button" href="{{ url_for('batch.overview', batch_id=batch.batch_id) }}">Refresh progress</a>{% endif %}</nav>
 </header>
+{% if batch.shared_setup.retry_of %}<p><a href="{{ url_for('batch.overview', batch_id=batch.shared_setup.retry_of) }}">View original batch</a></p>{% endif %}
+{% if retries %}
+<div class="batch-overview-tools"><p>Retry failed assessments in a new batch using the original settings and current data sources.</p>
+{% for purpose, count in retries.items() %}<form method="post" action="{{ url_for('batch.retry_failed', batch_id=batch.batch_id, purpose=purpose) }}">
+<input type="hidden" name="batch_csrf" value="{{ retry_csrf }}"><button class="button" type="submit">Retry {{ count }} failed {{ 'spectral line' if purpose == 'LINE' else 'continuum' }} {{ 'assessment' if count == 1 else 'assessments' }}</button>
+</form>{% endfor %}</div>
+{% endif %}
 {% if unavailable_reports %}<p class="notice" role="status">{{ unavailable_reports }} previously saved reports are no longer available. Execution completion does not mean all reports are still retained. Check the reason beside each target; the batch manifest does not contain the missing report contents.</p>{% endif %}
 <div class="batch-overview-tools">
 {% from '_observation_card.html' import card %}{{ card('Shared scientific requirements', shared, trigger_label='Shared observation settings') }}

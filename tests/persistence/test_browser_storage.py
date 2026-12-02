@@ -661,3 +661,23 @@ def test_reports_and_completed_batches_survive_browser_app_restart(tmp_path, dat
     finally:
         close(app)
         engine.dispose()
+
+
+def test_retry_persists_failed_target_subset(tmp_path, database, monkeypatch):
+    from tests.ui.test_batch_routes import check_failed_retry
+
+    url, options = database
+    engine = create_engine(url, **options)
+    with engine.begin() as connection:
+        command.upgrade(migration_config(connection), 'head')
+    app = create_app(config() | {
+        'REPORT_STORAGE': 'database', 'BROWSER_TEST_ENGINE': engine,
+        'BROWSER_SESSION_SECRET': 'test-only-browser-signing-key-32-characters',
+        'BROWSER_COOKIE_SECURE': False, 'ARTIFACT_ROOT': str(tmp_path / 'artifacts'),
+    })
+    try:
+        check_failed_retry(app.test_client(), monkeypatch)
+    finally:
+        for key in ('assessment_runs', 'source_uploads', 'mosaic_uploads', 'assessment_drafts'):
+            app.extensions[key].close()
+        engine.dispose()

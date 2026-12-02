@@ -326,6 +326,43 @@ def test_missing_batch_children_keep_their_status_instead_of_zero(client, monkey
     assert '0 matching' not in failed + expired
 
 
+def check_failed_retry(client, monkeypatch):
+    assess = BrowserAssessment.assess
+    calls = []
+
+    def fail_once(runner, document):
+        key = (document['request']['target_name'], document['request']['intents'][0])
+        calls.append(key)
+        if key == ('second', 'LINE') and calls.count(key) == 1:
+            raise OSError('source unavailable')
+        return assess(runner, document)
+
+    monkeypatch.setattr(BrowserAssessment, 'assess', fail_once)
+    _, data = upload(client)
+    original = client.post('/proposed/batch', data=data | dict(action='assess')).location
+    manifest = client.get(original + '/download/manifest').json
+    page = client.get(original)
+    assert b'Retry 1 failed spectral line assessment' in page.data
+    retry = original + '/retry/LINE'
+    csrf = {'batch_csrf': hidden(page, 'batch_csrf')}
+    assert client.application.test_client().post(retry, data=csrf).status_code == 404
+    assert client.post(retry).status_code == 403
+    assert client.post(original + '/retry/CONTINUUM', data=csrf).status_code == 409
+    calls_before = len(calls)
+    response = client.post(retry, data=csrf)
+    assert response.status_code == 303
+    assert client.post(retry, data=csrf).location == response.location
+    assert calls[calls_before:] == [('second', 'LINE')]
+    assert client.get(original + '/download/manifest').json['sources'] == manifest['sources']
+    recovered = client.get(response.location + '/download/manifest').json
+    assert recovered['shared_setup']['retry_of'] == manifest['batch_id']
+    assert recovered['sources'][0]['reports'][0]['state'] == 'COMPLETED'
+
+
+def test_retry_runs_only_failed_target_and_purpose(client, monkeypatch):
+    check_failed_retry(client, monkeypatch)
+
+
 def test_batch_validation_links_targets_to_shared_window_field(client):
     _, data = upload(client)
     data.update(action='validate', **{ROW + '_resolution': 'invalid'})
