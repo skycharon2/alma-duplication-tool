@@ -22,6 +22,7 @@
 .visual-bottom { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); gap:1rem; }
 .visual-list { max-height:480px; overflow:auto; }
 .visual-candidate { display:flex; align-items:center; border-bottom:1px solid #e2eaf0; }
+.visual-candidate[hidden] { display:none; }
 .visual-candidate > a { font-size:.75rem; white-space:nowrap; margin:0 .6rem; }
 .visual-select { display:flex; align-items:center; gap:.6rem; width:100%; text-align:left; border:0; border-left:3px solid transparent; border-radius:0; background:transparent; padding:.7rem .6rem; color:#27475d; cursor:pointer; }
 .visual-select:hover { background:#f1f7fb; }.visual-select[aria-pressed="true"] { background:#e9f4fa; border-left-color:#007cb0; }

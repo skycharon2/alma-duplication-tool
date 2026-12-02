@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block title %}{{ summary.target }} · Observation comparison{% endblock %}
 {% from '_calculation.html' import facts, calculation with context %}
 {% macro status(value) %}<span class="report-status" data-status="{{ value }}">{{ status_labels.get(value, 'Needs review') }}</span>{% endmacro %}
 {% from '_report_comparison.html' import comparison, quantity with context %}
@@ -11,7 +12,7 @@
 {% macro candidate_comparison(c, context_index, first=false, nested=false) %}
 <article class="report-context" id="context-{{ context_index }}">
 {% if not nested %}<h3>Candidate {{ context_index + 1 }} · {{ c.reference.source|title }}</h3>{% endif %}
-<details class="candidate-comparison"{% if first %} open{% endif %}><summary>{% if nested %}{% if c.reference.source == 'ARCHIVE' %}{% for label, value in context_identity(c) if label == 'SPW' %}SPW {{ value }} · {% endfor %}{% endif %}{% endif %}View parameter comparison</summary><p class="candidate-caption">{% for label, value in context_identity(c) if label in ['Target', 'Project', 'SPW'] %}<span>{{ label }}: {{ value }}</span>{% else %}Candidate identity is unavailable.{% endfor %}</p>
+<details class="candidate-comparison"{% if first %} open{% endif %}><summary>{% if nested %}{% if c.reference.source == 'ARCHIVE' %}{% for label, value in context_identity(c) if label == 'SPW' %}SPW {{ value }} · {% endfor %}{% endif %}{% endif %}View parameter comparison</summary><p class="candidate-caption" id="parameters-{{ context_index }}">{% for label, value in context_identity(c) if label in ['Target', 'Project', 'SPW'] %}<span>{{ label }}: {{ value }}</span>{% else %}Candidate identity is unavailable.{% endfor %}</p>
 {% for b in c.branches %}<p class="branch-result"><strong>{{ purpose_labels.get(b.branch, 'Recorded purpose') }}</strong>: {{ status(b.status) }}</p>{% endfor %}
 
 {% if c.detail_level == 'SUMMARY' %}
@@ -24,7 +25,7 @@
 {% endfor %}
 {% else %}
 {% if c.beam_variants %}<h4>{{ 'Queue' if c.reference.source == 'QUEUE' else 'Archive' }} beam hypotheses: 7 m + 12 m</h4><p>These are separate diameter calculations for one candidate. The recorded result combines complete branches, without mixing criteria between diameters.</p><p>Matching beam diameters (m): {{ c.mix_aggregation.matching_diameters_m | join(', ') or 'None' }}.</p>{% endif %}
-{% for scope in c.beam_variants or [c] %}{% set variant_index = loop.index0 %}{% if c.beam_variants %}<section class="beam-variant"><h4>Beam variant · D = {{ scope.diameter_m }} m</h4>{% for b in scope.branches %}<p>{{ purpose_labels.get(b.branch, 'Recorded purpose') }}: {{ status(b.status) }}</p>{% endfor %}{% endif %}
+{% for scope in c.beam_variants or [c] %}{% set variant_index = loop.index0 %}{% if c.beam_variants %}<section class="beam-variant" id="context-{{ context_index }}-beam-{{ variant_index }}"><h4>Beam variant · D = {{ scope.diameter_m }} m</h4>{% for b in scope.branches %}<p>{{ purpose_labels.get(b.branch, 'Recorded purpose') }}: {{ status(b.status) }}</p>{% endfor %}{% endif %}
 {% set common = standalone_criteria(scope) %}{% if common %}{{ comparison(common, 'Candidate conditions') }}{% endif %}
 {% if result_view == 'matches' %}
 {% for pair in scope.line_pairs %}{% if pair.status == 'CRITERIA_MET' %}{{ line_pair(pair, context_index, variant_index, c.beam_variants, loop.index0, true) }}{% endif %}{% endfor %}
@@ -46,10 +47,10 @@
 {% set geometry_intents_indexed = geometry_report.intent_counts_scope == 'ALL_STORED_CANDIDATE_CONFIGURATIONS' %}
 <div class="report-page">
 <header class="page-heading report-heading comparison-heading">
-<div><h1>Observation comparison</h1>
+<div><h1>{{ summary.target }}</h1>
 {% from '_observation_card.html' import card %}
 <div class="comparison-target">
-{% if not batch_navigation and summary.target %}<strong>{{ summary.target }}</strong>{% endif %}
+<span>{% if document.report_kind == 'SOLAR_EXEMPTION' %}Solar exemption{% else %}Single Pointing{% for intent in summary.intents %} · {{ purpose_labels.get(intent, intent) }}{% endfor %}{% endif %}</span>
 {{ card(summary.target, observation_settings or (document.request or {}).get('raw') or (document.request or {}).get('normalized') or {}, trigger_label='Observation settings') }}
 </div></div>
 <nav class="report-actions" aria-label="Report actions">
@@ -65,6 +66,23 @@
 {% else %}
 {% if source_overview | selectattr('attention') | list %}<p class="notice"><strong>Search or evidence is incomplete.</strong> Interpret the available comparisons within their recorded scope. <a href="#sources">Review source coverage</a>.</p>{% endif %}
 
+<div class="matching-sources report-source-list">
+{% for source in source_overview %}
+<div class="report-source-row"><strong>{{ source.name }}</strong><div>
+{% if summary.counts_by_source is defined %}
+{% for count in summary.counts %}{% set stored = summary.counts_by_source[count.intent].get(source.name|upper, {}) %}
+{% if stored or not source.attention %}<div>{{ stored.get('met', 0) }} matching standard comparison{{ '' if stored.get('met') == 1 else 's' }}{% if summary.counts|length > 1 %} · {{ purpose_labels.get(count.intent, count.intent) }}{% endif %}{% if stored.review %} · {{ stored.review }} unresolved{% if attention %} · <a href="#evidence">Review reasons</a>{% endif %}{% endif %}</div>{% endif %}
+{% endfor %}
+{% else %}
+{% set matched = matched_contexts_by_source[source.name|upper] %}
+{% if matched or not source.attention %}<div>{{ matched }} matching standard comparison{{ '' if matched == 1 else 's' }}</div>{% endif %}
+{% endif %}
+{% if source.name == 'Archive' and member_count %}<small>{{ member_count }} matching Archive Member{{ '' if member_count == 1 else 's' }}.</small>{% endif %}
+{% if source.name == 'Queue' and geometry_counts %}<div>{{ geometry_counts.get('matching', 0) }} matching Queue Mosaic candidate configurations.{% if geometry_counts.review %} {{ geometry_counts.review }} Queue candidate configurations remain unresolved. <a href="{{ url_for('run_queue_view', report_id=report_id, view='review') }}">Review reasons</a>.{% endif %}</div>{% endif %}
+{% if source.attention %}<a href="#sources">{{ source.label }} · Review coverage</a>{% endif %}
+</div></div>
+{% endfor %}
+</div>
 {% for finding in summary.findings %}{% set count = summary.counts[loop.index0] %}
 {% set geometry_intent = geometry_intents.get(finding.intent, {}) %}
 {% set queue_geometry_met = geometry_intent.get('matching', 0) %}
@@ -79,9 +97,7 @@ No matching standard comparisons; Queue geometry matches also exist, but their s
 {% if count.unreported %}<p class="unresolved-notice">{{ count.unreported }} comparisons have missing or conflicting branch results. <a href="#evidence">Review missing results</a>.</p>{% endif %}
 {% endfor %}
 {% if summary.total == 0 and not geometry_counts.get('matching', 0) %}<p>Check source coverage and the recorded search scope before running again. An empty result does not establish that there is no duplication.</p>{% endif %}
-<p class="matching-sources">{{ member_count }} matching Archive Member{{ '' if member_count == 1 else 's' }}. {{ queue_count + geometry_counts.get('matching', 0) }} matching Queue candidate configurations.</p>
 {% if geometry_report.error %}<p role="alert">Queue geometry assessment unavailable: {{ geometry_report.error }}</p>{% endif %}
-{% if geometry_counts.get('review') %}<p>{{ geometry_counts.review }} Queue candidate configurations remain unresolved. <a href="{{ url_for('run_queue_view', report_id=report_id, view='review') }}">Review reasons</a>.</p>{% endif %}
 {% if member_count %}<p class="field-note">Only the listed comparisons meet the conditions; this is not a verdict on the entire Member OUS.</p>{% endif %}
 {% if result_view == 'all' %}<p>{{ summary.total }} candidate comparisons evaluated. This optional audit view includes non-matches and unresolved results.</p>{% endif %}
 <p>Results apply to the retrieved candidates. They do not establish that the entire Archive or Queue is free of duplication.</p>

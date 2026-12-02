@@ -48,9 +48,10 @@
 <details class="report-context"><summary>{{ entry.project }} · {{ entry.target }} · {{ geometry_labels.get(entry.kind, entry.kind) }}{% for b in c.science.branches %} · {{ b.branch }}: {{ status_labels.get(b.status, b.status) }}{% endfor %}</summary>
 <p>Queue observation · Each array is compared independently.</p>
 {% for v in c.science.variants %}
+{% set array_anchor = 'queue-' ~ c.candidate_id ~ '-array-' ~ ('%g'|format(v.diameter_m)) %}
 <details><summary>{{ v.diameter_m }} m{% for b in v.branches %} · {{ b.branch }}: {{ status_labels.get(b.status, b.status) }}{% endfor %}</summary>
 {% set position = c.position.beam_variants | selectattr('diameter_m', 'equalto', v.diameter_m) | first %}
-{{ comparison(v.criteria, 'Candidate conditions', position) }}
+<div id="{{ array_anchor }}">{{ comparison(v.criteria, 'Candidate conditions', position) }}</div>
 {% set windows = queue_continuum_windows(v.criteria) %}
 {% if windows %}<details class="spectral-setup"><summary>Recorded spectral setup · {{ windows|length }} SPWs</summary>
 <p>These saved usable frequency intervals support the continuum calculation. They are not separate matching LINE comparisons.</p>
@@ -60,7 +61,7 @@
 {% set matching_pairs = v.line_pairs | selectattr('truth', 'equalto', 'TRUE') | list %}
 {% set other_pairs = v.line_pairs | rejectattr('truth', 'equalto', 'TRUE') | list %}
 {% if matching_pairs %}<h4>Matching LINE comparisons ({{ matching_pairs|length }})</h4><p>Each pair retains its own result. A matching pair does not establish that every SPW meets the conditions.</p>
-{% for pair in matching_pairs %}<details class="line-pair"><summary>LINE · {{ pair.reference.proposed_window_id }} · SPW {{ pair.reference.spw_number }}: {{ pair.status or pair.truth }}</summary>{{ comparison(pair.criteria, 'Criteria for this LINE pair', position) }}</details>{% endfor %}{% endif %}
+{% for pair in matching_pairs %}<details class="line-pair"><summary>LINE · {{ pair.reference.proposed_window_id }} · SPW {{ pair.reference.spw_number }}: {{ pair.status or pair.truth }}</summary><div id="{{ array_anchor }}-pair-{{ loop.index0 }}">{{ comparison(pair.criteria, 'Criteria for this LINE pair', position) }}</div></details>{% endfor %}{% endif %}
 {% if other_pairs %}<details class="other-pairs"><summary>Other evaluated window pairs ({{ other_pairs|length }})</summary><p>These retain their own results and are not counted as matching comparisons. Unresolved results remain unresolved.</p>
 {% for pair in other_pairs %}<details class="line-pair"><summary>LINE · {{ pair.reference.proposed_window_id }} · SPW {{ pair.reference.spw_number }}: {{ pair.status or pair.truth }}</summary>{{ comparison(pair.criteria, 'Criteria for this LINE pair', position) }}</details>{% endfor %}</details>{% endif %}
 </details>

@@ -128,7 +128,8 @@ def test_real_run_overview_exports_history_and_existing_report_links(client, v2,
                 assert table.tbody.get_text(strip=True) in paper.get_text(strip=True)
     history = client.get('/reports')
     library = BeautifulSoup(history.data, 'html.parser')
-    assert library.select_one('.report-library-row a[data-pdf-download]')['href'] == pdf_link
+    assert library.select_one('.report-library-row a[data-pdf-download]') is None
+    assert library.select_one('.report-library-view')['href'] == location
     assert history.text.count('class="report-library-name">Multi-source assessment · 2 targets<') == 1
     with client.session_transaction() as session:
         assert session['batch_history'] == [location.rsplit('/', 1)[1]]

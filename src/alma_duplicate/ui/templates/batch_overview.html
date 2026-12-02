@@ -1,14 +1,15 @@
 {% extends "base.html" %}
 {% block title %}Batch overview · ALMA{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{{ url_for('static', filename='batch.css') }}">{% endblock %}
+{% macro finding_head() %}
+<div class="finding-grid finding-head" aria-hidden="true"><span>Comparison</span><span>Matched</span><span>Unresolved</span><span>Not met</span></div>
+{% endmacro %}
 {% macro findings(label, matched, unresolved, not_met) %}
-<div class="batch-findings">
-<span class="batch-findings-label">{{ label }}</span>
-<div class="batch-findings-values">
-<span class="batch-matched"><strong>{{ matched }}</strong> matched</span>
-<span{% if unresolved %} class="batch-unresolved"{% endif %}><strong>{{ unresolved }}</strong> unresolved</span>
-<span><strong>{{ not_met }}</strong> criteria not met</span>
-</div>
+<div class="finding-grid batch-finding">
+  <span>{{ label }}</span>
+  <strong class="batch-finding-number">{{ matched }}<span class="sr-only"> matched</span></strong>
+  <span{% if unresolved %} class="batch-review-count"{% endif %}>{{ unresolved }}<span class="sr-only"> unresolved</span></span>
+  <span>{{ not_met }}<span class="sr-only"> criteria not met</span></span>
 </div>
 {% endmacro %}
 {% block content %}
@@ -23,19 +24,22 @@
 {% if batch.storage_budget %}<details class="field-note"><summary>Temporary storage usage</summary><p>{{ batch.storage_budget.retained_runs }} / {{ batch.storage_budget.max_runs }} reports; {{ '%.1f'|format(batch.storage_budget.used_bytes / 1048576) }} / {{ '%.1f'|format(batch.storage_budget.max_bytes / 1048576) }} MiB. {{ batch.storage_budget.protected_runs }} reports protected from capacity eviction. These limits are shared by this server process; they do not reserve physical disk space.</p></details>{% endif %}
 </div>
 <p class="field-note batch-results-scope">Results apply to each target independently. Shared REST inputs can yield different SKY frequencies for different redshifts.</p>
-<p class="field-note batch-scroll-hint">On a narrow screen, scroll the results table sideways to reach report links.</p>
+
 <h2 class="batch-results-heading" id="batch-results-heading">Results by target</h2>
-<div class="batch-table-scroll" role="region" aria-labelledby="batch-results-heading" tabindex="0"><table class="batch-table" aria-labelledby="batch-results-heading"><thead><tr><th scope="col">Target / ICRS position</th><th scope="col">Assessment</th><th scope="col">Findings and source coverage</th><th scope="col">Reports</th></tr></thead>
+<div class="batch-table-scroll" role="region" aria-labelledby="batch-results-heading" tabindex="0"><table class="batch-table" aria-labelledby="batch-results-heading"><thead><tr><th scope="col">Target / ICRS position</th><th scope="col">Assessment</th><th scope="col"><span class="sr-only">Comparison outcomes</span>{{ finding_head() }}</th><th scope="col">Reports</th></tr></thead>
 {% for item in batch.sources %}<tbody id="source-{{ item.source_id }}">{% for report in item.reports %}<tr>
-{% if loop.first %}<th scope="rowgroup" rowspan="{{ item.reports|length }}">{{ item.source.name }}<span class="batch-coordinate">{{ item.source.original.ra }}<br>{{ item.source.original.dec }}</span><span class="batch-coordinate">z = {{ item.source.redshift if item.source.redshift is not none else 'Not supplied' }}</span></th>{% endif %}
+{% if loop.first %}<th scope="rowgroup" rowspan="{{ item.reports|length }}">{{ item.source.name }}<span class="batch-coordinate">RA {{ item.source.original.ra }}<br>Dec {{ item.source.original.dec }}</span><span class="batch-coordinate">z = {{ item.source.redshift if item.source.redshift is not none else 'Not supplied' }}</span></th>{% endif %}
 <td><strong>{{ 'Spectral line' if report.purpose == 'LINE' else 'Continuum' }}</strong><span class="batch-execution" data-state="{{ report.state }}" data-availability="{{ report.availability }}">{{ 'Completed · report unavailable' if report.state == 'COMPLETED' and report.availability != 'AVAILABLE' else {'PENDING':'Waiting','RUNNING':'Running','COMPLETED':'Report saved','FAILED':'Failed'}.get(report.state, report.state) }}</span>{% if report.error %}<p class="field-note">{{ report.error }}</p>{% endif %}</td>
-<td>{% if report.overview %}{% for finding in report.overview.summary.get('counts', []) %}{{ findings('Standard comparisons', finding.met, finding.review, finding.not_met) }}{% if finding.unreported %}<p>{{ finding.unreported }} comparisons have missing or conflicting branch results.</p>{% endif %}{% if report.overview.summary.total == 0 %}<p class="field-note">No evaluated comparison contexts. Review source coverage below.</p>{% endif %}{% endfor %}
-{% set geometry = report.overview.queue_geometry_counts %}{% if geometry.matching or geometry.review or geometry.not_met %}{{ findings('Additional Queue geometry', geometry.matching, geometry.review, geometry.not_met) }}{% endif %}
-{% if report.overview.sources %}<div class="batch-source-coverage">{% for source in report.overview.sources %}<details class="batch-source"><summary>{{ source.name }}: {{ source.label }}</summary>{% for note in source.notes %}<p>{{ note }}</p>{% endfor %}</details>{% endfor %}</div>{% endif %}
+<td class="batch-result-cell">{% if report.overview %}<div class="finding-mobile-head">{{ finding_head() }}</div>{% for finding in report.overview.summary.get('counts', []) %}{{ findings('Standard', finding.met, finding.review, finding.not_met) }}{% if finding.unreported %}<p>{{ finding.unreported }} comparisons have missing or conflicting branch results.</p>{% endif %}{% if report.overview.summary.total == 0 %}<p class="field-note">No evaluated comparison contexts. Review source coverage below.</p>{% endif %}{% endfor %}
+{% set geometry = report.overview.queue_geometry_counts %}{% if geometry.matching or geometry.review or geometry.not_met %}{{ findings('Queue geometry', geometry.matching, geometry.review, geometry.not_met) }}{% endif %}
+{% if report.overview.sources %}<div class="batch-source-coverage">{% for source in report.overview.sources %}<details class="batch-source"><summary>{{ source.name }}: {{ source.label }}{% if source.attention %} · Check coverage{% endif %}</summary>{% for note in source.notes %}<p>{{ note }}</p>{% endfor %}</details>{% endfor %}</div>{% endif %}
 {% else %}<span class="field-note">{{ 'No report was created.' if report.state == 'FAILED' else 'Report not yet available.' if report.state in ['PENDING','RUNNING'] else 'Saved report is no longer available.' }}</span>{% endif %}</td>
 <td class="batch-report-links">{% if report.availability == 'AVAILABLE' %}
-{% with pdf_download_url=url_for('run_print', report_id=report.run_id, download='pdf'), pdf_download_label='Download PDF', pdf_download_description='Download PDF for ' ~ item.source.name ~ ' · ' ~ ('Spectral line' if report.purpose == 'LINE' else 'Continuum') %}{% include '_pdf_download.html' %}{% endwith %}<br>
-<a href="{{ url_for('run_view', report_id=report.run_id) }}">Text report</a><br><a href="{{ url_for('run_visualization', report_id=report.run_id) }}">Explore visualization</a>
+<div class="batch-target-actions">
+<a class="batch-read-action" href="{{ url_for('run_view', report_id=report.run_id) }}">Text report</a>
+<a class="batch-visual-action" href="{{ url_for('run_visualization', report_id=report.run_id) }}">Visualization</a>
+{% with pdf_download_url=url_for('run_print', report_id=report.run_id, download='pdf'), pdf_download_label='Download PDF', pdf_download_description='Download PDF for ' ~ item.source.name ~ ' · ' ~ ('Spectral line' if report.purpose == 'LINE' else 'Continuum') %}{% include '_pdf_download.html' %}{% endwith %}
+</div>
 {% elif report.state == 'COMPLETED' %}<span>{{ {'EXPIRED':'Report expired','EVICTED':'Removed to free storage','CLOSED':'Storage closed','UNREADABLE':'Report could not be read'}.get(report.availability, 'Report unavailable') }}</span>{% else %}—{% endif %}</td>
 </tr>{% endfor %}</tbody>{% endfor %}</table></div>
 <details class="batch-retention"><summary>Report retention</summary><p class="report-retention-note">{% if browser_persistent %}Completed batch records and their reports are saved for this browser. Keep this site’s cookie to reopen them after a restart.{% else %}Batch records and reports are temporary, up to {{ '%g'|format(retention_hours) }} hours, and are lost when the service restarts. Successfully saved batch reports are protected from capacity eviction until their expiry. If storage is full, new reports fail to save; existing protected reports are kept. Batch overview records may be removed earlier when their separate capacity is reached. The manifest contains settings and report references, not the full reports. Download important reports from their report pages.{% endif %}</p></details>
