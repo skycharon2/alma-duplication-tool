@@ -1,0 +1,9 @@
+{% macro object_table(objects, names) %}
+{% if objects %}
+<table><thead><tr><th>Matched target</th><th>Project</th><th>Data source</th><th>Matched for</th></tr></thead><tbody>
+{% for obj in objects %}
+<tr><th scope="row">{{ obj.target or 'Name unavailable' }}</th><td>{{ obj.project or 'Not recorded' }}</td>
+<td>{{ obj.source }}</td><td>{% for intent in obj.intents %}{{ names.get(intent, intent) }}{{ ' / ' if not loop.last }}{% endfor %}</td></tr>
+{% endfor %}</tbody></table>
+{% else %}<p>No confirmed match in the available results.</p>{% endif %}
+{% endmacro %}

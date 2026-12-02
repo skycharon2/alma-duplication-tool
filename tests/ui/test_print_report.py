@@ -162,3 +162,20 @@ def test_print_uses_web_plot_data_and_expanded_setup_components():
     assert row['display_number'] == 1 and row['spw'] == '0'
     assert 'criteria' not in row
     assert figure['spectral_setups'][row['spectral_setup_id']]['components']
+
+
+def test_matched_object_list_groups_windows_and_uses_recorded_branch_results():
+    def candidate(name, intent, status):
+        return dict(id='context', identity={'Target': name, 'Project': 'P1'},
+                    branches=[dict(branch=intent, status=status)])
+
+    candidates = [candidate('A', 'LINE', 'CRITERIA_MET'),
+                  candidate('A', 'LINE', 'CRITERIA_MET'),
+                  candidate('A', 'CONTINUUM', 'CRITERIA_MET'),
+                  candidate('B', 'LINE', 'INDETERMINATE')]
+    result = ScientificPrintProjection({}, [], [], groups=[
+        dict(source='ARCHIVE', projects=['P1'], candidates=candidates),
+        dict(source='QUEUE', projects=['P1'], candidates=candidates[:1])])
+    assert result.matched_objects() == [
+        dict(source='Archive', project='P1', target='A', intents=['LINE', 'CONTINUUM']),
+        dict(source='Queue', project='P1', target='A', intents=['LINE'])]

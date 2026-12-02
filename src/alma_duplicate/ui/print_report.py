@@ -77,6 +77,21 @@ def comparison_figures(document, context, index, spatial):
         page += 1
 
 
+def group_matched_objects(entries):
+    """List each recorded target name once per project and data source."""
+    objects = {}
+    for source, project, target, identifier, intent in entries:
+        name = target if target not in ('Not recorded', 'Queue candidate') else None
+        project = None if project == 'Not recorded' else project
+        key = (source, project, name, None if name and project else identifier)
+        if key not in objects:
+            objects[key] = dict(source=source, project=project, target=name or identifier,
+                                intents=[])
+        if intent not in objects[key]['intents']:
+            objects[key]['intents'].append(intent)
+    return list(objects.values())
+
+
 @dataclass
 class ScientificPrintProjection:
     summary: dict
@@ -85,6 +100,22 @@ class ScientificPrintProjection:
     groups: list = field(default_factory=list)
     figures: list = field(default_factory=list)
     geometry_counts: dict = field(default_factory=dict)
+
+    def matched_objects(self):
+        def entries():
+            for group in self.groups:
+                for candidate in group['candidates']:
+                    identity = candidate['identity']
+                    project = identity.get('Project')
+                    if not project and len(group['projects']) == 1:
+                        project = group['projects'][0]
+                    for branch in candidate['branches']:
+                        if branch.get('status') == 'CRITERIA_MET' or (
+                            not branch.get('status') and branch.get('truth') == 'TRUE'
+                        ):
+                            yield (group['source'].title(), project, identity.get('Target'),
+                                   group.get('member') or candidate['id'], branch['branch'])
+        return group_matched_objects(entries())
 
     @classmethod
     def from_saved(cls, document, inspection, *, include_figures=True):

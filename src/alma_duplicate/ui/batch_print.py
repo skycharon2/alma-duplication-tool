@@ -40,4 +40,4 @@ def project_child(child, runs):
     if count['review'] or count['unreported'] or projection.geometry_counts.get('review'):
         notes.append('Some comparisons remain unresolved')
     return dict(matches=count['met'], geometry=projection.geometry_counts.get('matching'), incomplete=incomplete,
-                note='. '.join(notes), tables=tables, figures=projection.figures)
+                note='. '.join(notes), matched_objects=projection.matched_objects(), tables=tables, figures=projection.figures)

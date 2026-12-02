@@ -27,6 +27,16 @@
 {% else %}Report unavailable{% endfor %}</td>{% endfor %}</tr>{% endfor %}
 </tbody></table>
 <p class="plate-note">Matching counts apply to each saved assessment. Additional Queue geometry counts refer to configurations. Unresolved comparisons do not establish the absence of duplication.</p>
+{% from '_print_matched_objects.html' import object_table %}
+<h3>Matched objects</h3>
+{% set matches = namespace(found=false) %}
+{% for item in batch.sources %}{% set number=loop.index %}
+{% for child in item.reports if child.result.matched_objects %}
+{% set matches.found=true %}
+<h3>{{ number }}. {{ item.source.name }} · {{ names.get(child.purpose, child.purpose) }}</h3>
+{{ object_table(child.result.matched_objects, names) }}
+{% endfor %}{% endfor %}
+{% if not matches.found %}<p>No confirmed match in the available results.</p>{% endif %}
 <p class="batch-return"><a href="#contents">Back to contents</a></p>
 {% set details=namespace(started=false) %}
 {% for item in batch.sources %}{% set target_number=loop.index %}{% for child in item.reports if child.result.tables %}
