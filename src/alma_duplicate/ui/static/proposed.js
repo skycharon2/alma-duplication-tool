@@ -213,9 +213,33 @@ function initializeForm(form) {
       form.requestSubmit(updateScope);
     }
   });
+  const sourceList = form.querySelector('#source_list');
+  if (sourceList) {
+    const previewButton = form.querySelector('button[value="preview-sources"]');
+    previewButton.hidden = true;
+    sourceList.addEventListener('change', () => {
+      if (!sourceList.files.length || assessing) return;
+      previewButton.formAction = form.getAttribute('action').split('#')[0] + '#source-preview';
+      form.requestSubmit(previewButton);
+    });
+  }
+  const previewFilter = form.querySelector('#preview-needs-input');
+  const previewRows = form.querySelectorAll('#source-preview-table [data-needs-input]');
+  if (previewFilter) {
+    previewFilter.hidden = false;
+    previewFilter.addEventListener('click', () => {
+      const active = previewFilter.getAttribute('aria-pressed') !== 'true';
+      previewFilter.setAttribute('aria-pressed', String(active));
+      for (const row of previewRows) row.hidden = active && row.dataset.needsInput === 'false';
+    });
+  }
   form.addEventListener('input', () => {
     const status = document.querySelector('[data-validated]');
     if (status) {
+      for (const item of form.querySelectorAll('[data-preflight-result]')) item.hidden = true;
+      for (const row of previewRows) row.hidden = false;
+      const previewStale = form.querySelector('#preview-stale');
+      if (previewStale) previewStale.hidden = false;
       status.querySelector('#validation-current').hidden = true;
       status.querySelector('#validation-stale').hidden = false;
       for (const strong of status.querySelectorAll('strong')) strong.textContent = 'Revalidate';
@@ -223,19 +247,18 @@ function initializeForm(form) {
       for (const control of form.querySelectorAll('[aria-invalid]')) control.removeAttribute('aria-invalid');
     }
   });
-  // Expand technical details when a diagnostic points to a control inside them.
+  function focusField(target) {
+    for (let element = target; element; element = element.parentElement) {
+      if (element.tagName === 'DETAILS') element.open = true;
+      if (element.hidden) element.hidden = false;
+    }
+    if (!target.hasAttribute('tabindex') && !target.matches('input, select, button, a[href]')) target.tabIndex = -1;
+    target.focus();
+  }
   form.addEventListener('click', event => {
     const link = event.target.closest('a[href^="#"]');
-    if (!link) return;
-    const target = document.getElementById(link.hash.slice(1));
-    if (!target) return;
-    target.hidden = false;
-    for (let parent = target.parentElement; parent; parent = parent.parentElement) {
-      if (parent.tagName === 'DETAILS') parent.open = true;
-      if (parent.hidden) parent.hidden = false;
-    }
-    if (!target.hasAttribute('tabindex') && !target.matches('input, select, button')) target.tabIndex = -1;
-    target.focus();
+    const target = link && document.getElementById(link.hash.slice(1));
+    if (target) focusField(target);
   });
   const focusTarget = document.getElementById('execution-error') ||
     document.getElementById('remove-confirmation') ||
@@ -243,12 +266,7 @@ function initializeForm(form) {
     form.querySelector('[data-purpose-updated]') ||
     form.querySelector('[data-scope-updated]') ||
     form.querySelector('[aria-invalid="true"]') || form.querySelector('[data-validated]');
-  if (focusTarget) {
-    for (let parent = focusTarget.parentElement; parent; parent = parent.parentElement) {
-      if (parent.tagName === 'DETAILS') parent.open = true;
-    }
-    focusTarget.focus();
-  }
+  if (focusTarget) focusField(focusTarget);
 }
 
 initializeForm(document.querySelector('.proposed-form'));

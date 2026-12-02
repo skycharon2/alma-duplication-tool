@@ -99,3 +99,26 @@ def test_independent_add_remove_and_retained_values(browser):
     assert response.text.count('name="rows"') == 1
     assert response.text.count('name="spw_rows"') == 1
     assert 'Retained reference: line-0' in response.text
+
+
+def test_twelfth_physical_spw_error_links_to_its_editable_field(browser):
+    from bs4 import BeautifulSoup
+
+    client, calls = browser
+    data = single_line_fields()
+    rows = [f'w{i:012x}' for i in range(1, 13)]
+    data['spw_rows'] = rows
+    for i, row in enumerate(rows):
+        data.update({row + '_id': f'physical-{i}', row + '_bandwidth': '1875',
+                     row + '_bandwidth_kind': 'USABLE'})
+    data[rows[-1] + '_link'] = 'missing-line'
+    page = client.post('/proposed/mosaic', data=data | dict(action='validate', mosaic_upload_token=upload(client)))
+    soup = BeautifulSoup(page.data, 'html.parser')
+    field = rows[-1] + '_link'
+    link = soup.select_one(f'.diagnostic-list a[href="#{field}"]')
+    assert link and 'Physical SPW 12' in link.text
+    control = soup.find(id=field)
+    assert control['aria-invalid'] == 'true'
+    assert soup.find(id=control['aria-describedby']).get_text(strip=True)
+    assert soup.find(id=rows[0] + '_bandwidth')['value'] == '1875'
+    assert calls == []

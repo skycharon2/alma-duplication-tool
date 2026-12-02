@@ -62,4 +62,5 @@
 {% endfor %}</section>
 <details id="evidence"><summary>Information to review</summary>{% for section in sections if section.data %}<p>{{ section.source }}: <a href="{{ url_for('run_queue_view' if section.data.unified_queue else 'run_view', report_id=section.report_id, view='review') }}">Unresolved comparisons</a> · <a href="{{ url_for('run_queue_view' if section.data.unified_queue else 'run_view', report_id=section.report_id, view='not_met') }}">Criteria not met</a></p>{% endfor %}</details>
 </div>
+<details class="source-coverage"><summary>Technical downloads</summary><a href="{{ url_for('run_download', report_id=report_id, kind='request') }}">Download observation settings (JSON)</a></details>
 {% endblock %}

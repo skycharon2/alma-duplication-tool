@@ -155,6 +155,23 @@ def test_twenty_target_txt_keeps_all_forty_reports_available(client):
                for report in reports)
 
 
+def test_five_target_preview_and_readiness(client):
+    from pathlib import Path
+
+    raw = (Path(__file__).parents[1] / 'fixtures/source_list/five_targets.csv').read_bytes()
+    page, data = upload(client, raw=raw)
+    page = client.post('/proposed/batch', data=data | dict(action='validate'))
+    soup = BeautifulSoup(page.data, 'html.parser')
+    assert '5 ready to query' in soup.select_one('.preview-toolbar').get_text(' ', strip=True)
+    assert len(soup.select('#source-preview-table [data-needs-input="false"]')) == 5
+    page, _ = upload(client, raw=raw.replace(b'+30:39:36', b'+99:39:36'))
+    soup = BeautifulSoup(page.data, 'html.parser')
+    row, = soup.select('#source-preview-table [data-needs-input="true"]')
+    assert '6 · M33' in row.th.text
+    assert 'Dec' in row.select_one('.batch-input-error').parent.text
+    assert soup.select_one('#preview-needs-input')
+
+
 def test_invalid_rows_and_failed_replacement_never_run_old_upload(client, monkeypatch):
     monkeypatch.setattr(BrowserAssessment, 'assess', lambda *a: pytest.fail('Assessment invoked'))
     page, data = upload(client, raw=b'name,ra,dec,redshift\nblue,0,0,-0.001\nzero,1,90,0\nbad,360,0,-1')
@@ -307,3 +324,13 @@ def test_missing_batch_children_keep_their_status_instead_of_zero(client, monkey
     assert 'Assessment failed' in failed and 'Saved branch failure' in failed
     assert 'Report expired' in expired
     assert '0 matching' not in failed + expired
+
+
+def test_batch_validation_links_targets_to_shared_window_field(client):
+    _, data = upload(client)
+    data.update(action='validate', **{ROW + '_resolution': 'invalid'})
+    page = client.post('/proposed/batch', data=data)
+    soup = BeautifulSoup(page.data, 'html.parser')
+    links = soup.select(f'.batch-diagnostics a[href="#{ROW}_resolution"]')
+    assert links and all('Window 1' in link.text for link in links)
+    assert soup.find(id=ROW + '_resolution')['value'] == 'invalid'

@@ -169,8 +169,13 @@
 }
 
 /* Uploaded geometry stays beside its inputs. */
-.mosaic-import-layout {display:grid;grid-template-columns:minmax(230px, .8fr) minmax(0, 1.2fr);gap:24px;align-items:start}
-.mosaic-import-controls {min-width:0}
+.mosaic-import-layout {display:grid;grid-template-columns:minmax(230px,.8fr) minmax(0,1.2fr);gap:24px;align-items:start}
+.mosaic-import-layout.mosaic-awaiting-file {grid-template-columns:1fr}
+.mosaic-awaiting-file .mosaic-import-controls {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px 20px;align-items:start}
+.mosaic-awaiting-file .mosaic-import-controls > :is(p,button) {grid-column:1 / -1;justify-self:start}
+.mosaic-file-note:empty {display:none}
+@media(max-width:650px){.mosaic-awaiting-file .mosaic-import-controls {grid-template-columns:1fr}}
+.mosaic-import-controls {min-width:0;overflow-wrap:anywhere}
 .mosaic-import-controls input[type=file] {max-width:100%;padding:12px 0}
 .mosaic-import-controls input[type=file]::file-selector-button {border:1px solid #9cbfce;border-radius:8px;background:#f7fcff;color:#1d5874;padding:9px 12px;margin-right:8px;cursor:pointer}
 .mosaic-import-controls .button {margin:8px 0}
@@ -183,10 +188,19 @@
 /* Keep the network-free plot visible until Aladin and the survey metadata are ready. */
 .mosaic-map-stack {position:relative;height:360px;min-width:0}
 .mosaic-map-stack [data-mosaic-canvas] {position:absolute;inset:0}
-#mosaic-aladin {position:absolute;inset:0;visibility:hidden;min-width:0;min-height:0}
+#mosaic-aladin {position:absolute;inset:0;overflow:hidden;visibility:hidden;min-width:0;min-height:0}
 .mosaic-map-stack.mosaic-sky-active #mosaic-aladin {visibility:visible}
 .mosaic-map-stack.mosaic-sky-active [data-mosaic-canvas] {visibility:hidden}
 .mosaic-map-image-actions {display:flex;gap:8px;flex-wrap:wrap}
 .mosaic-map-image-actions:has(>button[hidden]:first-child):has(>button[hidden]:last-child) {display:none}
 [data-map-status] {font-variant-numeric:tabular-nums;font-size:.9rem;margin:10px 0}
 @media(max-width:1000px){.mosaic-import-layout{grid-template-columns:1fr}[data-mosaic-canvas]{height:320px}.mosaic-map-stack{height:320px}}
+
+.proposal-page .proposal-summary .summary-name:empty { display: none; }
+.proposal-page .proposal-summary .summary-values > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px;
+}
+.proposal-page .proposal-summary .summary-values dd { text-align: end; }

@@ -892,7 +892,7 @@ def create_app(config=None):
             elif not assessment_supported(state.values):
                 state.execution_error = "This observation type cannot be assessed in this browser version. Your inputs are retained. You can validate and export a valid request."
             elif not configured.enabled:
-                state.execution_error = "Assessment sources are not configured. You can still validate and download the request."
+                state.execution_error = "Assessment sources are not configured. You can still validate the input."
             elif state.result.is_valid and state.result.can_search:
                 response, state.execution_error = _run_and_store(
                     state, lambda runner, document: (document, runner.assess(document), {}))
@@ -922,7 +922,7 @@ def create_app(config=None):
                     missing.append("Queue CSV is not configured.")
                 state.execution_error = " ".join(missing) or "Select at least one data source."
             elif not configured.enabled:
-                state.execution_error = "Assessment sources are not configured. You can still validate and download the request."
+                state.execution_error = "Assessment sources are not configured. You can still validate the input."
             elif state.result.is_valid and points is not None:
                 def dispatch_mosaic(runner, document):
                     from alma_duplicate.ui.mosaic_line_input import is_mosaic_line, submitted_document
@@ -990,7 +990,7 @@ def create_app(config=None):
     def _render_form(state, *, mosaic_entry):
         from alma_duplicate.ui.form_context import form_context
         return render_template("proposed_mosaic.html" if mosaic_entry else "proposed_single.html",
-                               mosaic_entry=mosaic_entry, **form_context(state, configured))
+                               mosaic_entry=mosaic_entry, **form_context(state, configured, mosaic_entry=mosaic_entry))
 
     @app.post("/sky-preview")
     def sky_preview():

@@ -148,4 +148,7 @@ No matching standard comparisons; Queue geometry matches also exist, but their s
 </section>{% endif %}
 
 </div>
+{% if download_endpoint == "run_download" %}
+<details class="source-coverage"><summary>Technical downloads</summary><a href="{{ url_for('run_download', report_id=report_id, kind='request') }}">Download observation settings (JSON)</a></details>
+{% endif %}
 {% endblock %}

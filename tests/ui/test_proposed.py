@@ -175,7 +175,8 @@ def test_duplicate_window_and_unit_errors_use_validator(client):
     html = client.post("/proposed", data=data).get_data(as_text=True)
     assert 'Input valid: <strong>No</strong>' in html
     assert 'Kelvin (invalid selection)' in html
-    assert 'window_id' in html
+    assert 'Window IDs must be unique.' in html
+    assert 'Request JSON from the last validation' not in html
 
 
 def test_transport_limits_and_escaping(client):

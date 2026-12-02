@@ -57,16 +57,25 @@ def convert(document, values, rows, bindings):
                                   ('rms', 'rms', 'mJy/beam')]:
             item[key] = {'value': values.get(row + '_' + suffix, ''),
                          'unit': values.get(row + '_' + suffix + '_unit', unit)}
-            bindings[path + '.' + key] = row + '_' + suffix
         if values.get(row + '_redshift', '').strip():
             item['source_redshift'] = values[row + '_redshift']
         bindings[path] = row
-        bindings[path + '.window_center'] = row + '_center'
-        bindings[path + '.correlator_mode'] = row + '_mode'
         bindings[path + '.source_redshift'] = row + '_redshift'
+        for key, suffix in [('center', 'center'), ('window_center', 'center'),
+                            ('spectral_resolution', 'resolution'), ('sensitivity.smoothing_resolution', 'resolution'),
+                            ('rms', 'rms'), ('sensitivity.rms', 'rms')]:
+            bindings[f'{path}.{key}'] = row + '_' + suffix
+            bindings[f'{path}.{key}.unit'] = row + '_' + suffix + '_unit'
+        bindings[path + '.center.kind'] = row + '_center_kind'
+        # Mode is assigned by the form and has no editable control.
+        bindings[path + '.correlator_mode'] = row
         requirements.append(item)
         # Preserve bandwidth entered before the separated form was enabled.
         if window.get('bandwidth') is not None:
+            evidence_path = f'request.physical_spw_evidence[{len(evidence)}]'
+            for key, suffix in [('bandwidth', 'bandwidth'), ('bandwidth.unit', 'bandwidth_unit'),
+                                ('bandwidth_kind', 'bandwidth_kind')]:
+                bindings[f'{evidence_path}.{key}'] = row + '_' + suffix
             evidence.append(dict(spw_id='physical-' + window['window_id'],
                 linked_line_requirement_id=window['window_id'], bandwidth=window['bandwidth'],
                 bandwidth_kind=window['bandwidth_kind']))
@@ -82,7 +91,9 @@ def convert(document, values, rows, bindings):
                         'unit': values.get(row + '_bandwidth_unit', 'MHz')},
                         bandwidth_kind=values.get(row + '_bandwidth_kind', 'UNKNOWN'))
         bindings[path] = row
-        bindings[path + '.bandwidth'] = row + '_bandwidth'
+        for key, suffix in [('spw_id', 'id'), ('window_id', 'id'), ('bandwidth', 'bandwidth'),
+                            ('bandwidth.unit', 'bandwidth_unit'), ('bandwidth_kind', 'bandwidth_kind')]:
+            bindings[f'{path}.{key}'] = row + '_' + suffix
         evidence.append(item)
     request.update(line_input_contract=SEPARATED_OBSERVATION_CONTRACT,
                    line_requirements=requirements, physical_spw_evidence=evidence,

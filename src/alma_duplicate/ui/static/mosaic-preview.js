@@ -38,7 +38,7 @@ window.initializeMosaicPreview = form => {
   const decs=JSON.parse(form.querySelector('[data-mosaic-decs]').textContent);
   const points=ras.map((ra,i)=>[ra,decs[i]]);
   const file=form.querySelector('#ot_pointings'), upload=form.querySelector('[value="preview-pointings"]');
-  file.addEventListener('change',()=>{if(file.files.length){status.textContent='Importing pointings…';form.requestSubmit(upload);}});
+  file.addEventListener('change',()=>{if(file.files.length){form.querySelector('[data-upload-status]').textContent='Importing pointings…';form.requestSubmit(upload);}});
   upload.hidden=true; // Native upload remains available when JavaScript is disabled.
   const value=name=>form.elements.namedItem(name)?.value ?? '';
   let zoom=1, pan=[0,0], options=[], drag=null, autoFrequency=true;

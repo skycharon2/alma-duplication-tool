@@ -177,7 +177,11 @@ def test_target_redshift_survives_purpose_changes(make_client, geometry):
         values["rows"] = [field["value"] for field in page.select('input[name="rows"]')]
     values.update(continuum_redshift="", intents=["CONTINUUM"])
     page = BeautifulSoup(client.post(url, data=values).text, "html.parser")
-    assert page.select_one('[name="continuum_redshift"]')["value"] == ""
+    if geometry == "MOSAIC":
+        assert page.select_one('[name="continuum_redshift"]') is None
+        assert page.select_one('#redshift')["value"] == "0.5"
+    else:
+        assert page.select_one('[name="continuum_redshift"]')["value"] == ""
 
 
 @pytest.mark.parametrize('draft', ['', 'not-a-frequency', '450.2'])
@@ -263,3 +267,28 @@ def test_single_pointing_executes_continuum_with_inactive_line_draft(make_client
     assert request.get('line_requirements', request.get('spectral_windows')) == []
     report = client.get(url+'/download/report').json
     assert {b['branch'] for c in report['context_evaluations'] for b in c['branches']} == {'CONTINUUM'}
+
+
+def test_fixed_mosaic_uses_one_redshift_for_line_and_continuum(browser):
+    from bs4 import BeautifulSoup
+    from alma_duplicate.proposed_frequency import prepare_frequency
+    from alma_duplicate.submitted_observation import prepare_observation
+
+    client, _ = browser
+    values = data(('LINE', 'CONTINUUM')) | dict(
+        mosaic_upload_token=upload(client), redshift='1', representative_kind='REST',
+        representative='460', action='download')
+    values.pop(ROW + '_redshift', None)
+    exported = client.post('/proposed/mosaic', data=values)
+    assert exported.is_json
+    request = exported.json['request']
+    assert request['source_redshift'] == '1'
+    assert 'source_redshift' not in request['line_requirements'][0]
+    assert 'source_redshift' not in request['continuum_requirement']
+    prepared = prepare_observation(request)
+    line = prepared.line_request
+    continuum = prepared.continuum_request
+    assert prepare_frequency(line.spectral_windows[0].center, line.source_redshift).sky_ghz == 225.1
+    assert prepare_frequency(continuum.representative_frequency, continuum.source_redshift).sky_ghz == 230
+    page = BeautifulSoup(client.post('/proposed/mosaic', data=values | dict(action='validate')).data, 'html.parser')
+    assert [el['name'] for el in page.select('input[name*=redshift]')] == ['redshift']

@@ -34,7 +34,7 @@
         {% if config.AUTH_MODE == 'oidc' %}
         <a href="{{ url_for('auth_workspace') }}">Workspace</a>
         {% else %}
-        <a href="{{ url_for('proposed') }}" {% if request.endpoint in ['proposed', 'run_view'] %}class="current" aria-current="page"{% endif %}>Proposed observation</a>
+        <a href="{{ url_for('proposed') }}" {% if request.endpoint in ['proposed', 'proposed_mosaic', 'run_view'] %}class="current" aria-current="page"{% endif %}>Proposed observation</a>
         <a href="{{ url_for('batch.proposed') }}" {% if request.endpoint in ['batch.proposed', 'batch.overview'] %}class="current" aria-current="page"{% endif %}>Multi-source</a>
         <a href="{{ url_for('report_index') }}" {% if request.endpoint in ['report_index', 'report_view'] %}class="current" aria-current="page"{% endif %}>Existing reports</a>
         {% endif %}
