@@ -146,6 +146,8 @@ def register_batch_routes(app, configured, runs, progress, print_response):
                         raise ValueError('Choose one source-list file.')
                     raw = supplied[0].read(MAX_BYTES + 1)
                     format = state.values.get('source_format', 'csv')
+                    if format == 'auto':
+                        format = 'txt' if supplied[0].filename.lower().endswith('.txt') else 'csv'
                     preview = parse_source_list(raw, format=format)
                     upload = dict(raw=raw, format=format, preview=preview,
                                   filename=supplied[0].filename[:200], input_sha256=preview['input_sha256'])

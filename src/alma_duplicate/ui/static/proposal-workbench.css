@@ -195,3 +195,12 @@
 .mosaic-map-image-actions:has(>button[hidden]:first-child):has(>button[hidden]:last-child) {display:none}
 [data-map-status] {font-variant-numeric:tabular-nums;font-size:.9rem;margin:10px 0}
 @media(max-width:1000px){.mosaic-import-layout{grid-template-columns:1fr}[data-mosaic-canvas]{height:320px}.mosaic-map-stack{height:320px}}
+
+.proposal-page .proposal-summary .summary-name:empty { display: none; }
+.proposal-page .proposal-summary .summary-values > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px;
+}
+.proposal-page .proposal-summary .summary-values dd { text-align: end; }

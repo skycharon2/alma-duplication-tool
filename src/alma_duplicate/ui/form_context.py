@@ -5,7 +5,7 @@ from alma_duplicate.ui.managed_queue import managed_queue_status
 from alma_duplicate.ui.archive_status import archive_configuration_status
 
 
-def form_context(state, configured):
+def form_context(state, configured, *, mosaic_entry=False):
     values, rows = state.values, state.rows
     if state.mosaic_preview:
         state.mosaic_preview["array"] = values.get("mosaic_array", "12m")
@@ -15,7 +15,18 @@ def form_context(state, configured):
         values.setdefault(row + "_id", row)
     # Carry the shared target value into new local controls without replacing
     # explicit per-frequency values, including deliberately cleared inputs.
-    if values.get("redshift", "").strip():
+    mosaic_redshift_conflict = False
+    if mosaic_entry and values.get("frequency_local_redshift") == "1":
+        # Reused older drafts can contain different redshifts for REST operands.
+        fields = [r + "_redshift" for r in rows if "LINE" in values.get("intents", [])
+                  and values.get(r + "_center_kind") == "REST"]
+        if "CONTINUUM" in values.get("intents", []) and values.get("representative_kind") == "REST":
+            fields.append("continuum_redshift")
+        if fields:
+            redshifts = {values.get(field, "").strip() for field in fields}
+            mosaic_redshift_conflict = len(redshifts) > 1
+            values = dict(values, redshift="" if mosaic_redshift_conflict else redshifts.pop())
+    elif not mosaic_entry and values.get("redshift", "").strip():
         values.setdefault("continuum_redshift", values["redshift"])
         for row in rows:
             values.setdefault(row + "_redshift", values["redshift"])
@@ -28,7 +39,7 @@ def form_context(state, configured):
     row_labels.update({row: f'Physical SPW {i}' for i, row in enumerate(values.get('spw_rows', []), 1)})
     invalid_fields = {entry['field'] for entry in state.issues if entry['issue'].category in ('ERROR', 'MISSING')}
     return dict(
-        row_labels=row_labels, invalid_fields=invalid_fields,
+        mosaic_redshift_conflict=mosaic_redshift_conflict, row_labels=row_labels, invalid_fields=invalid_fields,
         values=values, rows=rows,
         result=state.result, issues=state.issues, document=state.document,
         selected_windows=selected, stale_ids=stale_ids,

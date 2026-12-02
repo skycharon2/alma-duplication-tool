@@ -13,6 +13,7 @@ const guides = {
  sources: ['Data sources','Archive and Queue are assessed as separate sources. Source availability is controlled by the connected application.','Archive','TAP retrieval with source-bound AQ evidence when configured.','Queue','A server-managed CSV snapshot; its date belongs in the report.','Sources are accessed only when you run assessment. All retained candidates remain available in the report (which may paginate them); bounded Archive retrieval cannot prove search-wide absence.']
 };
 guides.redshift = ['Source redshift', 'This default is used for REST frequencies. In the Archive requirements form, each LINE requirement can override it with its own redshift.', 'Conversion', 'Observed frequency = REST frequency / (1 + z).', 'Example', '460 GHz REST at z = 1 corresponds to 230 GHz SKY.', 'Leave blank if unknown. No z = 0 is assumed. SKY inputs are already observed frequencies.'];
+guides.mosaic_redshift = ['Source redshift', 'All pointings in this mosaic share the target’s redshift.', 'REST inputs', 'Enter z to convert a rest frequency to the observed sky frequency.', 'Example', '460 GHz REST at z = 1 gives 230 GHz SKY.', 'If all frequencies are SKY, you can leave this field blank.'];
 guides.purposes = ['Scientific purposes', 'Select Spectral line, Continuum, or both. Only selected purposes are evaluated.', 'Spectral line', 'Compare requested line frequencies, spectral resolution and RMS.', 'Continuum', 'Compare representative frequency and planned aggregate RMS.', 'Selecting Continuum confirms at least two distinct spectral windows each above 1.8 GHz usable bandwidth. Detailed SPW evidence is optional; a conflicting complete inventory remains reviewable.'];
 guides.search_scope = ['Automatic search area', 'The Archive search radius is chosen by the fixed-target Single Pointing policy; Queue scans the supplied snapshot.', 'Retrieval', 'The Archive query is bounded by the selected area; Queue considers its CSV rows.', 'Important limitation', 'Missing positions, out-of-scope frequencies and mosaics may be outside this bound.', 'Candidate position is checked separately. The search does not establish the absence of all possible duplication. Open the technical policy below for the exact radius and version.'];
 const illustrations = {
@@ -184,9 +185,13 @@ window.initializeProposalWorkbench = function(form) {
   const labels = {LINE:'Spectral line', CONTINUUM:'Continuum', ARCHIVE:'Archive', QUEUE:'Queue CSV', FIXED:'Fixed target', MOVING:'Moving target', SUN:'Sun', SINGLE_POINTING:'Single pointing', MOSAIC:'Mosaic'};
   const write = (key, text) => {const el=form.querySelector(`[data-summary="${key}"]`); if(el) el.textContent=text;};
   function update() {
-    write('target', value('target_name') || 'Unnamed target');
-    write('position', `RA ${value('ra') || '—'} ${value('ra_format')} / Dec ${value('dec') || '—'} ${value('dec_format')}`);
-    write('scope', `${labels[value('target_kind')] || value('target_kind')} / ${labels[value('geometry')] || value('geometry')}`);
+    write('target', value('target_name'));
+    write('batch', value('batch_name'));
+    const ra = value('ra'), dec = value('dec');
+    const coordinate = (entry, format) => entry ? `${entry} ${value(format)}` : '—';
+    write('position', ra || dec
+      ? `RA ${coordinate(ra, 'ra_format')} / Dec ${coordinate(dec, 'dec_format')}`
+      : 'Awaiting coordinates');
     for(const [key, field] of [['purposes','intents'],['sources','sources']]) write(key, selected(field).map(v=>labels[v]||v).join(' + ') || 'Not selected');
   }
   form.addEventListener('input', update);

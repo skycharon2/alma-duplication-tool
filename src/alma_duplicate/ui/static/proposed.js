@@ -213,6 +213,16 @@ function initializeForm(form) {
       form.requestSubmit(updateScope);
     }
   });
+  const sourceList = form.querySelector('#source_list');
+  if (sourceList) {
+    const previewButton = form.querySelector('button[value="preview-sources"]');
+    previewButton.hidden = true;
+    sourceList.addEventListener('change', () => {
+      if (!sourceList.files.length || assessing) return;
+      previewButton.formAction = form.getAttribute('action').split('#')[0] + '#source-preview';
+      form.requestSubmit(previewButton);
+    });
+  }
   const previewFilter = form.querySelector('#preview-needs-input');
   const previewRows = form.querySelectorAll('#source-preview-table [data-needs-input]');
   if (previewFilter) {
