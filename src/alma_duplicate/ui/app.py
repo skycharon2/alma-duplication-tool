@@ -431,14 +431,17 @@ def create_app(config=None):
             geometry=document.get('queue_geometry_assessment') or {}, failures=failures,
             proposal=proposal or document['request'].get('raw') or document['request']['normalized'],
             tables=candidate_tables(projection.groups))
-        if not download:
+        return print_response(html, projection.summary['target'], document.get('generated_at'))
+
+    def print_response(html, target, generated_at):
+        if request.args.get('download') != 'pdf':
             return html
         try:
             pdf = render_pdf(html)
         except PDFUnavailable as exc:
             abort(503, description=str(exc))
-        target = re.sub(r'[^\w.+-]+', '_', projection.summary['target'])[:55].strip('._') or 'target'
-        date = (document.get('generated_at') or '')[:10]
+        target = re.sub(r'[^\w.+-]+', '_', target)[:55].strip('._') or 'target'
+        date = (generated_at or '')[:10]
         if not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', date):
             date = 'undated'
         return send_file(BytesIO(pdf), mimetype='application/pdf', as_attachment=True,
@@ -456,7 +459,7 @@ def create_app(config=None):
             if not (runs.owned_by(report_id, owner) or runs.batches.lookup_run(report_id, owner)):
                 abort(404)
         documents = {}
-        for kind in ('report', 'inspection', 'request'):
+        for kind in ('request', 'report', 'inspection'):
             lease = open_run_download(report_id, kind)
             if lease is None:
                 return unavailable_run(report_id)
@@ -464,9 +467,45 @@ def create_app(config=None):
                 documents[kind] = json.load(lease.stream)
             finally:
                 lease.close()
+            if kind == 'request' and documents[kind].get('request', {}).get('geometry') == 'MOSAIC':
+                first = read_run_page(report_id)
+                if first is None:
+                    return unavailable_run(report_id)
+                if first.get('mosaic') or first['document'].get('report_kind') == 'QUEUE_MOSAIC':
+                    return mosaic_print(report_id, first, documents[kind])
+                abort(404)
         return scientific_print(documents['report'], documents['inspection'],
                                 documents['request'].get('request'),
                                 assessment_navigation(report_id)['failed_branches'])
+
+    def mosaic_print(report_id, first, submitted):
+        from alma_duplicate.ui.mosaic_print import mosaic_section
+
+        proposal = submitted['request']
+        pointings = submitted.get('mosaic_pointings') or {}
+        target = proposal.get('target_name') or pointings.get('source_name') or 'Unnamed target'
+        nav = assessment_navigation(report_id)
+        group = nav['source_group'] or {report_id: ''}
+        purpose = group[report_id].partition(' · ')[0]
+        failures = [label for label in nav['failed_branches'] if label.partition(' · ')[0] == purpose]
+        sections = []
+        for key, label in sorted(group.items(), key=lambda item: item[1]):
+            if label.partition(' · ')[0] != purpose:
+                continue
+            data = first if key == report_id else read_run_page(key)
+            if data is None:
+                failures.append(label)
+                continue
+            sections.append(mosaic_section(data, lambda page: read_run_page(key, page), pointings))
+        date = first['document'].get('generated_at')
+        if not date and first.get('persistent'):
+            created = first['run'].get('created_at')
+            date = created.isoformat() if isinstance(created, datetime) else created
+        css = (Path(app.static_folder) / 'print-report.css').read_text(encoding='utf-8') if request.args.get('download') == 'pdf' else None
+        html = render_template('print_report.html', mosaic_sections=sections, pointings=pointings,
+            report=dict(summary=dict(target=target, intents=proposal.get('intents', []))),
+            doc=dict(generated_at=date), proposal=proposal, failures=failures, pdf_css=css)
+        return print_response(html, target, date)
 
     @app.get("/runs/<report_id>/queue")
     def run_queue_view(report_id):

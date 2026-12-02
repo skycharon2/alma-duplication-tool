@@ -10,7 +10,7 @@
 {% block content %}
 <div class="report-page mosaic-report">
 <div class="page-heading report-heading"><div><h1>Mosaic assessment · Archive comparison</h1><p>{{ document.proposed.source_name }}</p></div>
-<nav class="report-actions" aria-label="Report actions"><a class="button" href="{{ url_for('proposed') }}">Enter another observation</a><a class="button" href="{{ url_for('report_index') }}">Existing reports</a></nav></div>
+<nav class="report-actions" aria-label="Report actions"><a class="button" href="{{ url_for('run_print', report_id=report_id, download='pdf') }}">Download report (PDF)</a><a class="button" href="{{ url_for('proposed') }}">Enter another observation</a><a class="button" href="{{ url_for('report_index') }}">Existing reports</a></nav></div>
 
 <section class="report-overview" id="overview" aria-label="Mosaic result overview"><h2>Results in this search</h2>
 <p>{{ document.proposed.row_count }} proposed pointings. {{ candidate_count }} discovered Archive candidate identities. Discovery: <strong>{{ document.discovery.status }}</strong>. Assessment: <strong>{{ document.assessment_status }}</strong>.</p>

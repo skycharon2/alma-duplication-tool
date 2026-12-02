@@ -379,3 +379,44 @@ def test_queue_review_does_not_call_other_missing_evidence_a_spectral_scan():
 
     assert candidate_scope_help(dict(science=dict(branches=[
         dict(reasons=['ARRAY_INFERENCE_UNRESOLVED'])]))) is None
+
+
+def test_mosaic_pdf_combines_saved_sources_without_retrieval(browser, monkeypatch):
+    from bs4 import BeautifulSoup
+    from alma_duplicate.ui import app as web
+
+    client, calls = browser
+    data = form() | dict(sources=['ARCHIVE', 'QUEUE'], mosaic_upload_token=upload(client), action='assess')
+    url = client.post('/proposed/mosaic', data=data).location
+    searches = len(calls)
+    link = BeautifulSoup(client.get(url).data, 'html.parser').find('a', string='Download report (PDF)')['href']
+    assert client.application.test_client().get(link).status_code == 404
+    output = []
+    monkeypatch.setattr(web, 'render_pdf', lambda html: output.append(html) or b'%PDF-test')
+    response = client.get(link)
+    assert response.mimetype == 'application/pdf'
+    date = re.search(r' · (\d{4}-\d{2}-\d{2})</p></header>', output[0]).group(1)
+    assert f'NGC253_CASE2_SYNTHETIC_LINE-duplication-assessment-{date}.pdf' in response.headers['Content-Disposition']
+    for text in ('Mosaic', 'Archive', 'Queue', 'SPW 25', 'Frequency (GHz)', 'East offset', 'Mosaic pointing coordinates'):
+        assert text in output[0]
+    assert searches == len(calls)
+    soup = BeautifulSoup(output[0], 'html.parser')
+    coordinates = soup.select('.pointing-list tbody tr')
+    assert len(coordinates) == 3
+    assert list(coordinates[0].stripped_strings) == ['P1', 'row-1', '11.887184567', '-25.288874822', 'ICRS']
+    parameters = {row.th.text.strip(): row.td.text.strip() for row in soup.select('.proposal tr') if row.td}
+    assert parameters['Centre frequency'] == '690.8931792321085 GHz (sky frequency)'
+    assert parameters['Requested RMS'] == '8 mJy/beam'
+    assert parameters['Spectral resolution'] == '10 km/s'
+    assert 'Complete spectral window list' not in parameters
+    assert 'List confirmed complete' not in soup.text
+    comparison = soup.select_one('.mosaic-comparison')
+    assert comparison.caption.get_text(strip=True) == 'Archive comparison 1 · Spectral line'
+    assert [cell.text for cell in comparison.thead.select('th')] == ['Comparison', 'Proposed', 'Candidate', 'Recorded result']
+    assert 'line-0 · SPW 25' in comparison.text
+    identity = comparison.find_previous('p', class_='identity').get_text(' ', strip=True)
+    assert 'Member OUS uid://' in identity and 'ARCHIVE:' not in identity
+    summary = soup.select_one('.mosaic-results')
+    assert [list(row.stripped_strings) for row in summary.tbody.select('tr')] == [
+        ['Archive member / target candidates', '1'], ['Queue configurations', '0']]
+    assert list(summary.thead.stripped_strings) == ['Mosaic candidates', 'Matching']

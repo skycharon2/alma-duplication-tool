@@ -1,0 +1,7 @@
+{% macro pointing_table(points) %}
+<table class="pointing-list"><thead><tr><th>Figure label</th><th>Pointing ID</th><th>RA (deg)</th><th>Dec (deg)</th><th>Frame</th></tr></thead><tbody>
+{% for point in points %}<tr><td>P{{ loop.index }}</td><td>{{ point.id or '—' }}</td>
+<td>{{ '%.9f'|format(point.ra_deg) if point.ra_deg is number else '—' }}</td>
+<td>{{ '%.9f'|format(point.dec_deg) if point.dec_deg is number else '—' }}</td><td>{{ point.frame or '—' }}</td></tr>{% endfor %}
+</tbody></table>
+{% endmacro %}
