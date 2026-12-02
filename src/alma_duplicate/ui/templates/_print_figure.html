@@ -2,7 +2,7 @@
 <div><h3>(a) Pointing offsets</h3><svg data-chart="spatial" viewBox="0 0 460 460" role="img" aria-label="Candidate footprints and proposed pointing"></svg></div>
 <div><h3>(b) Spectral coverage</h3><svg data-chart="spectral" role="img" aria-label="Recorded spectral setups and individual comparisons"></svg></div>
 </div>
-<figcaption><strong>Figure {{ loop.index }}.</strong> {{ fig.source|title }} comparisons for {{ report.summary.target }}. Diamonds mark proposed sky frequencies and the proposed pointing. In (a), outlines show half-power beams or recorded regions{% if fig.source=='QUEUE' %}; Queue outlines are dashed{% endif %}. In (b), bars show spectral coverage and dots mark representative frequencies. The first comparison is highlighted.</figcaption>
+<figcaption><strong>Figure {{ figure_number|default(loop.index) }}.</strong> {{ fig.source|title }} comparisons for {{ figure_target if figure_target is defined else report.summary.target }}. Diamonds mark proposed sky frequencies and the proposed pointing. In (a), outlines show half-power beams or recorded regions{% if fig.source=='QUEUE' %}; Queue outlines are dashed{% endif %}. In (b), bars show spectral coverage and dots mark representative frequencies. The first comparison is highlighted.</figcaption>
 <script type="application/json">{{ fig|tojson }}</script>
 <table class="figure-readings"><thead><tr><th>Comparison</th><th>Separation</th><th>Beam radius</th><th>Proposed (GHz)</th><th>Candidate (GHz)</th></tr></thead><tbody>
 {% for r in fig.rows %}{% set s=r.spatial %}{% set f=r.spectral %}

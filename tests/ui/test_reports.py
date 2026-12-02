@@ -159,7 +159,7 @@ def test_comparison_tables_keep_pairs_separate_and_escape_values(reports, tmp_pa
             if tag == "table":
                 self.current = []
             if tag == "script":
-                pytest.fail("unescaped report content")
+                assert dict(attrs) == {"defer": None, "src": "/static/pdf-download.js"}
 
         def handle_data(self, data):
             if self.current is not None:

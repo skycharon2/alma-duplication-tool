@@ -42,6 +42,9 @@
 {% for s in report.sources %}<p><b>{{ s.name }} · {{ s.label }}</b><br>{{ s.notes|join(' ') }}</p>{% endfor %}
 <p><b>Search scope</b> · {{ value(doc.request.raw_search_options or doc.request.search_options or {}) }}{% if doc.plan and doc.plan.retrieval_radius_deg is number %} · Retrieval radius {{ doc.plan.retrieval_radius_deg }} deg{% endif %}</p>
 {% endif %}
+{% from '_print_matched_objects.html' import object_table %}
+<h3>Matched objects</h3>
+{{ object_table(matched_objects, names) }}
 <h2>2. Proposed observation</h2>
 {% if mosaic_sections is defined %}
 {% from '_mosaic_print_pointings.html' import pointing_table %}

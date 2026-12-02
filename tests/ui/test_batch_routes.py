@@ -85,14 +85,50 @@ def test_real_run_overview_exports_history_and_existing_report_links(client, v2,
     assert manifest.is_json and 'attachment' in manifest.headers['Content-Disposition']
     assert manifest.json['execution_complete'] and len(manifest.json['sources']) == 2
     soup = BeautifulSoup(overview.data, 'html.parser')
-    links = [a['href'] for a in soup.select('.batch-table a')]
+    links = [a['href'] for a in soup.select('.batch-table a:not([data-pdf-download])')]
     assert len(links) == 8
     for link in links:
         assert client.get(link).status_code == 200, link
     for source in manifest.json['sources']:
         for report in source['reports']:
             assert client.get('/runs/' + report['run_id'] + '/download/request').is_json
+    from alma_duplicate.ui import app as web
+    monkeypatch.setattr(web, 'render_pdf', lambda html: b'%PDF-child')
+    children = [r for s in manifest.json['sources'] for r in s['reports']]
+    child_links = soup.select('.batch-table a[data-pdf-download]')
+    for child, link in zip(children, child_links, strict=True):
+        assert link['href'] == f"/runs/{child['run_id']}/print?download=pdf"
+        assert client.application.test_client().get(link['href']).status_code == 404
+        assert client.get(link['href']).data == b'%PDF-child'
+    pdf_link = soup.find('a', string='Download batch report (PDF)')['href']
+    rendered = []
+    from alma_duplicate.ui import batch_pdf
+    monkeypatch.setattr(batch_pdf, 'indexed_pdf', lambda batch, build: rendered.append(build({})) or b'%PDF-test')
+    assert client.application.test_client().get(pdf_link).status_code == 404
+    assert not rendered
+    pdf = client.get(pdf_link)
+    assert pdf.mimetype == 'application/pdf' and pdf.data == b'%PDF-test'
+    assert manifest.json['created_at'][:10] in pdf.headers['Content-Disposition']
+    paper = BeautifulSoup(rendered[0], 'html.parser')
+    contents = paper.select('.batch-contents tbody tr')
+    assert len(contents) == sum(len(item['reports']) for item in manifest.json['sources'])
+    for link in paper.select('a[href^="#"]'):
+        assert paper.find(id=link['href'][1:]) is not None
+    assert paper.select('figure[data-print-comparisons] svg[data-chart="spatial"]')
+    assert paper.select('.batch-contents a[href^="#plate-"]')
+    assert paper.select('a[href="#contents"]')
+    targets = paper.select('.batch-print-summary tbody tr')
+    assert len(targets) == len(manifest.json['sources'])
+    for row, source in zip(targets, manifest.json['sources'], strict=True):
+        assert source['source']['name'] in row.th.text
+        for cell, report in zip(row.select('td')[2:], source['reports'], strict=True):
+            single = BeautifulSoup(client.get('/runs/' + report['run_id'] + '/print').data, 'html.parser')
+            assert single.table.td.text.strip() + ' matching' in cell.text
+            for table in single.select('.candidate-set'):
+                assert table.tbody.get_text(strip=True) in paper.get_text(strip=True)
     history = client.get('/reports')
+    library = BeautifulSoup(history.data, 'html.parser')
+    assert library.select_one('.report-library-row a[data-pdf-download]')['href'] == pdf_link
     assert history.text.count('class="report-library-name">Multi-source assessment · 2 targets<') == 1
     with client.session_transaction() as session:
         assert session['batch_history'] == [location.rsplit('/', 1)[1]]
@@ -249,3 +285,24 @@ def test_busy_upload_store_and_extra_files_fail_without_silent_reuse(client):
     posted.add('source_list', (BytesIO(RAW), 'one.csv'))
     posted.add('source_list', (BytesIO(RAW), 'two.csv'))
     assert b'Choose one source-list file' in client.post('/proposed/batch', data=posted).data
+
+
+def test_missing_batch_children_keep_their_status_instead_of_zero(client, monkeypatch):
+    _, data = upload(client)
+    url = client.post('/proposed/batch', data=data | dict(action='assess')).location
+    runs = client.application.extensions['assessment_runs']
+    original = runs.batches.get
+
+    def manifest(batch_id, owner):
+        saved = original(batch_id, owner)
+        first, second = saved['sources']
+        first['reports'][0].update(state='FAILED', error='Saved branch failure', availability='NO_REPORT')
+        second['reports'][0]['availability'] = 'EXPIRED'
+        return saved
+
+    monkeypatch.setattr(runs.batches, 'get', manifest)
+    rows = BeautifulSoup(client.get(url + '/print').data, 'html.parser').select('.batch-print-summary tbody tr')
+    failed, expired = [r.select('td')[2].text for r in rows]
+    assert 'Assessment failed' in failed and 'Saved branch failure' in failed
+    assert 'Report expired' in expired
+    assert '0 matching' not in failed + expired

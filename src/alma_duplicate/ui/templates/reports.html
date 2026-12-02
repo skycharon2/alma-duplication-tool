@@ -2,7 +2,7 @@
 {% block extra_head %}{{ super() }}
 {% if browser_persistent %}<script defer src="{{ url_for('static', filename='report-selection.js') }}"></script>{% endif %}
 {% endblock %}
-{% macro report_row(name, details, view_url, reuse_url=none, unavailable=false, trash_url=none, date=none, summary=none, rename_url=none, selection=none, saved_bytes=none) %}
+{% macro report_row(name, details, view_url, reuse_url=none, unavailable=false, trash_url=none, date=none, summary=none, rename_url=none, selection=none, saved_bytes=none, batch_pdf_url=none) %}
 <li class="report-library-row">
   {% if selection %}<input class="report-selection-box" type="checkbox" name="entry"
      form="report-selection" value="{{ selection }}" aria-label="Select {{ name }}{% if date %}, {{ date }}{% endif %}">{% endif %}
@@ -20,6 +20,9 @@
   </div>
   <div class="report-library-actions">
     <a class="button report-library-view" href="{{ view_url }}" aria-label="View report for {{ name }}">View report</a>
+    {% if batch_pdf_url %}
+      {% with pdf_download_url=batch_pdf_url, pdf_download_label='Download batch report (PDF)', pdf_download_description='Download batch report (PDF) for ' ~ name %}{% include '_pdf_download.html' %}{% endwith %}
+    {% endif %}
     {% if reuse_url %}
     <form method="post" action="{{ reuse_url }}">
       <input type="hidden" name="csrf" value="{{ assessment_reuse_csrf }}">
@@ -87,7 +90,8 @@
   {% set trash_url = url_for('report_management.update_trash', kind='batch', entry_id=item.batch_id, action='trash') if browser_persistent and item.execution_complete else none %}
   {{ report_row(name, details, url_for('batch.overview', batch_id=item.batch_id), reuse_url, browser_persistent and item.execution_complete and not reuse_url, trash_url, item.created_at, summary|trim,
       url_for('report_management.rename', kind='batch', entry_id=item.batch_id) if trash_url else none,
-      'batch:' ~ item.batch_id if trash_url else none, item.saved_bytes) }}
+      'batch:' ~ item.batch_id if trash_url else none, item.saved_bytes,
+      batch_pdf_url=url_for('batch.print_report', batch_id=item.batch_id, download='pdf') if item.execution_complete else none) }}
 {% endfor %}
 {% for item in recent_runs %}
   {% set details = 'This browser · ' ~ (item.status|replace('_', ' ')|capitalize) %}

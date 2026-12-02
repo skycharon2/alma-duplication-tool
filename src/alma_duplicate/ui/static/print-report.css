@@ -58,3 +58,10 @@ figcaption { font-size: 10pt; line-height: 1.3; margin: 2mm 0 }
 
 .mosaic-comparison caption { text-align: left; font-weight: bold; margin: 2mm 0; break-after: avoid }
 .mosaic-comparison .spectrum-heading { background: #f0f3f5; break-after: avoid }
+
+.batch-print-summary { table-layout: fixed }
+.batch-contents a,.batch-return a { color: #245374; text-underline-offset: .13em }
+.batch-return { font-size: 9pt }
+.batch-plate .chart-pair svg { max-height: 70mm }
+.batch-plate .figure-readings { line-height: 1.25 }
+.batch-plate + .batch-plate { break-before: page }

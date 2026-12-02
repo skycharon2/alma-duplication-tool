@@ -36,6 +36,7 @@ data/cache/
 
 # Temporary CLI reports; curated evidence is in docs/evidence.
 /reports/
+/output/pdf/
 
 # Local browser verification artifacts
 .playwright-cli/

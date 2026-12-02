@@ -165,7 +165,6 @@ def create_app(config=None):
     progress = ProgressStore()
     app.extensions["assessment_progress"] = progress
     from alma_duplicate.ui.batch_routes import register_batch_routes
-    register_batch_routes(app, configured, runs, progress)
 
     @app.before_request
     def expire_runs():
@@ -430,14 +429,14 @@ def create_app(config=None):
         html = render_template('print_report.html', doc=document, report=projection, pdf_css=css, plot_nonce=token_hex(16),
             geometry=document.get('queue_geometry_assessment') or {}, failures=failures,
             proposal=proposal or document['request'].get('raw') or document['request']['normalized'],
-            tables=candidate_tables(projection.groups))
+            matched_objects=projection.matched_objects(), tables=candidate_tables(projection.groups))
         return print_response(html, projection.summary['target'], document.get('generated_at'))
 
-    def print_response(html, target, generated_at):
+    def print_response(html, target, generated_at, *, pdf_factory=None):
         if request.args.get('download') != 'pdf':
             return html
         try:
-            pdf = render_pdf(html)
+            pdf = pdf_factory() if pdf_factory else render_pdf(html)
         except PDFUnavailable as exc:
             abort(503, description=str(exc))
         target = re.sub(r'[^\w.+-]+', '_', target)[:55].strip('._') or 'target'
@@ -446,6 +445,8 @@ def create_app(config=None):
             date = 'undated'
         return send_file(BytesIO(pdf), mimetype='application/pdf', as_attachment=True,
                          download_name=f'{target}-duplication-assessment-{date}.pdf')
+
+    register_batch_routes(app, configured, runs, progress, print_response)
 
     @app.get("/reports/<report_id>/print")
     def report_print(report_id):
@@ -480,6 +481,7 @@ def create_app(config=None):
 
     def mosaic_print(report_id, first, submitted):
         from alma_duplicate.ui.mosaic_print import mosaic_section
+        from alma_duplicate.ui.print_report import group_matched_objects
 
         proposal = submitted['request']
         pointings = submitted.get('mosaic_pointings') or {}
@@ -502,7 +504,10 @@ def create_app(config=None):
             created = first['run'].get('created_at')
             date = created.isoformat() if isinstance(created, datetime) else created
         css = (Path(app.static_folder) / 'print-report.css').read_text(encoding='utf-8') if request.args.get('download') == 'pdf' else None
-        html = render_template('print_report.html', mosaic_sections=sections, pointings=pointings,
+        objects = group_matched_objects(
+            (section['source'], row.get('project'), row.get('target'), row['candidate'], row['intent'])
+            for section in sections for row in section['rows'])
+        html = render_template('print_report.html', matched_objects=objects, mosaic_sections=sections, pointings=pointings,
             report=dict(summary=dict(target=target, intents=proposal.get('intents', []))),
             doc=dict(generated_at=date), proposal=proposal, failures=failures, pdf_css=css)
         return print_response(html, target, date)

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Batch Duplication Assessment</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-{{ plot_nonce }}'"><style>{{ css|safe }}</style></head><body>
+{% set names = {'LINE':'Spectral line', 'CONTINUUM':'Continuum'} %}
+{% set intents = batch.shared_setup.document.request.intents %}
+<header><div class="kicker">ALMA · Scientific report</div><h1>Batch Duplication Assessment</h1>
+<p>{% if batch.name %}{{ batch.name }} · {% endif %}{{ batch.sources|length }} targets · {{ batch.created_at[:10] }}</p></header>
+{% set pages=pages|default({}) %}
+<section class="batch-contents" aria-labelledby="contents"><h2 id="contents">Contents</h2>
+<table><thead><tr><th>Target</th><th>Observation</th><th>Results</th><th>Candidates</th><th>Figures</th></tr></thead><tbody>
+{% for item in batch.sources %}{% set number=loop.index %}{% for child in item.reports %}
+{% set suffix=number ~ '-' ~ child.purpose %}
+<tr><th>{{ number }}. {{ item.source.name }}</th><td>{{ names.get(child.purpose,child.purpose) }}</td>
+<td><a href="#result-{{ number }}-{{ child.purpose }}">{{ pages.get('result-' ~ suffix, 'Summary') }}</a></td>
+<td>{% if child.result.tables %}{% set start=pages.get('details-' ~ suffix) %}{% set end=pages.get('end-' ~ suffix) %}
+<a href="#details-{{ suffix }}">{{ 'p.' if start and start == end else start or 'Start' }}</a>{{ ' ' if start and start == end else '–' }}<a href="#end-{{ suffix }}">{{ end or 'End' }}</a>{% else %}—{% endif %}</td>
+<td>{% for fig in child.result.figures %}<a href="#plate-{{ number }}-{{ child.purpose }}-{{ loop.index }}">{{ fig.source|title }}{{ ' · ' ~ pages['plate-' ~ suffix ~ '-' ~ loop.index] if pages }}</a>{{ ' / ' if not loop.last }}{% else %}—{% endfor %}</td></tr>
+{% endfor %}{% endfor %}</tbody></table>
+</section>
+<h2 id="results">1. Results by target</h2>
+{% if not batch.execution_complete %}<p class="notice">Batch execution in progress.</p>{% endif %}
+<table class="batch-print-summary"><colgroup><col style="width:16%"><col style="width:21%"><col style="width:11%">{% for intent in intents %}<col>{% endfor %}</colgroup><thead><tr><th>Target</th><th>ICRS position (deg)</th><th>Redshift</th>{% for intent in intents %}<th>{{ names.get(intent,intent) }}</th>{% endfor %}</tr></thead><tbody>
+{% for item in batch.sources %}{% set number=loop.index %}<tr><th>{{ loop.index }}. {{ item.source.name }}</th><td>RA {{ item.source.ra_deg }}<br>Dec {{ item.source.dec_deg }}</td><td>{{ item.source.redshift if item.source.redshift is not none else '—' }}</td>
+{% for intent in intents %}<td id="result-{{ number }}-{{ intent }}">{% for child in item.reports if child.purpose == intent %}{% set r=child.result %}
+{% if r.matches is defined %}{{ 'Assessment incomplete' if r.incomplete and not r.matches else r.matches ~ ' matching' }}{% if r.geometry is number and (r.geometry or not r.incomplete) %}<br>Queue geometry · {{ r.geometry }} matching{% endif %}
+{% else %}{{ r.status }}{% endif %}{% if r.note %}<br>{{ r.note }}{% endif %}
+{% else %}Report unavailable{% endfor %}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table>
+<p class="plate-note">Matching counts apply to each saved assessment. Additional Queue geometry counts refer to configurations. Unresolved comparisons do not establish the absence of duplication.</p>
+{% from '_print_matched_objects.html' import object_table %}
+<h3>Matched objects</h3>
+{% set matches = namespace(found=false) %}
+{% for item in batch.sources %}{% set number=loop.index %}
+{% for child in item.reports if child.result.matched_objects %}
+{% set matches.found=true %}
+<h3>{{ number }}. {{ item.source.name }} · {{ names.get(child.purpose, child.purpose) }}</h3>
+{{ object_table(child.result.matched_objects, names) }}
+{% endfor %}{% endfor %}
+{% if not matches.found %}<p>No confirmed match in the available results.</p>{% endif %}
+<p class="batch-return"><a href="#contents">Back to contents</a></p>
+{% set details=namespace(started=false) %}
+{% for item in batch.sources %}{% set target_number=loop.index %}{% for child in item.reports if child.result.tables %}
+{% if not details.started %}<section class="chapter"><h2>2. Matching candidates</h2>{% set details.started=true %}{% endif %}
+<h3 id="details-{{ target_number }}-{{ child.purpose }}">{{ target_number }}. {{ item.source.name }} · {{ names.get(child.purpose,child.purpose) }}</h3>
+{% with tables=child.result.tables, batch_label=item.source.name ~ " · " ~ names.get(child.purpose,child.purpose), end_id="end-" ~ target_number ~ "-" ~ child.purpose %}{% include '_print_candidates.html' %}{% endwith %}
+<p class="batch-return"><a href="#contents">Back to contents</a></p>
+{% endfor %}{% endfor %}{% if details.started %}</section>{% endif %}
+{% set plots=namespace(started=false, number=0) %}
+{% for item in batch.sources %}{% set number=loop.index %}{% for child in item.reports %}
+{% for fig in child.result.figures %}
+{% if not plots.started %}<section class="chapter plates"><h2>3. Scientific visualizations</h2><p class="plate-note">Up to eight recorded comparisons per target, observation type and source, in saved order. Numbers refer to the candidate tables.</p>{% set plots.started=true %}{% endif %}
+{% set plots.number = plots.number + 1 %}
+<figure class="batch-plate" id="plate-{{ number }}-{{ child.purpose }}-{{ loop.index }}" data-print-comparisons>
+<h3>{{ number }}. {{ item.source.name }} · {{ names.get(child.purpose,child.purpose) }} · {{ fig.source|title }}</h3>
+{% with figure_target=item.source.name, figure_number=plots.number %}{% include '_print_figure.html' %}{% endwith %}
+<p class="batch-return"><a href="#details-{{ number }}-{{ child.purpose }}">Candidate comparisons</a> · <a href="#contents">Back to contents</a></p>
+</figure>
+{% endfor %}{% endfor %}{% endfor %}
+{% if plots.started %}</section>{% for name in ('visualization_view.js','visualization.js') %}
+<script nonce="{{ plot_nonce }}" src="{{ name if download_pdf else url_for('static',filename=name) }}"></script>{% endfor %}{% endif %}
+</body></html>

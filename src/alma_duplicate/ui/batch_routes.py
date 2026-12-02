@@ -1,6 +1,7 @@
 """Owner-scoped upload, preflight, execution and saved batch presentation."""
 from copy import deepcopy
 from hashlib import sha256
+from pathlib import Path
 import re
 from secrets import compare_digest, token_hex
 import weakref
@@ -19,7 +20,7 @@ from alma_duplicate.ui.proposed import initial_form, read_form
 from alma_duplicate.ui.runs import ARCHIVE_CONNECTIONS
 
 
-def register_batch_routes(app, configured, runs, progress):
+def register_batch_routes(app, configured, runs, progress, print_response):
     routes = Blueprint('batch', __name__)
     uploads = OwnedUploadStore()
     app.extensions['source_uploads'] = uploads
@@ -243,6 +244,28 @@ def register_batch_routes(app, configured, runs, progress):
                                unavailable_reports=sum(r['state'] == 'COMPLETED' and r['availability'] != 'AVAILABLE'
                                                        for s in manifest['sources'] for r in s['reports']),
                                retention_hours=runs.max_age / 3600)
+
+    @routes.get('/batches/<batch_id>/print')
+    def print_report(batch_id):
+        from alma_duplicate.ui.batch_print import project_child
+
+        manifest = owned_manifest(batch_id)
+        if manifest is None:
+            abort(404)
+        for item in manifest['sources']:
+            for child in item['reports']:
+                child['result'] = project_child(child, runs)
+        css = (Path(app.static_folder) / 'print-report.css').read_text(encoding='utf-8')
+        from alma_duplicate.ui.batch_pdf import indexed_pdf
+
+        def render_html(pages):
+            return render_template('batch_print.html', batch=manifest, css=css, plot_nonce=token_hex(16),
+                                   download_pdf=request.args.get('download') == 'pdf', pages=pages)
+
+        if request.args.get('download') != 'pdf':
+            return render_html({})
+        return print_response(None, manifest.get('name') or 'batch', manifest['created_at'],
+                              pdf_factory=lambda: indexed_pdf(manifest, render_html))
 
     @routes.get('/batches/<batch_id>/download/manifest')
     def download_manifest(batch_id):

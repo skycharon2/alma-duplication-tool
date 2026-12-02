@@ -6,6 +6,7 @@
   <title>{% block title %}ALMA Duplication Assessment{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='workbench.css') }}">
   {% if batch_navigation %}<link rel="stylesheet" href="{{ url_for('static', filename='batch.css') }}">{% endif %}
+  <script defer src="{{ url_for('static', filename='pdf-download.js') }}"></script>
   {% block extra_head %}{% endblock %}
   <link rel="stylesheet" href="{{ url_for('static', filename='glass.css') }}">
 </head>
