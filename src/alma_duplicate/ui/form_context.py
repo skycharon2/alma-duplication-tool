@@ -24,7 +24,11 @@ def form_context(state, configured):
     physical_rows = values.get('spw_rows', []) if uses_separated_input(values) else rows
     known_ids = {values[row + "_id"] for row in physical_rows}
     stale_ids = list(dict.fromkeys(value for value in selected if value not in known_ids))
+    row_labels = {row: f'Window {i}' for i, row in enumerate(rows, 1)}
+    row_labels.update({row: f'Physical SPW {i}' for i, row in enumerate(values.get('spw_rows', []), 1)})
+    invalid_fields = {entry['field'] for entry in state.issues if entry['issue'].category in ('ERROR', 'MISSING')}
     return dict(
+        row_labels=row_labels, invalid_fields=invalid_fields,
         values=values, rows=rows,
         result=state.result, issues=state.issues, document=state.document,
         selected_windows=selected, stale_ids=stale_ids,

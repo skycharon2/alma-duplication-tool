@@ -105,12 +105,14 @@ def build_document(values, rows):
         return values.get(name, "")
 
     def quantity(name, path, default_unit):
+        bindings[path + ".unit"] = name + "_unit"
         value = raw(name, path)
         if not value.strip():
             return None
         return {"value": value, "unit": values.get(name + "_unit", default_unit)}
 
     def frequency(name, path, kind):
+        bindings[path + ".kind"] = name + "_kind"
         q = quantity(name, path, "GHz")
         if q is None:
             return None
@@ -185,6 +187,7 @@ def build_document(values, rows):
         window = {"window_id": window_id,
                   "center": frequency(row + "_center", path + ".center", "SKY"),
                   "correlator_mode": values.get(row + "_mode", "UNKNOWN")}
+        bindings[path + ".bandwidth_kind"] = row + "_bandwidth_kind"
         bandwidth = quantity(row + "_bandwidth", path + ".bandwidth", "MHz")
         if bandwidth is not None:
             window.update(representation="CENTER_BANDWIDTH", bandwidth=bandwidth,
@@ -314,6 +317,10 @@ def validate_form(values, rows, *, require_line_complete=False):
     document, bindings = build_document(values, rows)
     result, line_errors = validate_document_for_browser(
         document, values, rows, require_line_complete=require_line_complete)
+    return document, result, bind_form_issues(result, bindings, line_errors)
+
+
+def bind_form_issues(result, bindings, line_errors):
     exact_fields = {issue.path: field for field, issue in line_errors}
     issues = []
     for issue in result.issues:
@@ -321,7 +328,7 @@ def validate_form(values, rows, *, require_line_complete=False):
                       issue.path.startswith(path + ".") or issue.path.startswith(path + "[")]
         field = exact_fields.get(issue.path) or (bindings[max(candidates, key=len)] if candidates else "validation")
         issues.append({"issue": issue, "field": field})
-    return document, result, issues
+    return issues
 
 
 def validate_document_for_browser(document, values, rows, *, require_line_complete=False):

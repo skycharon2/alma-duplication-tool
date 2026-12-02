@@ -4,10 +4,14 @@
 {% block extra_head %}<link rel="stylesheet" href="{{ url_for('static', filename='proposal-workbench.css') }}">{% endblock %}
 {% macro help(key, label) %}<button class="field-help-button" type="button" data-help="{{ key }}" aria-label="Help with {{ label }}" aria-controls="field-guide" aria-expanded="false">?</button>{% endmacro %}
 {% macro messages(name) %}<div id="{{ name }}-notes">{% for entry in issues if entry.field == name and entry.issue.category in ['ERROR', 'MISSING'] %}<p class="field-note" data-category="{{ entry.issue.category }}">{{ entry.issue.message }}</p>{% endfor %}</div>{% endmacro %}
+{% macro issue_link(entry) -%}
+{% set row = entry.field.split('_')[0] -%}
+<a href="#{{ row if row in row_labels and entry.field == row ~ '_mode' else entry.field }}">{% if row in row_labels %}{{ row_labels[row] }} · {% endif %}{{ entry.issue.message }}</a>
+{%- endmacro %}
 {% macro input(name, label, readonly=false) %}
-<div class="control-label"><label for="{{ name }}">{{ label }}</label>{% if name in ['ra','dec','angular','representative','redshift'] or name.endswith(('_center','_resolution','_rms','_bandwidth')) %}{{ help('coordinates' if name in ['ra','dec'] else 'angular' if name == 'angular' else 'continuum' if name == 'representative' else 'redshift' if name == 'redshift' else 'frequency' if name.endswith('_center') else 'resolution' if name.endswith('_resolution') else 'rms' if name.endswith('_rms') else 'bandwidth', label) }}{% endif %}</div><input type="text" id="{{ name }}" name="{{ name }}" value="{{ values.get(name, '') }}" autocomplete="off" aria-describedby="{{ name }}-notes" {% if readonly %}readonly{% endif %} {% for entry in issues if entry.field == name and entry.issue.category == 'ERROR' %}{% if loop.first %}aria-invalid="true"{% endif %}{% endfor %}>{{ messages(name) }}
+<div class="control-label"><label for="{{ name }}">{{ label }}</label>{% if name in ['ra','dec','angular','representative','redshift'] or name.endswith(('_center','_resolution','_rms','_bandwidth')) %}{{ help('coordinates' if name in ['ra','dec'] else 'angular' if name == 'angular' else 'continuum' if name == 'representative' else 'redshift' if name == 'redshift' else 'frequency' if name.endswith('_center') else 'resolution' if name.endswith('_resolution') else 'rms' if name.endswith('_rms') else 'bandwidth', label) }}{% endif %}</div><input type="text" id="{{ name }}" name="{{ name }}" value="{{ values.get(name, '') }}" autocomplete="off" aria-describedby="{{ name }}-notes" {% if readonly %}readonly{% endif %} {% if name in invalid_fields %}aria-invalid="true"{% endif %}>{{ messages(name) }}
 {% endmacro %}
-{% macro select(name, label, choices, default, compact=false) %}<label for="{{ name }}">{% if compact %}<span aria-hidden="true">Unit</span><span class="sr-only">{{ label }}</span>{% else %}{{ label }}{% endif %}</label><select id="{{ name }}" name="{{ name }}">{% set chosen = values.get(name, default) %}{% if chosen not in choices %}<option selected value="{{ chosen }}">{{ chosen }} (invalid selection)</option>{% endif %}{% for option in choices %}<option value="{{ option }}" {% if chosen == option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select>{% endmacro %}
+{% macro select(name, label, choices, default, compact=false) %}<label for="{{ name }}">{% if compact %}<span aria-hidden="true">Unit</span><span class="sr-only">{{ label }}</span>{% else %}{{ label }}{% endif %}</label><select id="{{ name }}" name="{{ name }}"{% if name in invalid_fields %} aria-invalid="true" aria-describedby="{{ name }}-notes"{% endif %}>{% set chosen = values.get(name, default) %}{% if chosen not in choices %}<option selected value="{{ chosen }}">{{ chosen }} (invalid selection)</option>{% endif %}{% for option in choices %}<option value="{{ option }}" {% if chosen == option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select>{% if name in invalid_fields %}{{ messages(name) }}{% endif %}{% endmacro %}
 {% macro quantity(name, label, units, default) %}<div class="quantity-grid"><div>{{ input(name, label) }}</div><div>{{ select(name + '_unit', 'Unit for ' + label|lower, units, default, true) }}</div></div>{% endmacro %}
 {% block content %}
 {% set retained = namespace(line=false) %}
@@ -93,7 +97,7 @@
 <section id="line-requirements" {% if 'LINE' not in values.get('intents', []) %}hidden{% endif %}><div class="section-title"><h2>Spectral line requirements</h2>{{ help('line', 'spectral line requirements') }}</div>
 {% if 'LINE' not in values.get('intents', []) %}<p class="purpose-retained">Spectral line is not selected. These retained inputs will not enable the LINE branch.</p>{% endif %}
 <p class="field-note secondary-guidance">Enter the line you want to check. Additional requested windows are optional.</p>
-{{ messages('line_requirements') }}
+<div id="line_requirements">{{ messages('line_requirements') }}</div>
 {% if not rows %}<p>No requested windows yet. Add a requested window to enter its central frequency, resolution and RMS.</p>{% endif %}
 {% if line_layout %}{% for row in rows %}{% if not loop.first %}<details class="additional-line"><summary>Additional requested window {{ loop.index }}</summary>{% endif %}<fieldset id="{{ row }}" class="spectral-window" {% if added_row == row %}data-added-row{% endif %}><legend{% if loop.first %} class="sr-only"{% endif %}>Requested window {{ loop.index }}</legend>
 {{ messages(row) }}
@@ -131,7 +135,7 @@
 {% for row in values.get('spw_rows', []) %}
 <fieldset class="spectral-window" id="{{ row }}"><legend>Physical SPW {{ loop.index }}</legend>
 <input type="hidden" name="spw_rows" value="{{ row }}">{{ messages(row) }}
-<div class="form-pair"><div>{{ input(row + '_id', 'SPW ID') }}</div><div><label for="{{ row }}_link">Related LINE requirement (optional)</label><select id="{{ row }}_link" name="{{ row }}_link"><option value="">Unlinked</option>
+<div class="form-pair"><div>{{ input(row + '_id', 'SPW ID') }}</div><div><label for="{{ row }}_link">Related LINE requirement (optional)</label><select id="{{ row }}_link" name="{{ row }}_link"{% if row ~ '_link' in invalid_fields %} aria-invalid="true" aria-describedby="{{ row }}_link-notes"{% endif %}><option value="">Unlinked</option>
 {% set links = namespace(ids=[]) %}{% for line in rows %}{% set links.ids = links.ids + [values.get(line + '_id', line)] %}{% endfor %}
 {% for line in rows %}<option value="{{ values.get(line + '_id', line) }}" {% if values.get(row + '_link') == values.get(line + '_id', line) %}selected{% endif %}>LINE {{ loop.index }}</option>{% endfor %}
 {% if values.get(row + '_link') and values.get(row + '_link') not in links.ids %}<option value="{{ values[row + '_link'] }}" selected>Retained reference: {{ values[row + '_link'] }}</option>{% endif %}
@@ -231,9 +235,9 @@
 <div id="validation-current">
 {% for category, heading in [('ERROR', 'Correct these inputs'), ('MISSING', 'Missing information')] %}
 {% set entries = issues|selectattr('issue.category', 'equalto', category)|list %}
-{% if entries %}<h3>{{ heading }}</h3><ul class="diagnostic-list">{% for entry in entries %}<li><a href="#{{ entry.field }}">{{ entry.issue.message }}</a></li>{% endfor %}</ul>{% endif %}
+{% if entries %}<h3>{{ heading }}</h3><ul class="diagnostic-list">{% for entry in entries %}<li>{{ issue_link(entry) }}</li>{% endfor %}</ul>{% endif %}
 {% endfor %}
-<details><summary>All validation details ({{ issues|length }})</summary><p>Validator {{ result.validation_version }}</p><ul class="diagnostic-list">{% for entry in issues %}<li><a href="#{{ entry.field }}">{{ entry.issue.message }}</a><br><code>{{ entry.issue.category }} · {{ entry.issue.code }}</code><br><code>{{ entry.issue.path }}</code>{% if entry.issue.rule_id %}<br>{{ entry.issue.rule_id }}{% endif %}</li>{% else %}<li>No input diagnostics.</li>{% endfor %}</ul></details>
+<details><summary>All validation details ({{ issues|length }})</summary><p>Validator {{ result.validation_version }}</p><ul class="diagnostic-list">{% for entry in issues %}<li>{{ issue_link(entry) }}<br><code>{{ entry.issue.category }} · {{ entry.issue.code }}</code><br><code>{{ entry.issue.path }}</code>{% if entry.issue.rule_id %}<br>{{ entry.issue.rule_id }}{% endif %}</li>{% else %}<li>No input diagnostics.</li>{% endfor %}</ul></details>
 </div>
 <p id="validation-stale" hidden>Inputs changed. Validate again to refresh the status and diagnostics.</p>
 {% elif target_kind == 'SUN' %}<p>Solar observations are exempt. Input validation is optional unless you want to export a request.</p>{% else %}<p>Not validated. Complete the form, then choose Validate input.</p>{% endif %}

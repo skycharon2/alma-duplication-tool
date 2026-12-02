@@ -33,7 +33,7 @@ def _preview_checks(preview, preflights, intents):
             check = checks[child['source']['source_id']]
             check['needs_input'] |= not ready
             if result.issues or not ready:
-                check['diagnostics'].append((label, ready, result.issues))
+                check['diagnostics'].append((label, ready, child['field_issues']))
     return checks
 
 

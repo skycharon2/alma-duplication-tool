@@ -237,19 +237,18 @@ function initializeForm(form) {
       for (const control of form.querySelectorAll('[aria-invalid]')) control.removeAttribute('aria-invalid');
     }
   });
-  // Expand technical details when a diagnostic points to a control inside them.
+  function focusField(target) {
+    for (let element = target; element; element = element.parentElement) {
+      if (element.tagName === 'DETAILS') element.open = true;
+      if (element.hidden) element.hidden = false;
+    }
+    if (!target.hasAttribute('tabindex') && !target.matches('input, select, button, a[href]')) target.tabIndex = -1;
+    target.focus();
+  }
   form.addEventListener('click', event => {
     const link = event.target.closest('a[href^="#"]');
-    if (!link) return;
-    const target = document.getElementById(link.hash.slice(1));
-    if (!target) return;
-    target.hidden = false;
-    for (let parent = target.parentElement; parent; parent = parent.parentElement) {
-      if (parent.tagName === 'DETAILS') parent.open = true;
-      if (parent.hidden) parent.hidden = false;
-    }
-    if (!target.hasAttribute('tabindex') && !target.matches('input, select, button')) target.tabIndex = -1;
-    target.focus();
+    const target = link && document.getElementById(link.hash.slice(1));
+    if (target) focusField(target);
   });
   const focusTarget = document.getElementById('execution-error') ||
     document.getElementById('remove-confirmation') ||
@@ -257,12 +256,7 @@ function initializeForm(form) {
     form.querySelector('[data-purpose-updated]') ||
     form.querySelector('[data-scope-updated]') ||
     form.querySelector('[aria-invalid="true"]') || form.querySelector('[data-validated]');
-  if (focusTarget) {
-    for (let parent = focusTarget.parentElement; parent; parent = parent.parentElement) {
-      if (parent.tagName === 'DETAILS') parent.open = true;
-    }
-    focusTarget.focus();
-  }
+  if (focusTarget) focusField(focusTarget);
 }
 
 initializeForm(document.querySelector('.proposed-form'));

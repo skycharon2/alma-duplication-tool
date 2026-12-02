@@ -56,7 +56,7 @@ PKS1830-211,18:33:39.937,-21:03:39.80,0.886</pre>
 <td>{% if preflights %}<div data-preflight-result><strong class="{{ 'batch-input-error' if check.needs_input else 'batch-input-status' }}">{{ 'Needs input' if check.needs_input else 'Ready to query' }}</strong>
 {% for label, ready, issues in check.diagnostics %}
 <details class="batch-diagnostics"{% if not ready %} open{% endif %}><summary>{{ label }} · {{ 'Ready' if ready else 'Needs input' }}</summary>
-<ul>{% for issue in issues %}<li>{{ issue.message }} <small>{{ issue.path }}</small></li>{% endfor %}</ul></details>
+<ul>{% for entry in issues %}<li>{% if entry.field.split('_')[0] in row_labels and not entry.field.endswith(('_redshift', '_mode')) %}{{ issue_link(entry) }}{% else %}{{ entry.issue.message }}{% endif %} <small>{{ entry.issue.path }}</small></li>{% endfor %}</ul></details>
 {% endfor %}</div>{% else %}<strong class="{{ 'batch-input-status' if source.is_valid else 'batch-input-error' }}">{{ 'Valid row' if source.is_valid else 'Correct this row' }}</strong>{% endif %}
 {% for issue in source.issues if issue not in coordinate_errors and issue not in redshift_errors %}<p class="field-note" data-category="{{ issue.severity }}">{{ issue.field }}: {{ issue.message }}</p>{% endfor %}
 {% if not source.original %}<code>{{ source.raw_line }}</code>{% endif %}</td>

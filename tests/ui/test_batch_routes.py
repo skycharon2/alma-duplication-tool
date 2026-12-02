@@ -324,3 +324,13 @@ def test_missing_batch_children_keep_their_status_instead_of_zero(client, monkey
     assert 'Assessment failed' in failed and 'Saved branch failure' in failed
     assert 'Report expired' in expired
     assert '0 matching' not in failed + expired
+
+
+def test_batch_validation_links_targets_to_shared_window_field(client):
+    _, data = upload(client)
+    data.update(action='validate', **{ROW + '_resolution': 'invalid'})
+    page = client.post('/proposed/batch', data=data)
+    soup = BeautifulSoup(page.data, 'html.parser')
+    links = soup.select(f'.batch-diagnostics a[href="#{ROW}_resolution"]')
+    assert links and all('Window 1' in link.text for link in links)
+    assert soup.find(id=ROW + '_resolution')['value'] == 'invalid'
