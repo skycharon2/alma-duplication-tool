@@ -25,22 +25,6 @@
 .batch-upload-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-block: 14px; }
 
 .batch-scroll-hint { display: none; }
-.batch-overview .target-settings-trigger {
-  display: inline-flex; align-items: center; gap: 12px; min-height: 44px;
-  padding: 9px 14px; border: 1px solid var(--control-border); border-radius: 10px;
-  background: var(--paper); color: var(--blue-dark); text-align: left; cursor: pointer;
-}
-.batch-overview .target-settings-trigger::after {
-  content: ''; width: 6px; height: 6px; flex: 0 0 6px;
-  border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
-}
-.batch-overview .target-settings-trigger:hover,
-.batch-overview-tools:has(.target-popover:popover-open) .target-settings-trigger {
-  background: #e1f0fa; border-color: #6b9ab3;
-}
-.batch-overview .target-settings-trigger:focus-visible {
-  outline: 2px solid #075b7e; outline-offset: 3px;
-}
 @media (max-width: 640px) { .batch-scroll-hint { display: block; margin-top: 16px; } }
 .batch-navigation {
   margin: 16px 0;
@@ -217,21 +201,15 @@
 .batch-overview :is(.report-actions .button, .batch-report-links a, summary):focus-visible {
   outline: 3px solid #25658b; outline-offset: 2px;
 }
-.batch-target-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 4px; font-size: 12px; }
+.batch-target-actions { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 3px 4px; font-size: 12px; }
 .batch-target-actions a { white-space: nowrap; }
 .batch-overview .batch-report-links .batch-target-actions a { padding: 4px 6px; }
-.batch-overview .batch-target-actions .batch-read-action { background: #e6f1fa; border-color: #a9c3d6; }
-.batch-overview .batch-target-actions :is(.batch-visual-action, [data-pdf-download]) {
-  background: transparent; border-color: transparent; text-decoration: underline;
-  text-underline-offset: 3px; font-weight: 500;
-}
-.batch-overview .batch-target-actions a:hover { background: #deedf5; }
 .batch-target-actions .pdf-download-status:not(:empty) { flex-basis: 100%; font-size: 12px; }
 .batch-target-actions .pdf-download-status:empty { display: none; }
 @media (min-width: 761px) {
-  .batch-overview .batch-report-links { width: 27%; }
+  .batch-overview .batch-table .batch-report-links { width: 27%; vertical-align: middle; }
   .batch-overview .batch-report-links, .batch-overview .batch-table thead th:last-child {
-    border-inline-start: 1px solid var(--border); padding-inline-start: 18px;
+    border-inline-start: 1px solid var(--border); text-align: center;
   }
 }
 .batch-overview .batch-results-heading { font-size: 20px; }

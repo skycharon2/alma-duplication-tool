@@ -72,9 +72,25 @@ function showHelp(button,lock=false){
   clearTimeout(openTimer);clearTimeout(closeTimer);
   if(activeHelp && activeHelp!==button)activeHelp.setAttribute('aria-expanded','false');
   activeHelp=button;pinned=lock;button.setAttribute('aria-expanded','true');
+  guideContent.replaceChildren();
+  if(button.dataset.help==='source_list'){
+    const source=document.querySelector('#source-list-guide');
+    document.querySelector('#guide-title').textContent=source.querySelector('summary').textContent;
+    guide.classList.remove('has-illustration');
+    guideContent.append(source.querySelector('.help-copy').cloneNode(true));
+  }else{
+    renderFieldGuide(button);
+  }
+  guide.hidden=false;positionHelp();
+  guide.getAnimations().forEach(animation=>animation.cancel());
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const offset=guide.dataset.side==='above'?3:-3;
+    guide.animate([{opacity:0,transform:'translateY('+offset+'px)'},{opacity:1,transform:'translateY(0)'}],{duration:140,easing:'ease-out'});
+  }
+}
+function renderFieldGuide(button){
   const data=guides[button.dataset.help];
   document.querySelector('#guide-title').textContent=data[0];
-  guideContent.replaceChildren();
   const layout=document.createElement('div');layout.className='help-layout';
   const text=document.createElement('div');text.className='help-copy';
   const description=document.createElement('p');description.className='popover-description';description.textContent=data[1];text.append(description);
@@ -100,12 +116,6 @@ function showHelp(button,lock=false){
     copy.classList.remove('single-only-advanced');
     copy.classList.add('help-advanced-details');
     guideContent.append(copy);
-  }
-  guide.hidden=false;positionHelp();
-  guide.getAnimations().forEach(animation=>animation.cancel());
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-    const offset=guide.dataset.side==='above'?3:-3;
-    guide.animate([{opacity:0,transform:'translateY('+offset+'px)'},{opacity:1,transform:'translateY(0)'}],{duration:140,easing:'ease-out'});
   }
 }
 function scheduleClose(){
@@ -164,6 +174,11 @@ window.initializeProposalWorkbench = function(form) {
   currentForm = form;
   dismissHelp();
   registerHelp(form);
+  const sourceGuide=form.querySelector('#source-list-guide');
+  if(sourceGuide){
+    sourceGuide.hidden=true;
+    form.querySelector('[data-source-help-trigger]').hidden=false;
+  }
   const value = name => form.elements.namedItem(name)?.value?.trim() || '';
   const selected = name => [...form.querySelectorAll(`input[name="${name}"]:checked`)].map(el => el.value);
   const labels = {LINE:'Spectral line', CONTINUUM:'Continuum', ARCHIVE:'Archive', QUEUE:'Queue CSV', FIXED:'Fixed target', MOVING:'Moving target', SUN:'Sun', SINGLE_POINTING:'Single pointing', MOSAIC:'Mosaic'};

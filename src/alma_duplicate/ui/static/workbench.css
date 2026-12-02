@@ -442,26 +442,38 @@ summary { cursor: pointer; padding: .4rem; }
 .source-retrieval-help[open] { margin-top: 12px; border-top: 1px solid #c4d5e0; overflow-wrap: anywhere; }
 .source-retrieval-help h2 { font-size: 1rem; }
 
-.target-settings-trigger { margin-top: .4rem; }
-.target-popover {
-  inset: 0; margin: auto; box-sizing: border-box;
-  width: min(32rem, calc(100% - 2rem)); max-height: 82dvh; overflow: auto;
-  padding: clamp(1rem, 4vw, 1.6rem); color: #193d50; background: #f8fcff;
-  border: 1px solid #a9c4d6; border-radius: 18px; box-shadow: 0 16px 48px #193d5040;
+.target-settings-trigger {
+  font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 12px; min-height: 44px;
+  padding: 9px 14px; border: 1px solid var(--control-border); border-radius: 10px;
+  background: var(--paper); color: var(--blue-dark); text-align: left; cursor: pointer;
 }
+.target-settings-trigger::after {
+  content: ''; width: 6px; height: 6px; flex: 0 0 6px;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+}
+.target-settings-trigger:hover,
+.target-settings-trigger:has(+ .target-popover:popover-open) {
+  background: #e1f0fa; border-color: #6b9ab3;
+}
+.target-settings-trigger:focus-visible {
+  outline: 2px solid #075b7e; outline-offset: 3px;
+}
+.target-popover { inset: 0; margin: auto; box-sizing: border-box; max-height: 82dvh; overflow: auto; border: 1px solid #a9c4d6; border-radius: 18px; box-shadow: 0 16px 48px #193d5040; color: #193d50; width: min(29rem, calc(100% - 2rem)); padding: clamp(16px, 3vw, 24px); background: #fff; }
+.target-popover header { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; border: 0; padding-bottom: 12px; }
+.target-popover h3 { border: 0; padding: 0; margin: 16px 0 6px; font-size: 14px; }
+.target-popover dl {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 12px 16px; margin: 0; padding: 12px 14px; border-radius: 8px; background: #f1f6fa;
+}
+.target-popover dl:not(:has(dt)) { display: none; }
+.target-popover dl > div { display: block; min-width: 0; padding: 0; }
+.target-popover dt { font-size: 12px; color: #496376; }
+.target-popover dd { font-weight: 600; font-variant-numeric: tabular-nums; margin: 2px 0 0; text-align: start; font-size: 16px; }
 .target-popover::backdrop { background: rgb(20 46 65 / 24%); }
-.target-popover header { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; padding-bottom: .8rem; border-bottom: 1px solid #cfdee7; }
-.target-popover h2, .target-popover h3 { margin: 0; overflow-wrap: anywhere; }
-.target-popover h2 { font-size: clamp(1.1rem, 4vw, 1.35rem); }
-.target-popover h3 { font-size: 1rem; border-top: 1px solid #cfdee7; padding-top: .8rem; }
-.target-popover dl { margin: .5rem 0; }
-.target-popover dl > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); gap: .65rem; padding: .4rem 0; }
-.target-popover dt, .target-popover dd { overflow-wrap: anywhere; }
-.target-popover dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.target-popover :is(dt, dd, h2, h3) { overflow-wrap: anywhere; }
+.target-popover header h2 { margin: 0; padding: 0; border: 0; font-size: clamp(1.1rem, 4vw, 1.35rem); }
 .target-popover .observation-mode { margin: .3rem 0 0; color: #456477; font-size: .875rem; }
-.target-popover .observation-coordinates {
-  padding: .6rem .8rem; border-radius: .5rem; background: #e7f1f8;
-}
+.target-popover > a { display: inline-block; margin-top: 12px; }
 .target-popover .target-popover-close {
   flex: 0 0 44px; min-height: 44px; border: 1px solid #bfd4e1; border-radius: 10px;
   background: #edf5fa; color: #174c69; font: inherit; font-size: 1.35rem; cursor: pointer;
