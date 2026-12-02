@@ -61,7 +61,7 @@ class BatchValidationError(ValueError):
 
 def execute_batch(values, rows, source_bytes, *, runner, runs, owner, submission_token,
                   format='csv', progress=None, max_workers=1, performance=None, aq_member_workers=2,
-                  tap_workers=None, aq_group_size=32):
+                  tap_workers=None, aq_group_size=32, retry_inputs=None, retry_of=None):
     """Validate all branches, reserve a manifest, then assess with bounded target concurrency.
 
     Return the batch ID, including when its branches failed or a concurrent call
@@ -93,7 +93,12 @@ def execute_batch(values, rows, source_bytes, *, runner, runs, owner, submission
     if not configured.enabled:
         raise ValueError('Assessment sources are not configured')
     shared, _ = build_document(values, rows)
-    batch_id = runs.batches.create(owner, dict(document=shared, archive_connection=configured.archive_connection),
+    setup = dict(document=shared, archive_connection=configured.archive_connection)
+    if retry_inputs is not None:
+        setup['retry_inputs'] = retry_inputs
+    if retry_of:
+        setup['retry_of'] = retry_of
+    batch_id = runs.batches.create(owner, setup,
         [c['source'] for c in preflight['sources']], preflight['input_sha256'], purposes,
         submission_token=submission_token, reserve_execution=True, name=values.get('batch_name', ''))
     if not runs.batches.claim_execution(batch_id, owner):

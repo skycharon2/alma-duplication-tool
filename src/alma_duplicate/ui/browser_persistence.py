@@ -290,6 +290,19 @@ class BrowserBatches(BatchStore):
         manifest = super().get(batch_id, owner)
         return manifest if manifest is not None and not manifest['execution_complete'] else None
 
+    def saved_retry(self, batch_id, purpose, owner):
+        """Find a previously published retry even after the execution cache expires."""
+        if not self._authorized(owner):
+            return None
+        batches = browser_batches.c
+        manifest = batches.manifest
+        with self._runs.engine.connect() as db:
+            return db.execute(select(batches.id).where(
+                batches.owner_digest == _owner.get(), assessment_is_active(browser_batches),
+                manifest['shared_setup']['retry_of'].as_string() == batch_id,
+                manifest['sources'][0]['reports'][0]['purpose'].as_string() == purpose,
+            ).limit(1)).scalar_one_or_none()
+
     def lookup_run(self, run_id, owner):
         if not self._authorized(owner):
             return None

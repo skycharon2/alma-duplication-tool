@@ -14,6 +14,7 @@ from alma_duplicate.ui.assessment_reuse import load_draft_form
 from alma_duplicate.ui.batch_assessment import BatchValidationError, execute_batch
 from alma_duplicate.ui.batch_requests import prepare_batch_form
 from alma_duplicate.ui.form_context import form_context
+from alma_duplicate.ui.input_snapshot import capture_input_snapshot, restore_input_snapshot
 from alma_duplicate.ui.owned_uploads import OwnedUploadStore
 from alma_duplicate.ui.proposal_form_actions import ProposalFormState, apply_common_edit
 from alma_duplicate.ui.proposed import initial_form, read_form
@@ -35,6 +36,16 @@ def _preview_checks(preview, preflights, intents):
             if result.issues or not ready:
                 check['diagnostics'].append((label, ready, child['field_issues']))
     return checks
+
+
+def _source_header(raw):
+    return next(line for line in raw.decode('utf-8-sig').splitlines()
+                if line.strip() and not line.lstrip().startswith('#'))
+
+
+def _failed_rows(manifest, purpose):
+    return [item['source'] for item in manifest['sources']
+            if any(r['state'] == 'FAILED' and r['purpose'] == purpose for r in item['reports'])]
 
 
 def register_batch_routes(app, configured, runs, progress, print_response):
@@ -205,7 +216,7 @@ def register_batch_routes(app, configured, runs, progress, print_response):
             form_action=url_for('batch.proposed'),
             batch_progress_url=url_for('batch.progress_view', token='TOKEN'))
 
-    def assess(state, upload, submission, preflights):
+    def assess(state, upload, submission, preflights, *, retry_of=None):
         combined = preflights['combined']
         if not combined['is_valid'] or not combined['can_search']:
             state.execution_error = 'Correct the input diagnostics for every target before running.'
@@ -220,16 +231,16 @@ def register_batch_routes(app, configured, runs, progress, print_response):
                 return Response('Assessment already submitted or server busy.', status=429)
         report_url = None
         try:
-            snapshot = None
-            if app.config['REPORT_STORAGE'] == 'database':
-                from alma_duplicate.ui.input_snapshot import capture_input_snapshot
-                snapshot = capture_input_snapshot(state, workflow='MULTI_SOURCE_SINGLE')
+            snapshot = capture_input_snapshot(state, workflow='MULTI_SOURCE_SINGLE')
+            persistent = app.config['REPORT_STORAGE'] == 'database'
+            retry_inputs = None if persistent else dict(snapshot=snapshot, header=_source_header(upload['raw']),
+                                                         format=upload['format'])
             batch_id = execute_batch(state.values, state.rows, upload['raw'], runner=configured,
                 runs=runs, owner=state.owner, submission_token=submission, format=upload['format'],
-                max_workers=app.config['BATCH_MAX_WORKERS'],
+                retry_inputs=retry_inputs, retry_of=retry_of, max_workers=app.config['BATCH_MAX_WORKERS'],
                 tap_workers=app.config['BATCH_TAP_WORKERS'],
                 progress=(lambda event: progress.update(key, event)) if key else None)
-            if snapshot is not None:
+            if persistent:
                 runs.batches.save_completed(batch_id, state.owner, input_snapshot=snapshot, upload=upload)
             session['batch_history'] = list(dict.fromkeys([batch_id] + session.get('batch_history', [])))[:20]
             report_url = url_for('batch.overview', batch_id=batch_id)
@@ -243,6 +254,50 @@ def register_batch_routes(app, configured, runs, progress, print_response):
         if manifest is None:
             return None
         return manifest
+
+    @routes.post('/batches/<batch_id>/retry/<purpose>')
+    def retry_failed(batch_id, purpose):
+        manifest = owned_manifest(batch_id)
+        if manifest is None or purpose not in {'LINE', 'CONTINUUM'}:
+            abort(404)
+        csrf = request.form.get('batch_csrf', '')
+        if not re.fullmatch('[a-f0-9]{64}', csrf) or not compare_digest(csrf, session.get('batch_csrf', '')):
+            abort(403)
+        failed = _failed_rows(manifest, purpose)
+        if not manifest['execution_complete'] or not failed:
+            abort(409, description='Only failed assessments in a finished batch can be retried.')
+        inputs = manifest['shared_setup'].get('retry_inputs')
+        if app.config['REPORT_STORAGE'] == 'database':
+            previous = runs.batches.saved_retry(batch_id, purpose, session['batch_owner'])
+            if previous:
+                return redirect(url_for('batch.overview', batch_id=previous), code=303)
+            try:
+                saved = runs.input_for_batch(batch_id)
+            except (ValueError, KeyError, TypeError, OSError):
+                abort(409, description='The saved batch inputs could not be read.')
+            if saved:
+                original = saved['upload']
+                inputs = dict(snapshot=saved['snapshot'], header=_source_header(original['raw']), format=original['format'])
+        if not inputs:
+            abort(409, description='The original batch inputs are unavailable.')
+        # Use the original header and row text, preserving column order, units and quoted names.
+        raw = '\n'.join([inputs['header'], *(row['raw_line'] for row in failed)]).encode()
+        state = restore_input_snapshot(inputs['snapshot'])
+        state.owner = session['batch_owner']
+        state.values.update(intents=[purpose], source_format=inputs['format'],
+                            batch_name=('Retry · ' + (manifest.get('name') or 'Batch'))[:80])
+        upload = dict(raw=raw, format=inputs['format'], filename='retry-targets.' + inputs['format'],
+                      input_sha256=sha256(raw).hexdigest())
+        combined = prepare_batch_form(state.values, state.rows, raw, format=inputs['format'], require_line_complete=True)
+        submission = sha256(f'retry:{batch_id}:{purpose}'.encode()).hexdigest()[:32]
+        try:
+            response = assess(state, upload, submission, {'combined': combined}, retry_of=batch_id)
+        except (ValueError, KeyError, OSError):
+            app.logger.exception('Could not retry failed branches for %s', batch_id)
+            abort(409, description='Could not start the retry. Check the original batch and available storage.')
+        if response is None:
+            abort(409, description='The saved inputs could not pass validation for this retry.')
+        return response
 
     @routes.get('/batches/<batch_id>')
     def overview(batch_id):
@@ -266,7 +321,13 @@ def register_batch_routes(app, configured, runs, progress, print_response):
             line.pop('source_redshift', None)
         if isinstance(shared.get('continuum_requirement'), dict):
             shared['continuum_requirement'].pop('source_redshift', None)
-        return render_template('batch_overview.html', batch=manifest, shared=shared,
+        retries = {p: len(rows) for p in ('LINE', 'CONTINUUM')
+                   if manifest['execution_complete'] and (rows := _failed_rows(manifest, p))}
+        if retries and not manifest['shared_setup'].get('retry_inputs'):
+            if app.config['REPORT_STORAGE'] != 'database' or batch_id not in runs.reusable_assessment_ids([], [batch_id]):
+                retries = {}
+        return render_template('batch_overview.html', batch=manifest, shared=shared, retries=retries,
+                               retry_csrf=session.setdefault('batch_csrf', token_hex(32)),
                                browser_persistent=app.config['REPORT_STORAGE'] == 'database',
                                unavailable_reports=sum(r['state'] == 'COMPLETED' and r['availability'] != 'AVAILABLE'
                                                        for s in manifest['sources'] for r in s['reports']),
