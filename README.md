@@ -49,10 +49,10 @@ official CSV on your computer. Operational CSV snapshots are not committed to
 Git. The small CSV fixtures included in the repository are synthetic or reduced
 engineering datasets, not the full current Queue.
 
-These commands use **macOS or Linux**, Python 3.11+, and a terminal opened in the
-project folder (for example, VS Code's integrated terminal). On Windows, use
-WSL with a Linux Python environment for this workflow: managed Queue commands
-use POSIX file locking and are not native PowerShell commands.
+Run the command blocks in order in the same **Bash or Zsh terminal** on macOS
+or Linux. On Windows, run them inside WSL with Linux Python and PostgreSQL
+tools. Managed Queue commands use POSIX file locking. If your prompt looks
+like `alma_reuse_trial=#`, enter `\q` to return to the shell first.
 Internet access is needed to install dependencies, download Queue data and query
 live Archive services.
 
@@ -60,6 +60,7 @@ live Archive services.
 
 Run these commands in a directory you can write to on your computer or
 university server. Use Python 3.11 or newer with `venv` and `pip` available.
+Check the interpreter with `python3 --version` before creating the environment.
 
 ```bash
 git clone https://github.com/skycharon2/alma-duplication-tool.git
@@ -75,12 +76,13 @@ or Chromium on the machine running the web application.
 If Git is unavailable, use GitHub's **Code → Download ZIP**, extract it,
 and run the Python commands from the extracted project folder.
 
-### 2. Connect PostgreSQL
+### 2. Set up PostgreSQL
 
-Install and run PostgreSQL in your own account. This requires `conda` and
-permission to run database processes under your account. Run the following
-in the same terminal. The database listens on a private Unix
-socket in your home directory. [PostgreSQL package](https://github.com/conda-forge/postgresql-feedstock)
+On a university server with Conda and permission to run user processes, run
+this block once to install PostgreSQL in your home directory and create the
+application database. If you already have a dedicated PostgreSQL database,
+export its `postgresql+psycopg://` URL as `ALMA_DATABASE_URL` and skip to
+**Configure the application**.
 
 ```bash
 pg_dir="$HOME/.alma-pg"
@@ -95,14 +97,16 @@ conda run -p "$pg_dir/tools" createdb -h "$pg_dir/socket" -p 55432 alma_reuse_tr
 export ALMA_DATABASE_URL="postgresql+psycopg:///alma_reuse_trial?host=$pg_dir/socket&port=55432"
 ```
 
-Install and initialize once. If PostgreSQL has stopped, rerun the `pg_ctl`
-command before starting Flask. In a new terminal, activate `.venv` and set
-the same `ALMA_DATABASE_URL` again before configuring the application.
+If the server stops, set `pg_dir="$HOME/.alma-pg"` and restart it with
+`conda run -p "$pg_dir/tools" pg_ctl -D "$pg_dir/data" -l "$pg_dir/postgresql.log" -o "-c listen_addresses='' -k '$pg_dir/socket' -p 55432" -w start`.
 
-**Configure the application.** Once your database is available, run:
+#### Configure the application
+
+Run the following in the same terminal. In a new shell, first activate
+`.venv` and restore your `ALMA_DATABASE_URL` (for the setup above, repeat
+the `pg_dir` and `export ALMA_DATABASE_URL` lines).
 
 ```bash
-export ALMA_DATABASE_URL
 export ALMA_AUTH_MODE=local ALMA_REPORT_STORAGE=database ALMA_BROWSER_COOKIE_SECURE=0
 
 trial_dir="$HOME/.local/share/alma-reuse-trial"
@@ -134,7 +138,8 @@ python -m flask --app alma_duplicate.ui.app:create_app run \
 ```
 
 When Flask prints `Running on http://127.0.0.1:5051`, the site is ready.
-
+If Flask runs on a university server, forward port 5051 to your computer
+(for example, using VS Code's **Ports** panel) and open the forwarded address.
 
 The Archive exports enable live TAP and AQ queries. Multi-source batches can
 run up to five Archive TAP searches at once, with up to four targets in local
