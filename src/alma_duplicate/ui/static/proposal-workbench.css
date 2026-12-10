@@ -204,3 +204,32 @@
   gap: 8px;
 }
 .proposal-page .proposal-summary .summary-values dd { text-align: end; }
+
+.proposal-page .position-caption {
+  display: flex;
+  align-items: baseline;
+  gap: .6rem;
+  margin: 0 0 .65rem;
+  font-weight: 650;
+}
+.proposal-page .position-caption span {
+  color: #49697b;
+  font-size: .8rem;
+  font-weight: 500;
+}
+.proposal-page .coordinate-control input { font-variant-numeric: tabular-nums; }
+.proposal-page .help-popover .popover-facts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  padding: .8rem;
+  border-inline-start: 3px solid #679bb4;
+  background: #edf5f9;
+}
+.proposal-page .help-popover .popover-facts p { overflow-wrap: anywhere; }
+.proposal-page #sources .source-choice-option small {
+  display: block;
+  margin-top: .15rem;
+  color: #466476;
+  font-size: .78rem;
+  font-weight: 400;
+  line-height: 1.35;
+}

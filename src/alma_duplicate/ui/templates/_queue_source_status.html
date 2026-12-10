@@ -22,7 +22,7 @@
   </div>
   {% if active %}
   <p class="queue-data-date">Queue data as of: {{ queue_status.source_as_of }}</p>
-  <p class="queue-status-caption">Official dataset date. Checking for updates does not change this date.</p>
+  <p class="queue-status-caption">Your assessment uses the Queue CSV dated above. The last update check below shows when the server looked for a newer file.</p>
   {% elif queue_status.status == 'NOT_ACTIVATED' %}
   <p class="queue-data-date">Queue snapshot not activated.</p>
   <p class="queue-status-caption">An operator must approve a validated download before Queue assessments are available.</p>

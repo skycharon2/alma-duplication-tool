@@ -1,21 +1,65 @@
 'use strict';
 (() => {
 const guides = {
- coordinates: ['Target coordinates','Enter the proposed target position in ICRS. This input is not a search by name.','Formats','RA: DEG or HMS. Dec: DEG or DMS.','Example','18:33:39.920 / −21:03:39.900','Use colons for HMS and DMS. The target name is an optional label for fixed targets.'],
- angular: ['Planned angular resolution','The angular resolution requested for this observation. It is compared with the candidate’s recorded angular resolution.','Units','arcsec or mas','Example','3.573980180426332 arcsec','Angular resolution is distinct from the primary-beam footprint used for the position criterion.'],
- line: ['Spectral line requirements','Enter one requested frequency, planned spectral resolution and RMS at that resolution. You do not need to reproduce the candidate’s SPW configuration.','Frequency','REST / laboratory frequency with source redshift, or observed SKY frequency.','Candidate data','Archive and Queue supply their own SPW coverage, resolution and sensitivity.','These values describe the requested line check. Each additional requested window keeps its own frequency, resolution and RMS. Results apply to the submitted requirements. Physical SPW inventory completeness is separate in the Archive requirements form.'],
- frequency: ['Requested line frequency','The central frequency of the requested correlator window. Use observed SKY frequency, or REST / laboratory frequency with source redshift.','Units','GHz, MHz, kHz or Hz','Example','230.53800141830845 GHz · SKY','The connected backend prepares REST inputs using the supplied redshift. The original input and converted frequency remain traceable in the report; no observing frame is inferred.'],
- resolution: ['Planned spectral resolution','The spectral resolution requested for this window. Enter the RMS at this same resolution.','Units','km/s, m/s, GHz, MHz, kHz or Hz','Example','1 km/s','Spectral resolution, channel spacing and noise bandwidth are distinct. The backend owns the conversion used in assessment.'],
- rms: ['Planned RMS','The requested noise level per beam, at this window’s planned spectral resolution.','Units','mJy/beam or Jy/beam','Example','19.92234925906079 mJy/beam at 1 km/s','This is a per-window LINE input. It does not supply the continuum aggregate RMS.'],
- mode: ['Correlator mode','Declare the mode of the proposed window. The LINE frequency condition requires FDM on both sides of the comparison.','Options','FDM, TDM or UNKNOWN','Example','FDM','Selecting Spectral line does not independently establish FDM. Retain UNKNOWN if the mode is not known.'],
- bandwidth: ['Window bandwidth','Declare whether the entered width is nominal or already usable. The connected backend applies the approved mapping to supported nominal widths.','Units','MHz, GHz, kHz or Hz','Method example','500 MHz nominal → 468.8 MHz usable','The backend applies the approved mapping during assessment. Unrecognized widths must not be silently treated as usable.'],
- continuum: ['Continuum requirements','Provide a SKY representative frequency, or REST representative frequency with source redshift, and RMS over the aggregate bandwidth.','Setup qualification','At least two distinct windows, each wider than 1.8 GHz usable.','Evidence','Use a setup declaration or qualifying window details.','Exactly 1.8 GHz does not qualify. The combined Continuum choice records your confirmation, not an independent measurement. Conflicting complete window evidence is still flagged.'],
- sources: ['Data sources','Archive and Queue are assessed as separate sources. Source availability is controlled by the connected application.','Archive','TAP retrieval with source-bound AQ evidence when configured.','Queue','A server-managed CSV snapshot; its date belongs in the report.','Sources are accessed only when you run assessment. All retained candidates remain available in the report (which may paginate them); bounded Archive retrieval cannot prove search-wide absence.']
+  coordinates: ['Right ascension (RA)', 'Enter the ICRS right ascension of the pointing centre and select the matching format.',
+    'Decimal degrees · DEG', '180.0', 'Hours · HMS', '12:00:00.0',
+    'Both examples point to the same right ascension. One hour corresponds to 15 degrees.'],
+  declination: ['Declination (Dec)', 'Enter the ICRS declination of the pointing centre. Use a minus sign for positions south of the celestial equator.',
+    'Decimal degrees · DEG', '-21.5', 'Degrees · DMS', '-21:30:00',
+    'Both examples give the same declination. Values range from −90 to +90 degrees.'],
+  angular: ['Planned angular resolution', 'Enter the angular resolution you request in your proposal. A smaller value resolves finer detail.',
+    'Example input', '0.5 arcsec', 'Same resolution', '500 mas',
+    'The tool compares this value with the resolution of each candidate observation.'],
+  purposes: ['Choose what to check', 'Select one or both purposes. Each one opens fields for that part of your proposal.',
+    'Spectral line', 'Enter the window centre, spectral resolution and noise per beam.',
+    'Continuum', 'Enter a representative frequency and the noise across the combined bandwidth.',
+    'Choosing Continuum confirms that at least two distinct windows each have more than 1.8 GHz of usable bandwidth.'],
+  line: ['Spectral line requirements', 'Enter one set of requirements for each correlator window you want to check.',
+    'Frequency', 'Use the window centre and choose SKY or REST.',
+    'Sensitivity', 'Enter the expected RMS noise at the spectral resolution you specify.',
+    'Several lines in one physical window can share one entry. Use another entry for a different window.'],
+  frequency: ['Window centre frequency', 'Enter the frequency at the centre of the requested correlator window.',
+    'SKY', 'Use the observed frequency directly.', 'REST', 'Use the rest-frame centre and supply the source redshift.',
+    'For example, a centre of 230 GHz REST at z = 1 is observed at 115 GHz.'],
+  resolution: ['Planned spectral resolution', 'Enter the smallest velocity or frequency interval you need to resolve in this window.',
+    'Velocity units', 'km/s or m/s', 'Frequency units', 'GHz, MHz, kHz or Hz',
+    'If your sensitivity estimate is for 1 km/s resolution, select km/s, enter 1, and give the RMS at that resolution.'],
+  rms: ['Noise in one spectral window', 'Enter the RMS noise per beam that you expect after smoothing to the requested spectral resolution.',
+    'Example input', '2 mJy/beam at 1 km/s', 'Same noise level', '0.002 Jy/beam',
+    'Use the noise estimate for this window. Continuum has its own combined sensitivity field.'],
+  mode: ['Correlator mode', 'Use the correlator mode specified for the window.',
+    'FDM', 'Frequency Division Mode', 'TDM', 'Time Division Mode',
+    'A spectral-line match requires FDM for both windows. Choose UNKNOWN if the setup does not specify a mode.'],
+  bandwidth: ['Window bandwidth', 'Enter the width of one spectral window and select how that width was measured.',
+    'Nominal', 'The configured width before edge channels are excluded.',
+    'Usable', 'The width available after those channels are excluded.',
+    'For a supported 500 MHz nominal window, the tool uses 468.8 MHz of usable bandwidth.'],
+  continuum: ['Continuum requirements', 'Describe the sensitivity you expect from the windows combined for continuum imaging.',
+    'Frequency', 'Enter the representative frequency of the observation.',
+    'Sensitivity', 'Enter the RMS noise per beam across the contributing bandwidth.',
+    'At least two distinct windows must each exceed 1.8 GHz of usable bandwidth.'],
+  representative: ['Representative frequency', 'Enter the frequency that represents your proposed continuum observation.',
+    'Observed frequency', 'Choose SKY if your proposal already gives the observing frequency.',
+    'Rest frequency', 'Choose REST and enter the source redshift.',
+    'For example, enter 230 and choose GHz and SKY for an observation centred at 230 GHz.'],
+  aggregate: ['Combined continuum noise', 'Enter the RMS noise per beam you expect when the contributing continuum windows are combined.',
+    'Example input', '0.1 mJy/beam', 'Same noise level', '0.0001 Jy/beam',
+    'Use the sensitivity calculated over the combined usable bandwidth.'],
+  redshift: ['Source redshift (z)', 'Supply the redshift when you enter a rest-frame frequency. The pointing stays at the RA and Dec you enter.',
+    'Conversion', 'SKY frequency = REST frequency / (1 + z)', 'Example', '460 GHz REST at z = 1 gives 230 GHz SKY.',
+    'With SKY frequencies you can leave this blank. Enter 0 only when you intend to use zero redshift.'],
+  mosaic_redshift: ['Mosaic source redshift', 'All mosaic pointings share one source redshift for frequency conversion.',
+    'REST frequencies', 'Enter the target redshift.', 'SKY frequencies', 'You can leave redshift blank.',
+    'At z = 1 a 460 GHz rest frequency is observed at 230 GHz.'],
+  sources: ['Choose data sources', 'Select the records you want to compare with your proposal.',
+    'Archive', 'Search observations recorded in the ALMA Science Archive.',
+    'Queue', 'Search planned observations in the configured Queue CSV.',
+    'Run assessment searches the selected sources. The report shows the results and availability of each source.'],
+  search_scope: ['Automatic search area', 'For a fixed single pointing, the tool chooses the Archive search area from your target position.',
+    'Archive', 'Looks for nearby pointing centres and supported mosaic footprints that intersect the target.',
+    'Queue', 'Checks rows in the configured snapshot.',
+    'A candidate must still pass the position test. Missing coordinates or footprints can leave observations outside the search.']
 };
-guides.redshift = ['Source redshift', 'This default is used for REST frequencies. In the Archive requirements form, each LINE requirement can override it with its own redshift.', 'Conversion', 'Observed frequency = REST frequency / (1 + z).', 'Example', '460 GHz REST at z = 1 corresponds to 230 GHz SKY.', 'Leave blank if unknown. No z = 0 is assumed. SKY inputs are already observed frequencies.'];
-guides.mosaic_redshift = ['Source redshift', 'All pointings in this mosaic share the target’s redshift.', 'REST inputs', 'Enter z to convert a rest frequency to the observed sky frequency.', 'Example', '460 GHz REST at z = 1 gives 230 GHz SKY.', 'If all frequencies are SKY, you can leave this field blank.'];
-guides.purposes = ['Scientific purposes', 'Select Spectral line, Continuum, or both. Only selected purposes are evaluated.', 'Spectral line', 'Compare requested line frequencies, spectral resolution and RMS.', 'Continuum', 'Compare representative frequency and planned aggregate RMS.', 'Selecting Continuum confirms at least two distinct spectral windows each above 1.8 GHz usable bandwidth. Detailed SPW evidence is optional; a conflicting complete inventory remains reviewable.'];
-guides.search_scope = ['Automatic search area', 'The Archive search radius is chosen by the fixed-target Single Pointing policy; Queue scans the supplied snapshot.', 'Retrieval', 'The Archive query is bounded by the selected area; Queue considers its CSV rows.', 'Important limitation', 'Missing positions, out-of-scope frequencies and mosaics may be outside this bound.', 'Candidate position is checked separately. The search does not establish the absence of all possible duplication. Open the technical policy below for the exact radius and version.'];
 const illustrations = {
 frequency: `<figure class="help-figure"><figcaption>Window centre <span>Illustration</span></figcaption>
 <svg viewBox="0 0 320 190" role="img" aria-labelledby="frequency-illustration-title frequency-illustration-desc">
@@ -180,6 +224,20 @@ window.initializeProposalWorkbench = function(form) {
     sourceGuide.hidden=true;
     form.querySelector('[data-source-help-trigger]').hidden=false;
   }
+  const examples = {ra: {DEG: '180.0', HMS: '12:00:00.0'}, dec: {DEG: '-21.5', DMS: '-21:30:00'}};
+  function showCoordinateExample(axis) {
+    const field = form.elements.namedItem(axis);
+    const format = form.elements.namedItem(axis + '_format');
+    if (!field || !format) return;
+    const updateExample = () => {
+      const example = examples[axis][format.value];
+      field.placeholder = example ? 'e.g. ' + example : '';
+    };
+    updateExample();
+    format.addEventListener('change', updateExample);
+  }
+  showCoordinateExample('ra');
+  showCoordinateExample('dec');
   const value = name => form.elements.namedItem(name)?.value?.trim() || '';
   const selected = name => [...form.querySelectorAll(`input[name="${name}"]:checked`)].map(el => el.value);
   const labels = {LINE:'Spectral line', CONTINUUM:'Continuum', ARCHIVE:'Archive', QUEUE:'Queue CSV', FIXED:'Fixed target', MOVING:'Moving target', SUN:'Sun', SINGLE_POINTING:'Single pointing', MOSAIC:'Mosaic'};
