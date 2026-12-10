@@ -19,8 +19,12 @@
 </section>
 <h2 id="results">1. Results by target</h2>
 {% if not batch.execution_complete %}<p class="notice">Batch execution in progress.</p>{% endif %}
-<table class="batch-print-summary"><colgroup><col style="width:16%"><col style="width:21%"><col style="width:11%">{% for intent in intents %}<col>{% endfor %}</colgroup><thead><tr><th>Target</th><th>ICRS position (deg)</th><th>Redshift</th>{% for intent in intents %}<th>{{ names.get(intent,intent) }}</th>{% endfor %}</tr></thead><tbody>
-{% for item in batch.sources %}{% set number=loop.index %}<tr><th>{{ loop.index }}. {{ item.source.name }}</th><td>RA {{ item.source.ra_deg }}<br>Dec {{ item.source.dec_deg }}</td><td>{{ item.source.redshift if item.source.redshift is not none else '—' }}</td>
+<table class="batch-print-summary"><colgroup><col style="width:16%"><col style="width:21%"><col style="width:11%">{% for intent in intents %}<col>{% endfor %}</colgroup><thead><tr><th>Target</th><th>ICRS position</th><th>Redshift</th>{% for intent in intents %}<th>{{ names.get(intent,intent) }}</th>{% endfor %}</tr></thead><tbody>
+{% macro coordinate(original, degrees) -%}
+{%- if original %}{{ original }}{{ '°' if ':' not in original }}{% elif degrees is number %}{{ degrees }}°{% else %}—{% endif -%}
+{%- endmacro %}
+{% for item in batch.sources %}{% set number=loop.index %}{% set original=item.source.original or {} %}
+<tr><th>{{ loop.index }}. {{ item.source.name }}</th><td>RA {{ coordinate(original.ra, item.source.ra_deg) }}<br>Dec {{ coordinate(original.dec, item.source.dec_deg) }}</td><td>{{ item.source.redshift if item.source.redshift is not none else '—' }}</td>
 {% for intent in intents %}<td id="result-{{ number }}-{{ intent }}">{% for child in item.reports if child.purpose == intent %}{% set r=child.result %}
 {% if r.matches is defined %}{{ 'Assessment incomplete' if r.incomplete and not r.matches else r.matches ~ ' matching' }}{% if r.geometry is number and (r.geometry or not r.incomplete) %}<br>Queue geometry · {{ r.geometry }} matching{% endif %}
 {% else %}{{ r.status }}{% endif %}{% if r.note %}<br>{{ r.note }}{% endif %}

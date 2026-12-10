@@ -71,7 +71,9 @@ def test_real_run_overview_exports_history_and_existing_report_links(client, v2,
         return assess(runner, document)
 
     monkeypatch.setattr(BrowserAssessment, 'assess', verify_group_size)
-    page, data = upload(client, fields(client) | values(v2))
+    raw = (b'name,ra,dec,redshift\nfirst,13:25:27.600,-43:01:08.40,0.024\n'
+           b'second,201.36500,-43.01900,0\n')
+    page, data = upload(client, fields(client) | values(v2), raw=raw)
     response = client.post('/proposed/batch', data=data | dict(action='assess'))
     assert response.status_code == 303, response.text
     location = response.location
@@ -118,6 +120,8 @@ def test_real_run_overview_exports_history_and_existing_report_links(client, v2,
     assert paper.select('.batch-contents a[href^="#plate-"]')
     assert paper.select('a[href="#contents"]')
     targets = paper.select('.batch-print-summary tbody tr')
+    assert [row.td.get_text(' ', strip=True) for row in targets] == [
+        'RA 13:25:27.600 Dec -43:01:08.40', 'RA 201.36500° Dec -43.01900°']
     assert len(targets) == len(manifest.json['sources'])
     for row, source in zip(targets, manifest.json['sources'], strict=True):
         assert source['source']['name'] in row.th.text
