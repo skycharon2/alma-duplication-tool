@@ -59,7 +59,6 @@ def test_reports_and_completed_batches_survive_browser_app_restart(tmp_path, dat
     from alma_duplicate.artifacts import local
     monkeypatch.setattr(local, '_COMPRESSION_MIN_SIZE', 1)
     url, options = database
-    retention_days = 7 if source_format == 'csv' else 3
     engine = create_engine(url, **options)
     with engine.begin() as connection:
         command.upgrade(migration_config(connection), 'head')
@@ -72,7 +71,6 @@ def test_reports_and_completed_batches_survive_browser_app_restart(tmp_path, dat
             'BROWSER_TEST_ENGINE': engine,
             'ARTIFACT_ROOT': str(tmp_path / 'artifacts'),
             'BATCH_MAX_WORKERS': 2,
-            'REPORT_TRASH_RETENTION_DAYS': retention_days,
         })
 
     def close(app):
@@ -159,7 +157,8 @@ def test_reports_and_completed_batches_survive_browser_app_restart(tmp_path, dat
         storage_page = owner.get('/reports/storage')
         assert storage_page.status_code == 200
         assert 'Browser storage quota</dt><dd>None' in storage_page.text
-        assert f'<dd>{retention_days} days</dd>' in storage_page.text
+        assert '<dd>7 days from creation</dd>' in storage_page.text
+        assert 'Up to 24 hours' in storage_page.text
         owner_usage = [int(value) for value in re.findall(r'<data value="(\d+)">', storage_page.text)]
         assert owner_usage[0] == owner_usage[1] > 0 and owner_usage[2] == 0
         row_sizes = [int(value) for value in re.findall(r'<data value="(\d+)">', listing)]
@@ -468,7 +467,7 @@ def test_reports_and_completed_batches_survive_browser_app_restart(tmp_path, dat
         assert restore_url not in visitor.get('/reports/trash').text
         with engine.connect() as db:
             trash_record = db.execute(select(browser_assessment_trash)).one()
-        assert trash_record.purge_after - trash_record.deleted_at == timedelta(days=retention_days)
+        assert trash_record.purge_after - trash_record.deleted_at == timedelta(hours=24)
         deadline = trash_record.purge_after
         deadline = deadline.astimezone(timezone.utc) if deadline.tzinfo else deadline.replace(tzinfo=timezone.utc)
         assert 'Eligible for cleanup from' in trash_page.text
@@ -570,23 +569,35 @@ def test_reports_and_completed_batches_survive_browser_app_restart(tmp_path, dat
         # not become visible after scheduled expiry removes the database row.
         due_id = rerun.location.rsplit('/', 1)[-1]
         future_id = mosaic_rerun.location.rsplit('/', 1)[-1]
+        near_limit = datetime.now(timezone.utc) - timedelta(days=7) + timedelta(minutes=10)
+        child_id = owner.get(rerun.location + '/download/manifest').json['sources'][0]['reports'][0]['run_id']
+        with engine.begin() as db:
+            db.execute(browser_reports.update().where(browser_reports.c.id == child_id)
+                       .values(created_at=near_limit))
         assert owner.post(f'/reports/manage/batch/{due_id}/trash',
                           data={'csrf': csrf}).status_code == 303
         assert owner.post(f'/reports/manage/report/{future_id}/trash',
                           data={'csrf': csrf}).status_code == 303
         past = datetime.now(timezone.utc) - timedelta(days=1)
         with engine.begin() as db:
-            db.execute(browser_assessment_trash.update().where(
-                browser_assessment_trash.c.assessment_kind == 'BATCH',
-                browser_assessment_trash.c.assessment_id == due_id,
-            ).values(deleted_at=past - timedelta(days=7), purge_after=past))
+            deadline = db.scalar(select(browser_assessment_trash.c.purge_after).where(
+                browser_assessment_trash.c.assessment_id == due_id))
+            assert report_management._utc(deadline) == near_limit + timedelta(days=7)
+        assert owner.post(f'/reports/manage/batch/{due_id}/restore', data={'csrf': csrf}).status_code == 303
+        assert owner.get(rerun.location).status_code == 200
+        with engine.begin() as db:
+            db.execute(browser_reports.update().where(browser_reports.c.id == child_id)
+                       .values(created_at=past - timedelta(days=6)))
+        for url in (rerun.location, rerun.location + '/download/manifest', f'/runs/{child_id}/download/report'):
+            assert owner.get(url).status_code == 404
+        assert owner.post(f'/reports/manage/batch/{due_id}/trash', data={'csrf': csrf}).status_code == 404
         runner = app.test_cli_runner()
         command_args = ['purge-expired-browser-assessments', '--limit', '1']
         result = runner.invoke(args=command_args)
         assert result.exit_code == 0, result.output
-        assert 'Expired trash entries removed: 1' in result.output
+        assert 'Expired assessments removed: 1' in result.output
         assert owner.get(rerun.location).status_code == 404
-        assert 'Expired trash entries removed: 0' in runner.invoke(args=command_args).output
+        assert 'Expired assessments removed: 0' in runner.invoke(args=command_args).output
         assert owner.post(f'/reports/manage/report/{future_id}/restore',
                           data={'csrf': csrf}).status_code == 303
         assert owner.get(mosaic_rerun.location).status_code == 200
@@ -595,36 +606,32 @@ def test_reports_and_completed_batches_survive_browser_app_restart(tmp_path, dat
         # expired entry, immediately before the command acquires the row lock.
         future_trash = f'/reports/manage/report/{future_id}/trash'
         future_restore = f'/reports/manage/report/{future_id}/restore'
-        assert owner.post(future_trash, data={'csrf': csrf}).status_code == 303
+        expired_report = owner.post('/proposed', data=form_data).location
+        expired_id = expired_report.rsplit('/', 1)[-1]
+        assert owner.post(f'/reports/manage/report/{expired_id}/trash',
+                          data={'csrf': csrf}).status_code == 303
         with engine.begin() as db:
             db.execute(browser_assessment_trash.update().where(
-                browser_assessment_trash.c.assessment_kind == 'REPORT',
-            ).values(deleted_at=past - timedelta(days=retention_days), purge_after=past))
-            queued_before = set(db.scalars(select(browser_artifact_cleanup.c.storage_key)))
-
+                browser_assessment_trash.c.assessment_id == expired_id,
+            ).values(deleted_at=past, purge_after=past + timedelta(days=7)))
+        expired_restore = f'/reports/manage/report/{expired_id}/restore'
+        assert expired_restore not in owner.get('/reports/trash').text
         lock_assessment = report_management._lock_assessment
         selected = []
 
         def restore_before_maintenance_lock(db, owner_digest, kind, entry_id, *, group=False):
             if group:
                 selected.append(entry_id)
-                assert owner.post(future_restore, data={'csrf': csrf}).status_code == 303
-                if source_format == 'txt':
-                    assert owner.post(future_trash, data={'csrf': csrf}).status_code == 303
+                assert owner.post(expired_restore, data={'csrf': csrf}).status_code == 404
             return lock_assessment(db, owner_digest, kind, entry_id, group=group)
 
         with monkeypatch.context() as interleaving:
             interleaving.setattr(report_management, '_lock_assessment', restore_before_maintenance_lock)
             result = runner.invoke(args=command_args)
         assert result.exit_code == 0, result.output
-        assert selected == [future_id]
-        assert 'Expired trash entries removed: 0' in result.output
-        with engine.connect() as db:
-            assert set(db.scalars(select(browser_artifact_cleanup.c.storage_key))) == queued_before
-        if source_format == 'txt':
-            assert owner.get(mosaic_rerun.location).status_code == 404
-            assert f'action="{future_restore}"' in owner.get('/reports/trash').text
-            assert owner.post(future_restore, data={'csrf': csrf}).status_code == 303
+        assert selected == [expired_id]
+        assert 'Expired assessments removed: 1' in result.output
+        assert owner.get(expired_report).status_code == 404
         assert owner.get(mosaic_rerun.location).status_code == 200
 
         empty_url = '/reports/trash/empty'
@@ -681,3 +688,35 @@ def test_retry_persists_failed_target_subset(tmp_path, database, monkeypatch):
         for key in ('assessment_runs', 'source_uploads', 'mosaic_uploads', 'assessment_drafts'):
             app.extensions[key].close()
         engine.dispose()
+
+
+def test_cleanup_drains_expired_groups_and_preserves_other_owner(tmp_path, database):
+    from flask import Flask
+    from alma_duplicate.ui.report_management import (
+        assessment_is_active, register_report_management,
+    )
+
+    url, options = database
+    engine = create_engine(url, **options)
+    now = datetime.now(timezone.utc)
+    with engine.begin() as db:
+        command.upgrade(migration_config(db), 'head')
+        for report_id, owner, group, age in (
+            ('mosaic', 'first', 'same', 8), ('sibling', 'first', 'same', 1),
+            ('single', 'first', None, 9), ('recent', 'second', 'same', 1),
+        ):
+            db.execute(browser_reports.insert().values(
+                id=report_id, owner_digest=owner, assessment_group_id=group,
+                created_at=now - timedelta(days=age), assessment_status='complete',
+                artifact_manifest=[], overview={}))
+        assert db.scalars(select(browser_reports.c.id).where(
+            assessment_is_active(browser_reports))).all() == ['recent']
+    app = Flask(__name__)
+    register_report_management(app, engine, lambda: 'first')
+    result = app.test_cli_runner().invoke(args=[
+        'purge-expired-browser-assessments', '--limit', '1', '--drain'])
+    assert result.exit_code == 0, result.exception
+    assert 'removed: 2' in result.output
+    with engine.connect() as db:
+        assert db.scalars(select(browser_reports.c.id)).all() == ['recent']
+    engine.dispose()

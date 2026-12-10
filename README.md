@@ -124,6 +124,62 @@ Continue once Alembic shows `(head)`. Keep the same database, artifact
 directory, session key and browser profile to reopen your reports after a
 restart.
 
+#### Enable automatic report cleanup on the university server
+
+For a shared database installation, configure cleanup on the server that has
+access to PostgreSQL and the report files. On an existing installation, first
+deploy the release containing the retention policy and restart the web app with
+that release. Keep the existing database URL, artifact directory and session
+secret. Run the cleanup job from the same release.
+
+Single Pointing, Mosaic and Multi-source reports expire seven days after
+creation. A report in Trash expires at the earlier of its original deadline
+and 24 hours after it entered Trash. At expiry the web app closes access,
+including direct download links. An hourly job then removes expired records
+and unreferenced files, even when all browsers are closed. **Existing reports
+keep their original dates.** For example, an eight-day-old report is already
+expired at upgrade and is eligible for deletion on the first run. Download
+any older reports you need to keep before upgrading.
+
+On Linux with systemd, have the server administrator do the following once:
+
+1. Configure `/etc/alma-duplication/browser-storage.env` as a root-readable
+   file (mode `0600`). Use `NAME=value` entries with the web app's actual
+   values for `ALMA_AUTH_MODE`, `ALMA_REPORT_STORAGE`, `ALMA_DATABASE_URL`,
+   `ALMA_ARTIFACT_ROOT` and `ALMA_BROWSER_SESSION_SECRET`. The two mode
+   values for this setup are `local` and `database`. Use absolute paths.
+2. Install the units from the deployed checkout. The supplied service assumes
+   the `alma` account, a checkout and virtual environment under
+   `/srv/alma-duplication-tool`, and writable artifacts under
+   `/var/lib/alma-duplication/browser-artifacts`. If your installation uses
+   other locations or an account-specific PostgreSQL socket, adapt the service
+   account, paths and filesystem access before enabling it. The supplied
+   service uses `ProtectHome=true`, which hides home-directory installations.
+
+   ```bash
+   sudo install -m 0644 deploy/systemd/alma-browser-cleanup.{service,timer} /etc/systemd/system/
+   sudo systemd-analyze verify /etc/systemd/system/alma-browser-cleanup.{service,timer}
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now alma-browser-cleanup.timer
+   sudo systemctl list-timers --all alma-browser-cleanup.timer
+   ```
+
+3. Check that the timer shows a **NEXT** run. After its first run, verify that
+   the journal shows the number of expired assessments removed and the file
+   cleanup result with zero failures. Zero removals is normal when nothing
+   has expired.
+
+   ```bash
+   sudo journalctl -u alma-browser-cleanup.service -n 50 --no-pager
+   ```
+
+If the university manages scheduling centrally or your account lacks `sudo`,
+ask the administrator to schedule `deploy/systemd/run-browser-cleanup.sh`
+hourly with the application's Python interpreter as its argument. Use absolute
+paths to both, the web app's database and artifact configuration, and the same
+service account. The script runs both cleanup steps. See the
+[server cleanup guide](docs/browser_report_storage.md#scheduled-cleanup).
+
 ### 3. Start the website
 
 In the same terminal, run:
@@ -179,7 +235,8 @@ Use **Rename** to change a history label. Search saved assessments by name
 or filter by assessment type. Select several rows to move them to Trash
 together, or review **Empty trash** to permanently delete all trashed
 assessments for this browser. **Storage usage** shows saved file sizes and
-the configured retention period.
+the retention policy. Reports expire 7 days after creation. Moving a report to Trash
+shortens its remaining lifetime to at most 24 hours. Restoring it keeps the original creation date.
 See the [report management and cleanup guide](docs/browser_report_storage.md#report-management-storage)
 for retention and deployment setup.
 

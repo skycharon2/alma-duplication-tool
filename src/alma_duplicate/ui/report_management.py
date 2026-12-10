@@ -2,14 +2,13 @@
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 import json
-import os
 import re
 from secrets import compare_digest, token_hex
 
 import click
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 from itsdangerous import BadData, URLSafeTimedSerializer
-from sqlalchemy import case, func, literal, or_, select, union_all
+from sqlalchemy import case, func, literal, or_, select, tuple_, union_all
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
@@ -21,26 +20,81 @@ from alma_duplicate.persistence.models import (
 )
 
 
-def _trash_match(parent):
+REPORT_LIFETIME = timedelta(days=7)
+TRASH_LIFETIME = timedelta(hours=24)
+
+
+def _identity(parent):
     columns = parent.c
     if parent is browser_reports:
-        kind = case((columns.batch_id.is_not(None), 'BATCH'), else_='REPORT')
-        identity = func.coalesce(columns.batch_id, columns.assessment_group_id, columns.id)
-    else:
-        kind, identity = 'BATCH', columns.id
+        return (columns.owner_digest,
+                case((columns.batch_id.is_not(None), 'BATCH'), else_='REPORT'),
+                func.coalesce(columns.batch_id, columns.assessment_group_id, columns.id))
+    return columns.owner_digest, literal('BATCH'), columns.id
+
+
+def _trash_match(parent):
+    owner, kind, identity = _identity(parent)
     trash = browser_assessment_trash.c
-    return ((trash.owner_digest == columns.owner_digest)
-            & (trash.assessment_kind == kind) & (trash.assessment_id == identity))
+    return ((trash.owner_digest == owner) & (trash.assessment_kind == kind)
+            & (trash.assessment_id == identity))
+
+
+def _creation_rows():
+    # A grouped submission expires with its earliest saved member, including
+    # children published before their completed batch manifest.
+    def dates(parent):
+        owner, kind, identity = _identity(parent)
+        return select(owner.label('owner'), kind.label('kind'),
+                      identity.label('identity'), parent.c.created_at)
+
+    return union_all(dates(browser_reports), dates(browser_batches)).subquery()
+
+
+def _old_assessments(now):
+    rows = _creation_rows().c
+    return select(rows.owner, rows.kind, rows.identity).where(rows.created_at <= now - REPORT_LIFETIME)
+
+
+def _created_at(db, owner, kind, identity):
+    rows = _creation_rows().c
+    created = db.scalar(select(func.min(rows.created_at)).where(
+        rows.owner == owner, rows.kind == kind.upper(), rows.identity == identity))
+    return _utc(created) if created is not None else None
+
+
+def _trash_expired(trash, now):
+    # Existing trash records may have a longer deadline under an older policy.
+    return or_(trash.purge_after <= now, trash.deleted_at <= now - TRASH_LIFETIME)
+
+
+def _within_lifetime(parent, now):
+    owner, kind, identity = _identity(parent)
+    rows = _creation_rows().c
+    return ~select(rows.identity).where(
+        rows.owner == owner, rows.kind == kind, rows.identity == identity,
+        rows.created_at <= now - REPORT_LIFETIME,
+    ).correlate(parent).exists()
+
+
+def _in_trash(parent, *conditions):
+    return select(browser_assessment_trash.c.assessment_id).where(
+        _trash_match(parent), *conditions).correlate(parent).exists()
 
 
 def assessment_is_active(parent):
-    return ~select(browser_assessment_trash.c.assessment_id).where(
-        _trash_match(parent)).correlate(parent).exists()
+    return _within_lifetime(parent, datetime.now(timezone.utc)) & ~_in_trash(parent)
 
 
 def _storage_rows(db, owner, *, groups=None, batch_ids=None):
     reports, batches = browser_reports, browser_batches
     links, snapshots = assessment_input_links, assessment_input_snapshots
+
+    now = datetime.now(timezone.utc)
+
+    def retained(parent):
+        return _within_lifetime(parent, now) & ~_in_trash(
+            parent, _trash_expired(browser_assessment_trash.c, now))
 
     def with_upload(parent, parent_link):
         return parent.outerjoin(links, parent_link == parent.c.id).outerjoin(
@@ -48,11 +102,11 @@ def _storage_rows(db, owner, *, groups=None, batch_ids=None):
 
     report_rows = select(case((reports.c.batch_id.is_not(None), 'BATCH'), else_='REPORT'),
                func.coalesce(reports.c.batch_id, reports.c.assessment_group_id, reports.c.id),
-               assessment_is_active(reports), reports.c.artifact_manifest, snapshots.c.upload
-        ).select_from(with_upload(reports, links.c.report_id)).where(reports.c.owner_digest == owner)
-    batch_rows = select(literal('BATCH'), batches.c.id, assessment_is_active(batches), literal(None),
+               ~_in_trash(reports), reports.c.artifact_manifest, snapshots.c.upload
+        ).select_from(with_upload(reports, links.c.report_id)).where(reports.c.owner_digest == owner, retained(reports))
+    batch_rows = select(literal('BATCH'), batches.c.id, ~_in_trash(batches), literal(None),
                snapshots.c.upload
-        ).select_from(with_upload(batches, links.c.batch_id)).where(batches.c.owner_digest == owner)
+        ).select_from(with_upload(batches, links.c.batch_id)).where(batches.c.owner_digest == owner, retained(batches))
     if groups is not None:
         report_rows = report_rows.where(or_(
             reports.c.batch_id.in_(batch_ids),
@@ -132,8 +186,11 @@ def _utc(timestamp):
 
 def _trash_snapshot(db, owner):
     trash = browser_assessment_trash.c
+    now = datetime.now(timezone.utc)
     entries = db.execute(select(trash.assessment_kind, trash.assessment_id, trash.deleted_at)
-        .where(trash.owner_digest == owner)
+        .where(trash.owner_digest == owner, ~_trash_expired(trash, now),
+               tuple_(trash.owner_digest, trash.assessment_kind, trash.assessment_id)
+               .not_in(_old_assessments(now)))
         .order_by(trash.assessment_kind, trash.assessment_id)).all()
     identity = [(kind, entry_id, _utc(deleted_at).isoformat())
                 for kind, entry_id, deleted_at in entries]
@@ -173,7 +230,7 @@ def _remove_trash(db, owner, kind, assessment_id, *, cutoff=None):
         trash.c.assessment_id == assessment_id,
     )
     if cutoff is not None:
-        statement = statement.where(trash.c.purge_after <= cutoff)
+        statement = statement.where(_trash_expired(trash.c, cutoff))
     return db.scalar(statement.returning(trash.c.assessment_id))
 
 
@@ -224,37 +281,43 @@ def purge_assessment(db, owner, kind, assessment_id, insert):
 
 
 def register_report_management(app, engine, current_owner):
-    days = app.config.get('REPORT_TRASH_RETENTION_DAYS')
-    if days is None:
-        days = int(os.environ.get('ALMA_REPORT_TRASH_RETENTION_DAYS', '7'))
-    if type(days) is not int or days < 1:
-        raise ValueError('REPORT_TRASH_RETENTION_DAYS must be a positive integer')
-    retention = timedelta(days=days)
     routes = Blueprint('report_management', __name__)
     insert = sqlite_insert if engine.dialect.name == 'sqlite' else pg_insert
 
-    @app.cli.command('purge-expired-browser-assessments')
-    @click.option('--limit', type=click.IntRange(1, 500), default=100, show_default=True)
-    def purge_expired_browser_assessments(limit):
-        """Permanently delete expired trash entries and enqueue their files."""
-        cutoff = datetime.now(timezone.utc)
+    def purge_due_batch(cutoff, limit):
         trash = browser_assessment_trash.c
+        due = _old_assessments(cutoff).union(select(
+            trash.owner_digest, trash.assessment_kind, trash.assessment_id,
+        ).where(_trash_expired(trash, cutoff)))
         with engine.connect() as db:
-            candidates = db.execute(select(
-                trash.owner_digest, trash.assessment_kind, trash.assessment_id,
-            ).where(trash.purge_after <= cutoff).order_by(
-                trash.purge_after, trash.owner_digest, trash.assessment_kind, trash.assessment_id,
-            ).limit(limit)).all()
+            candidates = db.execute(due.limit(limit)).all()
         removed = 0
-        for owner, kind, assessment_id in candidates:
+        for owner, kind, identity in candidates:
             kind = kind.lower()
             with transaction(engine) as db:
-                target = _lock_assessment(db, owner, kind, assessment_id, group=True)
-                if _remove_trash(db, owner, kind, assessment_id, cutoff=cutoff) is not None:
+                target = _lock_assessment(db, owner, kind, identity, group=True)
+                created = _created_at(db, owner, kind, identity)
+                expired = created is not None and created + REPORT_LIFETIME <= cutoff
+                deleted = _remove_trash(db, owner, kind, identity, cutoff=None if expired else cutoff)
+                if expired or deleted is not None:
                     if target is not None:
-                        purge_assessment(db, owner, kind, assessment_id, insert)
+                        purge_assessment(db, owner, kind, identity, insert)
                     removed += 1
-        click.echo(f'Expired trash entries removed: {removed}. Run file cleanup to reclaim storage.')
+        return removed
+
+    @app.cli.command('purge-expired-browser-assessments')
+    @click.option('--limit', type=click.IntRange(1, 500), default=100, show_default=True)
+    @click.option('--drain', is_flag=True, help='Process all assessments due at startup.')
+    def purge_expired_browser_assessments(limit, drain):
+        """Expire saved assessments and enqueue their files for cleanup."""
+        cutoff = datetime.now(timezone.utc)
+        total = 0
+        while True:
+            removed = purge_due_batch(cutoff, limit)
+            total += removed
+            if not drain or not removed:
+                break
+        click.echo(f'Expired assessments removed: {total}. Run file cleanup to reclaim storage.')
 
     @app.context_processor
     def trash_token():
@@ -283,14 +346,20 @@ def register_report_management(app, engine, current_owner):
             case((representative.c.overview['show_in_history'].as_boolean().is_(True), 0), else_=1),
             representative.c.created_at, representative.c.id,
         ).limit(1).correlate(trash).scalar_subquery()
+        now = datetime.now(timezone.utc)
+        dates = _creation_rows().c
+        created = select(func.min(dates.created_at)).where(
+            dates.owner == trash.c.owner_digest, dates.kind == trash.c.assessment_kind,
+            dates.identity == trash.c.assessment_id).correlate(trash).scalar_subquery()
         with engine.connect() as db:
             rows = db.execute(select(
-                trash.c.assessment_kind, trash.c.assessment_id, trash.c.deleted_at, trash.c.purge_after,
+                created.label('created'), trash.c.assessment_kind, trash.c.assessment_id, trash.c.deleted_at, trash.c.purge_after,
                 report.c.id, report.c.overview, batch.c.id, batch.c.manifest,
             ).select_from(trash.outerjoin(report, report.c.id == first_report).outerjoin(
                 batch, (trash.c.assessment_kind == 'BATCH') & (batch.c.id == trash.c.assessment_id)
                 & (batch.c.owner_digest == trash.c.owner_digest),
-            )).where(trash.c.owner_digest == current_owner(),
+            )).where(trash.c.owner_digest == current_owner(), ~_trash_expired(trash.c, now),
+                     created > now - REPORT_LIFETIME,
                      or_(report.c.id.is_not(None), batch.c.id.is_not(None))
             ).order_by(trash.c.deleted_at.desc(), trash.c.assessment_kind, trash.c.assessment_id
             ).offset((page - 1) * page_size).limit(page_size + 1)).all()
@@ -302,13 +371,14 @@ def register_report_management(app, engine, current_owner):
         if page > 1 and not rows:
             abort(404)
         entries = []
-        for category, assessment_id, deleted_at, purge_after, report_id, overview, batch_id, manifest in rows[:page_size]:
+        for created_at, category, assessment_id, deleted_at, purge_after, report_id, overview, batch_id, manifest in rows[:page_size]:
             if manifest is not None:
                 kind, entry_id, payload = 'batch', batch_id, manifest
             else:
                 kind, entry_id, payload = 'report', report_id, overview
             entries.append(dict(name=_assessment_name(kind, payload), kind=kind,
-                                id=entry_id, deleted_at=_utc(deleted_at), purge_after=_utc(purge_after),
+                                id=entry_id, deleted_at=_utc(deleted_at), purge_after=min(_utc(purge_after), _utc(created_at) + REPORT_LIFETIME,
+                                                _utc(deleted_at) + TRASH_LIFETIME),
                                 saved_bytes=sizes.get((category, assessment_id))))
         return render_template('report_trash.html', entries=entries, page=page,
                                has_next=len(rows) > page_size)
@@ -320,8 +390,7 @@ def register_report_management(app, engine, current_owner):
             abort(404)
         with engine.connect() as db:
             usage = _storage_usage(db, owner)
-        return render_template('report_storage.html', usage=usage, display_bytes=_display_bytes,
-                               retention_days=days)
+        return render_template('report_storage.html', usage=usage, display_bytes=_display_bytes)
 
     @routes.get('/reports/manage/<kind>/<entry_id>/purge')
     def confirm_purge(kind, entry_id):
@@ -334,10 +403,12 @@ def register_report_management(app, engine, current_owner):
         else:
             abort(404)
         trash = browser_assessment_trash
+        now = datetime.now(timezone.utc)
         with engine.connect() as db:
             row = db.execute(query.add_columns(trash.c.deleted_at).select_from(
                 parent.join(trash, _trash_match(parent))).where(
                 parent.c.id == entry_id, parent.c.owner_digest == current_owner(),
+                _within_lifetime(parent, now), ~_trash_expired(trash.c, now),
             )).first()
         if row is None:
             abort(404)
@@ -443,6 +514,12 @@ def register_report_management(app, engine, current_owner):
         flash('Display name updated.', 'report-management')
         return redirect(url_for('report_index'), code=303)
 
+    def trash_deadline(db, owner, kind, identity, now):
+        deadline = _created_at(db, owner, kind, identity) + REPORT_LIFETIME
+        if deadline <= now:
+            abort(404)
+        return min(deadline, now + TRASH_LIFETIME)
+
     @routes.post('/reports/manage/trash-selected')
     def trash_selected():
         require_csrf()
@@ -480,7 +557,7 @@ def register_report_management(app, engine, current_owner):
             db.execute(insert(trash).on_conflict_do_nothing(
                 index_elements=list(trash.primary_key.columns)), [
                 dict(owner_digest=owner, assessment_kind=kind.upper(), assessment_id=entry_id,
-                     deleted_at=now, purge_after=now + retention)
+                     deleted_at=now, purge_after=trash_deadline(db, owner, kind, entry_id, now))
                 for kind, entry_id in sorted(targets)
             ])
         flash('Selected assessments moved to trash.', 'report-management')
@@ -506,9 +583,15 @@ def register_report_management(app, engine, current_owner):
             if action == 'trash':
                 now = datetime.now(timezone.utc)
                 db.execute(insert(trash).values(
-                    **key, deleted_at=now, purge_after=now + retention,
+                    **key, deleted_at=now, purge_after=trash_deadline(db, owner, kind, assessment_id, now),
                 ).on_conflict_do_nothing(index_elements=list(trash.primary_key.columns)))
             else:
+                if action == 'restore':
+                    now = datetime.now(timezone.utc)
+                    trash_deadline(db, owner, kind, assessment_id, now)
+                    if db.scalar(select(trash.c.assessment_id).filter_by(**key).where(
+                            _trash_expired(trash.c, now))) is not None:
+                        abort(404)
                 removed = _remove_trash(db, owner, kind, assessment_id)
                 if action == 'purge':
                     if removed is None:

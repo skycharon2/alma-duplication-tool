@@ -1,5 +1,5 @@
 [Unit]
-Description=Expire ALMA browser trash and reclaim unreferenced files
+Description=Expire ALMA saved browser assessments and reclaim unreferenced files
 Wants=network-online.target
 After=network-online.target
 

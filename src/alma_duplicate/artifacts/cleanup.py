@@ -10,11 +10,15 @@ from alma_duplicate.persistence.models import (
 )
 
 
-def drain_browser_artifact_cleanup(engine, store, limit):
+def drain_browser_artifact_cleanup(engine, store, limit, *, attempted_before=None):
     """Process one bounded batch. Referenced files and failures stay queued."""
     queue = browser_artifact_cleanup
     with transaction(engine) as db:
-        jobs = db.execute(select(queue.c.storage_key, queue.c.kind).order_by(
+        query = select(queue.c.storage_key, queue.c.kind)
+        if attempted_before is not None:
+            query = query.where(queue.c.last_attempt_at.is_(None)
+                                | (queue.c.last_attempt_at < attempted_before))
+        jobs = db.execute(query.order_by(
             queue.c.last_attempt_at.asc().nulls_first(), queue.c.created_at, queue.c.storage_key,
         ).limit(limit).with_for_update(skip_locked=True)).all()
         if not jobs:
@@ -51,9 +55,18 @@ def drain_browser_artifact_cleanup(engine, store, limit):
 def register_browser_artifact_cleanup(app, engine, store):
     @app.cli.command('cleanup-browser-artifacts')
     @click.option('--limit', type=click.IntRange(1, 500), default=100, show_default=True)
-    def cleanup_browser_artifacts(limit):
+    @click.option('--drain', is_flag=True, help='Process all queued files, trying each once per run.')
+    def cleanup_browser_artifacts(limit, drain):
         """Process queued files whose database references have been removed."""
-        removed, referenced, failed = drain_browser_artifact_cleanup(engine, store, limit)
+        started = datetime.now(timezone.utc)
+        removed = referenced = failed = 0
+        while True:
+            counts = drain_browser_artifact_cleanup(engine, store, limit, attempted_before=started)
+            removed += counts[0]
+            referenced += counts[1]
+            failed += counts[2]
+            if not drain or sum(counts) < limit:
+                break
         click.echo(f'Removed {removed}. Still referenced {referenced}. Failed {failed}.')
         if failed:
             raise click.ClickException('Failed files remain queued for retry.')

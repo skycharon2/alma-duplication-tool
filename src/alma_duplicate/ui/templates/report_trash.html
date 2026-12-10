@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="page-heading report-library-heading">
-  <div><h1>Trash</h1><p>Restore assessments here while they are available. Scheduled cleanup may permanently delete them once their deadlines pass.</p></div>
+  <div><h1>Trash</h1><p>Restore an assessment within 24 hours of moving it to Trash and within 7 days of its creation.</p></div>
   <div class="report-library-actions">
     <a class="button" href="{{ url_for('report_index') }}">Existing reports</a>
     {% if entries %}<a class="report-library-secondary report-purge-link" href="{{ url_for('report_management.empty_trash') }}">Empty trash</a>{% endif %}

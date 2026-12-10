@@ -43,6 +43,6 @@ esac
     )
     assert result.returncode == expected, result.stderr
     assert result.stdout.splitlines() == [
-        '-m flask --app alma_duplicate.ui.app:create_app purge-expired-browser-assessments',
-        '-m flask --app alma_duplicate.ui.app:create_app cleanup-browser-artifacts',
+        '-m flask --app alma_duplicate.ui.app:create_app purge-expired-browser-assessments --drain',
+        '-m flask --app alma_duplicate.ui.app:create_app cleanup-browser-artifacts --drain',
     ]

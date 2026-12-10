@@ -122,5 +122,5 @@
   {% if history_next %}<a class="button" href="{{ url_for('report_index', older=history_next, q=history_search or none, kind=history_kind or none) }}">Older reports</a>{% endif %}
 </nav>
 {% endif %}
-<p class="report-retention-note">{% if browser_persistent %}Saved reports are private to this browser. Keep this site’s cookie to reopen them after a restart.{% else %}Browser reports are temporary: up to {{ '%g'|format(retention_hours) }} hours, and may be removed sooner on restart or when storage is full. Download important reports from their report page.{% endif %}</p>
+<p class="report-retention-note">{% if browser_persistent %}Saved reports are private to this browser and expire 7 days after creation. Trash is kept for up to 24 hours within that period.{% else %}Browser reports are temporary: up to {{ '%g'|format(retention_hours) }} hours, and may be removed sooner on restart or when storage is full. Download important reports from their report page.{% endif %}</p>
 {% endblock %}

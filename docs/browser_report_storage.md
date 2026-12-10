@@ -45,9 +45,8 @@ session.
 
 Completed batches persist as a whole after execution. Uploaded forms and
 in-progress assessments remain process-local and are interrupted by a restart.
-Database mode uses the existing report-size limit during staging. Saved files
-and metadata accumulate until the deployment operator removes them. Plan
-storage and backups accordingly.
+Database mode uses the existing report-size limit during staging. The hourly cleanup job reclaims expired metadata and files. Enable it on the
+server as described below.
 
 New browser reports compress inspection files of at least 64 KiB on disk.
 The download still serves the original JSON bytes. Storage usage shows the
@@ -152,9 +151,8 @@ Each assessment also shows the size of its saved files in **Existing reports**
 and **Trash**. Batch sizes include all target reports and the saved source list.
 Files shared by multiple assessments count once per row, so row sizes can
 add up to more than the browser total.
-The overview also shows the configured retention period for new Trash
-entries. Persistent browser storage currently has no per-browser quota.
-Each existing Trash entry retains the deadline set when it was moved.
+Saved assessments expire seven days after creation. A group or batch uses
+the earliest creation time among its saved members and batch record.
 
 Migration `0006_browser_assessment_trash` adds a browser-owned trash record
 for each batch or standalone assessment placed in trash. All reports generated
@@ -168,11 +166,11 @@ artifacts are retained. Database mode provides CSRF-protected POST endpoints
 for moving browser-owned assessments to trash and restoring them. Moving
 a batch always applies to its child reports. Repeated requests leave the
 existing trash timestamp and retention deadline intact if already trashed.
-The planned retention defaults to seven days and can be configured with
-`ALMA_REPORT_TRASH_RETENTION_DAYS`. Each entry keeps the deadline assigned
-when it entered Trash. **Trash** shows that deadline in UTC. An entry can
-still be restored while it is present, including after its deadline if the
-operator's scheduled cleanup has yet to process it.
+Trash closes 24 hours after deletion or at the original seven-day deadline,
+whichever comes first. The same limits apply to records saved before this policy
+was introduced, including trash with a previously assigned longer deadline.
+Trash shows the effective deadline in UTC. Access and restore stop at expiry.
+Scheduled cleanup removes the records and reclaims unreferenced files.
 
 In **Existing reports**, choose **Move to trash** next to an assessment.
 Open **Trash** from the same page, then choose **Restore** to return the
@@ -211,11 +209,11 @@ python -m flask --app alma_duplicate.ui.app:create_app cleanup-browser-artifacts
 
 The first command processes up to 100 due assessments by default and
 rechecks each deadline in the same transaction that removes the assessment.
-If a browser restores an assessment before that transaction takes the lock,
-the command skips it. Moving the restored assessment back to Trash starts
-a fresh retention period.
+Both active history and trash are eligible. Restoring during the recovery window
+keeps the original seven-day deadline.
 The second processes up to 100 queued file paths. Each command supports
-`--limit`. The application itself does not schedule these commands.
+`--limit`. The timer passes `--drain` to process successive batches. Each queued
+file is attempted once per scheduled run. The application itself does not schedule these commands.
 
 #### Optional Linux systemd timer
 
@@ -242,7 +240,7 @@ the repository root:
 ```bash
 sudo install -m 0644 deploy/systemd/alma-browser-cleanup.service /etc/systemd/system/
 sudo install -m 0644 deploy/systemd/alma-browser-cleanup.timer /etc/systemd/system/
-sudo systemd-analyze verify +  /etc/systemd/system/alma-browser-cleanup.service +  /etc/systemd/system/alma-browser-cleanup.timer
+sudo systemd-analyze verify /etc/systemd/system/alma-browser-cleanup.service /etc/systemd/system/alma-browser-cleanup.timer
 sudo systemctl daemon-reload
 sudo systemctl enable --now alma-browser-cleanup.timer
 sudo systemctl list-timers alma-browser-cleanup.timer
