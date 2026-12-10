@@ -69,7 +69,7 @@ window.initializeMosaicPreview = form => {
     canvas.width=width*dpr;canvas.height=height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
     ctx.font='12px system-ui';ctx.fillStyle='#496879';
     if(!points.length){ctx.textAlign='center';ctx.fillText('Your pointing pattern will appear here',width/2,height/2);ctx.textAlign='left';return;}
-    if(projected.some(p=>!p)){status.textContent='This list spans the projection antipode. Review the coordinate table.';return;}
+    if(projected.some(p=>!p)){status.textContent='These pointings span too much sky for this map projection. Open View coordinates to inspect their positions.';return;}
     const freq=options.find(o=>o.id===select.value)?.f, diameter=value('mosaic_array')==='7m'?7:12;
     const beam=freq?radius(freq,diameter):0;
     // Do not render unphysical all-sky circles from an invalid preview frequency.
@@ -86,7 +86,7 @@ window.initializeMosaicPreview = form => {
     projected.forEach((p,i)=>{const [x,y]=px(p);ctx.fillStyle='#134d69';ctx.beginPath();ctx.arc(x,y,3,0,2*Math.PI);ctx.fill();if(points.length<=100){ctx.fillText(String(i+1),x+6,y-6);}});
     ctx.fillStyle='#345c70';ctx.fillText('N ↑   E ←',12,20);
     const bar=80/scale;ctx.strokeStyle='#345c70';ctx.beginPath();ctx.moveTo(14,height-22);ctx.lineTo(94,height-22);ctx.stroke();ctx.fillText(`${bar.toPrecision(3)}″ (map centre)`,14,height-30);
-    status.textContent=`${points.length} pointings · ICRS · ${((centre[0]+360)%360).toFixed(6)}°, ${centre[1].toFixed(6)}°`+(validBeam?` · HPBW ${(validBeam*2).toPrecision(5)}″ at ${freq.toPrecision(6)} GHz`:' · Enter a valid SKY frequency, or REST frequency and z, to show beams.');
+    status.textContent=`${points.length} pointings · Map centre (ICRS) · ${((centre[0]+360)%360).toFixed(6)}°, ${centre[1].toFixed(6)}°`+(validBeam?` · Beam diameter ${(validBeam*2).toPrecision(5)}″ at ${freq.toPrecision(6)} GHz`:(options.length?' · Select a preview frequency to show beam circles.':' · Add a SKY frequency, or a REST frequency with redshift, to preview the beams.'));
     const summary=form.querySelector('[data-summary=position]');if(summary)summary.textContent=`${points.length} imported pointings · ICRS`;
   }
   select.addEventListener('change',()=>{autoFrequency=false;draw();});

@@ -2,17 +2,20 @@
 <div class="section-title"><h2>Mosaic positions</h2><button type="button" class="field-help-button" popovertarget="mosaic-positions-help" aria-label="Help with Mosaic pointings">?</button></div>
 <div id="mosaic-positions-help" class="queue-status-panel" popover="auto" role="dialog" aria-label="Mosaic pointing and preview details">
 <button type="button" class="queue-popover-close" popovertarget="mosaic-positions-help" popovertargetaction="hide" aria-label="Close pointing details">×</button>
-<h3>Preparing a mosaic</h3>
-<p><strong>Which file do I need?</strong><br>In the ALMA Observing Tool (OT), export the complete pointing list using Absolute coordinates. Choose Sexagesimal, Degrees or Radians. Relative offsets alone cannot locate a pointing on the sky.</p>
-<p><strong>What does the map show?</strong><br>Each centre marks one uploaded ICRS position. Select a preview frequency to draw the proposed antenna’s half-power beam around each centre. North is up and east is left. Drag to pan or scroll to zoom.</p>
+<h3>Import your mosaic pointings</h3>
+<ol class="mosaic-help-steps">
+<li>In the ALMA Observing Tool (OT), export the complete pointing list with <strong>Absolute</strong> coordinates. Choose Sexagesimal, Degrees or Radians and keep the exported column headings.</li>
+<li>Choose the exported TXT or CSV file. Each row supplies the sky position of one pointing. If your file contains offsets, export it again with Absolute selected.</li>
+<li>Check the pointing centres on the map. To draw beam circles, enter an observing frequency in Scientific requirements, then choose it under Preview frequency.</li>
+</ol>
 <details><summary>How beam size is calculated</summary><p>The half-power beam width is 1.13 λ / D, where λ is the observing wavelength and D is the antenna diameter. Each circle has half that width as its radius. For a REST frequency, the preview uses the supplied redshift to find the observing frequency.</p><p>The circles illustrate your proposed footprint. The assessment checks candidate coverage separately.</p></details>
 </div>
 <div class="mosaic-import-layout{% if not mosaic_preview %} mosaic-awaiting-file{% endif %}"><div class="mosaic-import-controls">
 {% for field in ('mosaic_fixed_icrs', 'mosaic_complete') if field in values %}
 <input type="hidden" name="{{ field }}" value="{{ values[field] }}">
 {% endfor %}
-<div><label for="ot_pointings">OT absolute pointings file</label><input id="ot_pointings" name="ot_pointings" type="file" accept=".txt,.csv,text/plain,text/csv" aria-describedby="pointings-file-hint"><p id="pointings-file-hint" class="field-note">.txt or .csv · 1 MiB request limit</p></div>
-<div><label for="mosaic_array">Proposed antenna array</label><select id="mosaic_array" name="mosaic_array"><option value="12m" {% if values.get('mosaic_array', '12m') == '12m' %}selected{% endif %}>12 m</option><option value="7m" {% if values.get('mosaic_array') == '7m' %}selected{% endif %}>7 m (ACA)</option></select></div>
+<div><label for="ot_pointings">Pointing list from the Observing Tool</label><input id="ot_pointings" name="ot_pointings" type="file" accept=".txt,.csv,text/plain,text/csv" aria-describedby="pointings-file-hint"><p id="pointings-file-hint" class="field-note">Export all pointing centres in Absolute coordinates. Use a TXT or CSV file within the 1 MiB request limit.</p></div>
+<div><label for="mosaic_array">Proposed antenna array</label><select aria-describedby="mosaic-array-hint" id="mosaic_array" name="mosaic_array"><option value="12m" {% if values.get('mosaic_array', '12m') == '12m' %}selected{% endif %}>12 m</option><option value="7m" {% if values.get('mosaic_array') == '7m' %}selected{% endif %}>7 m (ACA)</option></select><p class="field-note" id="mosaic-array-hint">Choose the dish diameter in your proposal. It sets the beam size shown at each pointing.</p></div>
 <p class="field-note mosaic-file-note" role="status" data-upload-status></p>
 {% if config.REPORT_STORAGE == 'database' %}<p class="field-note mosaic-file-note">Saving the assessment keeps a private copy of the OT file, even after you remove its preview.</p>{% endif %}
 <button class="button" type="submit" name="action" value="preview-pointings">{{ 'Replace pointings' if mosaic_preview else 'Upload pointings' }}</button>
@@ -29,7 +32,7 @@
 
 </div>{% endif %}
 </div><div class="mosaic-map-panel"{% if not mosaic_preview %} hidden{% endif %}>
-<div class="mosaic-map-toolbar"><label>Preview frequency<select data-preview-frequency><option value="">Pointing centres only</option></select></label><button type="button" class="button" data-preview-reset>Reset view</button></div>
+<h3 class="mosaic-map-heading">Pointing preview</h3><div class="mosaic-map-toolbar"><label>Preview frequency<select data-preview-frequency><option value="">Pointing centres only</option></select></label><button type="button" class="button" data-preview-reset>Reset view</button></div>
 <div class="mosaic-map-stack" data-mosaic-map-stack>
 <canvas data-mosaic-canvas width="600" height="400" tabindex="0" aria-label="Proposed pointing map. Use plus and minus to zoom; arrow keys to pan."></canvas>
 <div id="mosaic-aladin" data-mosaic-aladin data-aladin-module="{{ url_for('static', filename='vendor/aladin-lite/3.8.2/aladin.js') }}" aria-label="Aladin reference sky with proposed pointing centres and HPBW circles"></div>

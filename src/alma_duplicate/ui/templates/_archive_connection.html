@@ -8,7 +8,7 @@
 <div id="archive-connection-popover" class="archive-status-panel archive-connection-panel" popover="auto" role="dialog" aria-labelledby="archive-connection-title">
   <button type="button" class="archive-popover-close" popovertarget="archive-connection-popover" popovertargetaction="hide" aria-label="Close Archive connection details">×</button>
   <h3 id="archive-connection-title">Archive connection</h3>
-  {% if geometry == 'MOSAIC' %}<p>Archive searches the footprint of the imported pointings using TAP metadata.</p>{% endif %}
+  {% if geometry == 'MOSAIC' %}<p>Archive compares your uploaded pointing centres with the sky footprint recorded for each candidate observation.</p>{% endif %}
 <p class="archive-panel-intro">Use Automatic to search the ALMA Science Archive through its regional mirrors.</p>
   <dl class="archive-connection-state"><div><dt>Connection status</dt><dd>Not checked</dd></div></dl>
   <p class="archive-panel-caption">Connection starts when you run the assessment.</p>

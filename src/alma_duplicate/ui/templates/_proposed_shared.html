@@ -82,7 +82,7 @@
 {% if target_kind != 'FIXED' %}<details><summary>Retained coordinates</summary>{% endif %}
 {% if geometry != 'MOSAIC' %}
 <p class="position-caption">Pointing centre <span>ICRS</span></p><div class="form-pair"><div class="coordinate-control"><div>{{ input('ra', 'Right ascension') }}</div><div>{{ select('ra_format', 'RA format', ['DEG','HMS'], 'DEG') }}</div></div><div class="coordinate-control"><div>{{ input('dec', 'Declination') }}</div><div>{{ select('dec_format', 'Dec format', ['DEG','DMS'], 'DEG') }}</div></div></div>
-{% else %}<p class="field-note">In Mosaic positions below, upload the pointing centres for your target. Each row supplies one fixed ICRS position.</p>{% for key in ['ra','dec','ra_format','dec_format'] %}{% if key in values %}<input type="hidden" name="{{ key }}" value="{{ values[key] }}">{% endif %}{% endfor %}{% endif %}
+{% else %}{% for key in ['ra','dec','ra_format','dec_format'] %}{% if key in values %}<input type="hidden" name="{{ key }}" value="{{ values[key] }}">{% endif %}{% endfor %}{% endif %}
 {% if target_kind != 'FIXED' %}</details>{% endif %}
 
 
@@ -174,7 +174,7 @@
 </section>
 {% endif %}
 {% include '_purpose_rules.html' %}
-<section id="search"><div class="section-title"><h2>Data sources</h2>{{ help('sources', 'data sources') }}</div>
+<section id="search"><div class="section-title"><h2>Data sources</h2>{{ help('mosaic_sources' if geometry == 'MOSAIC' else 'sources', 'data sources') }}</div>
 <div class="form-pair">
 <fieldset id="sources" class="choice-group"><legend>Sources</legend><div class="inline-choices">{% block source_choices scoped %}{% endblock %}</div>{{ messages('sources') }}</fieldset></div>
 <p class="field-note{% if geometry == 'MOSAIC' %} sr-only{% endif %}">Archive: {{ 'live' if configured.archive_kind == 'LIVE' else ('replay' if configured.archive_kind == 'REPLAY' else 'not configured') }} · Queue CSV: {{ 'managed snapshot' if configured.managed_queue_root else ('available' if configured.queue_csv else 'not configured') }}. Sources are accessed when you run the assessment.</p>
@@ -236,7 +236,7 @@
 {% if result %}
 <div class="validation-facts"><p>Input valid: <strong>{{ 'Yes' if result.is_valid else 'No' }}</strong></p>
 <p>Search readiness: <strong>{{ ('READY' if mosaic_ready else 'NOT_READY') if geometry == 'MOSAIC' and target_kind == 'FIXED' else result.search_readiness.value }}</strong></p>
-<p>{% if geometry == 'MOSAIC' %}Mosaic execution requires a valid request, retained OT pointings and live Archive configuration.{% else %}Can search: <strong>{{ 'Yes' if result.can_search else 'No' }}</strong>{% endif %}</p></div>
+<p>{% if geometry == 'MOSAIC' %}To run the mosaic check, import a valid pointing list and select an available source. Archive requires a live connection. Queue uses the configured CSV.{% else %}Can search: <strong>{{ 'Yes' if result.can_search else 'No' }}</strong>{% endif %}</p></div>
 <p class="field-note">Readiness describes the input only. It is not a duplication verdict.</p>
 <div id="validation-current">
 {% for category, heading in [('ERROR', 'Correct these inputs'), ('MISSING', 'Missing information')] %}

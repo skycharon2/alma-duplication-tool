@@ -82,7 +82,7 @@
       if (loading || !valid()) return;
       loading = true;
       retry.hidden = true;
-      status.textContent = 'Loading local Aladin and DSS reference imagery… Geometry remains available.';
+      status.textContent = 'Loading the DSS sky image. You can already inspect the pointing pattern.';
       try {
         A = await root.AlmaSkyRuntime.load(holder.dataset.aladinModule);
         if (!valid()) return;
@@ -107,14 +107,14 @@
         stack.classList.add('mosaic-sky-active');
         toggle.hidden = false;
         toggle.textContent = 'Geometry only';
-        status.textContent = 'DSS reference layer ready · cyan centres / red proposed HPBW circles. '
+        status.textContent = 'Cyan crosses mark your pointing centres on the DSS sky image. A selected frequency adds red half-power beam circles. '
           + 'If image tiles remain blank, use Geometry only.';
       } catch (error) {
         console.warn('Mosaic sky layer unavailable; geometry preview retained:', error);
         visible = false;
         stack.classList.remove('mosaic-sky-active');
         retry.hidden = false;
-        status.textContent = 'Reference sky image unavailable. The complete pointing geometry remains visible. Retry or continue assessment. ' + String(error.message || error);
+        status.textContent = 'Sky image unavailable. Your pointing geometry remains visible. Continue the assessment or choose Retry sky image.';
       } finally { loading = false; }
     }
     retry.addEventListener('click', load);

@@ -8,7 +8,7 @@
 <div id="queue-source-popover" class="queue-status-panel" popover="auto" role="dialog" aria-labelledby="queue-source-fallback-title">
   <button type="button" class="queue-popover-close" popovertarget="queue-source-popover" popovertargetaction="hide" aria-label="Close Queue details">×</button>
   <h3 id="queue-source-fallback-title">Queue CSV</h3>
-{% if geometry == 'MOSAIC' %}<p>Queue CSV evaluates Custom Mosaic groups. Rectangle and Single Pointing candidates are excluded. TP is ignored.</p>{% endif %}
+{% if geometry == 'MOSAIC' %}<p>Queue checks planned Custom Mosaic groups against your pointing list. Rectangle mosaics, single pointings and Total Power (TP) are excluded from this Queue check.</p>{% endif %}
   {% if configured.queue_csv %}<p>Run assessment uses the Queue CSV configured on this server. This file has no managed update history.</p>
   {% else %}<p>Queue is unavailable until a CSV file or approved snapshot is configured. You can still select Archive if it is available.</p>{% endif %}
 </div>

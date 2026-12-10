@@ -233,3 +233,21 @@
   font-weight: 400;
   line-height: 1.35;
 }
+
+.mosaic-help-steps { padding-inline-start: 1.4rem; }
+.mosaic-help-steps li + li { margin-top: .6rem; }
+.mosaic-import-controls #pointings-file-hint,
+.mosaic-import-controls #mosaic-array-hint { margin: .4rem 0; max-width: 56ch; }
+.mosaic-import-controls input[type=file] {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px dashed #85a9bc;
+  border-radius: 8px;
+  padding: .5rem;
+  background: #f7fbfd;
+}
+.mosaic-map-panel .mosaic-map-heading { margin: 0 0 .65rem; }
+@media (max-width: 650px) {
+  .mosaic-map-toolbar { flex-wrap: wrap; }
+  .mosaic-map-toolbar label { min-width: min(100%, 12rem); }
+}

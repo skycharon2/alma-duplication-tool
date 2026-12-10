@@ -1,5 +1,6 @@
 {# Dedicated fixed-target Mosaic view; scientific fields stay shared. #}
 {% extends "_proposed_shared.html" %}
+{% block form_heading %}<div class="page-heading proposal-heading"><div><h1>Proposed mosaic observation</h1><p>Import the pointings from your ALMA Observing Tool setup, review their sky positions, then check for overlapping observations.</p></div></div>{% endblock %}
 {% block target_kind_control %}
 <input type="hidden" name="target_kind" value="FIXED">
 <div><label for="mosaic-target-type">Target type</label><input id="mosaic-target-type" type="text" value="Fixed target" readonly></div>
