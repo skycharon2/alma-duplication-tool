@@ -1,7 +1,7 @@
 {% extends "_proposed_shared.html" %}
 {% block title %}Multi-source assessment · ALMA{% endblock %}
 {% block extra_head %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='batch.css') }}"><script defer src="{{ url_for('static', filename='batch-sky.js') }}"></script>{% endblock %}
-{% block form_heading %}<div class="page-heading proposal-heading"><div><h1>Multi-source assessment</h1><p>Independent Single Pointing targets with shared scientific requirements.</p></div></div>{% endblock %}
+{% block form_heading %}<div class="page-heading proposal-heading"><div><h1>Multi-source assessment</h1><p>Upload one row per target. Each pointing is checked separately using the same scientific requirements.</p></div></div>{% endblock %}
 {% block form_metadata %}
 <input type="hidden" name="batch_csrf" value="{{ batch_csrf }}">
 <input type="hidden" name="submission_token" value="{{ submission_token }}">
@@ -10,21 +10,22 @@
 {% block target_input %}
 <section id="observation-type" tabindex="-1"><h2>Source list</h2>
 <input type="hidden" name="target_kind" value="FIXED"><input type="hidden" name="geometry" value="SINGLE_POINTING">
-<div><label for="batch_name">Batch name <span class="field-note">(optional)</span></label>
+<div class="batch-import"><div class="form-pair batch-upload"><div><div class="control-label"><label for="source_list">Source file (CSV or TXT)</label><span hidden data-source-help-trigger>{{ help('source_list', 'source-list format and coordinates') }}</span></div><input type="file" id="source_list" name="source_list" accept=".csv,.txt,text/csv,text/plain" aria-describedby="source-format-help"></div>
+<div><label for="source_format">File format</label><select id="source_format" name="source_format"><option value="auto" {% if values.get('source_format', 'auto') == 'auto' %}selected{% endif %}>Detect from file extension</option><option value="csv" {% if values.get('source_format') == 'csv' %}selected{% endif %}>CSV (comma separated)</option><option value="txt" {% if values.get('source_format') == 'txt' %}selected{% endif %}>TXT (whitespace separated)</option></select></div></div>
+<p id="source-format-help" class="field-note">One fixed ICRS target per row, up to 20 targets. Use UTF-8 and a file of 100 KB or less.</p><p class="field-note">Include <code>name</code>, <code>ra</code> and <code>dec</code>. Add <code>redshift</code> when using REST frequencies.</p>
+</div>
+<div class="batch-name"><label for="batch_name">Batch name <span class="field-note">(optional)</span></label>
 <input id="batch_name" name="batch_name" type="text" maxlength="80" value="{{ values.get('batch_name', '') }}" {% if original_assessment_url %}aria-describedby="batch-name-help"{% endif %}>
 {% if original_assessment_url %}<p class="field-note" id="batch-name-help">Give this new run a name to distinguish it from the original.</p>{% endif %}</div>
 
-<div class="form-pair batch-upload"><div><div class="control-label"><label for="source_list">CSV or TXT source list</label><span hidden data-source-help-trigger>{{ help('source_list', 'source-list format and coordinates') }}</span></div><input type="file" id="source_list" name="source_list" accept=".csv,.txt,text/csv,text/plain" aria-describedby="source-format-help"></div>
-<div><label for="source_format">File format</label><select id="source_format" name="source_format"><option value="auto" {% if values.get('source_format', 'auto') == 'auto' %}selected{% endif %}>From file extension</option><option value="csv" {% if values.get('source_format') == 'csv' %}selected{% endif %}>CSV (comma separated)</option><option value="txt" {% if values.get('source_format') == 'txt' %}selected{% endif %}>TXT (whitespace separated)</option></select></div></div>
-<p id="source-format-help" class="field-note">Up to 20 fixed ICRS targets · UTF-8 · 100 KB maximum. Required columns: <code>name</code>, <code>ra</code>, <code>dec</code>. Optional: <code>redshift</code>.</p>
 {% if config.REPORT_STORAGE == 'database' %}<p class="field-note">Saving the batch keeps a private copy of the file, even after you remove its preview.</p>{% endif %}
-<details id="source-list-guide" class="field-help"><summary>Source-list example and coordinate conventions</summary><div class="help-copy"><h3>CSV example</h3><pre style="overflow-x:auto">name,ra,dec,redshift
+<details id="source-list-guide" class="field-help"><summary>Prepare your source file</summary><div class="help-copy"><p>Start with a header row. Choose CSV for commas or TXT for spaces and tabs.</p><h3>CSV example</h3><pre style="overflow-x:auto">name,ra,dec,redshift
 B0218+357,02:21:05.47,+35:56:13.7,0.685
 PKS1830-211,18:33:39.937,-21:03:39.80,0.886</pre>
-<h3>Coordinates and redshift</h3><p>Decimal coordinates are in degrees. Colon-separated RA uses hours. ICRS RA must be at least 0° and below 360° (or below 24h). Dec can range from −90° to +90°. Sexagesimal minutes and seconds must each be below 60.</p>
-<p>Redshift must be finite and greater than −1. Zero is valid. Negative values indicate a blueshift. Leave the value blank if it is unknown.</p>
+<h3>Coordinates and redshift</h3><p>Use decimal degrees for both coordinates, or enter RA as hours:minutes:seconds and Dec as degrees:minutes:seconds. ICRS RA must be at least 0° and below 360° (or below 24h). Dec can range from −90° to +90°. Sexagesimal minutes and seconds must each be below 60.</p>
+<p>Redshift must be finite and greater than −1. Zero is valid. Negative values indicate a blueshift. For SKY frequencies, you can omit the column. For REST frequencies, supply the redshift for each target.</p>
 <h3>TXT format</h3><p>TXT uses the same header with spaces or tabs between fields. Quote names containing spaces. With a redshift column, use "" for a missing TXT value. Blank lines and full-line # comments are allowed.</p>
-<p>Each target uses its own redshift for REST inputs. SKY inputs are unchanged. Batch validation checks targets independently and does not assess whether they form an executable ALMA Science Goal.</p></div></details>
+<p>Validate input checks each target against your shared settings. Planning an executable ALMA Science Goal requires a separate check.</p></div></details>
 <div class="batch-upload-actions"><button class="button" type="submit" name="action" value="preview-sources">Preview source list</button>{% if preview %}<button class="button" type="submit" name="action" value="remove-sources">Remove source list</button>{% endif %}</div>
 <button type="submit" name="action" value="scope" data-update-scope hidden>Update source selection</button>
 {% if preview %}

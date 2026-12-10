@@ -4,7 +4,7 @@
 <h3 id="rules-{{ purpose }}-title">{{ label }} · Appendix A</h3>
 <p>For the same comparison observation, all of these conditions must hold:</p>
 <ul>
-<li><strong>Position:</strong> {% if geometry == 'MOSAIC' %}more than half of your uploaded pointing centres must fall within the candidate’s half-power coverage. For example, 3 of 4 centres pass this condition. Exactly 2 of 4 do not.{% else %}the proposed single pointing lies within the comparison observation's half-power beam.{% endif %}</li>
+<li><strong>Position:</strong> {% if geometry == 'MOSAIC' %}more than half of your uploaded pointing centres must fall within the candidate’s half-power coverage. For example, 3 of 4 centres pass this condition. Exactly 2 of 4 do not.{% else %}{% if batch_entry %}each target is checked separately. Its{% else %}the proposed{% endif %} single pointing lies within the comparison observation's half-power beam.{% endif %}</li>
 <li><strong>Angular resolution:</strong> the proposed resolution differs by a factor of ≤ 2.</li>
 {% if purpose == 'continuum' %}
 <li><strong>Setup:</strong> at least two distinct spectral windows, each with bandwidth &gt; 1.8 GHz. This project uses usable bandwidth; exactly 1.8 GHz does not qualify.</li>

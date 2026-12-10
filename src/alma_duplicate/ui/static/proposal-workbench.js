@@ -137,6 +137,20 @@ function showHelp(button,lock=false){
     guide.animate([{opacity:0,transform:'translateY('+offset+'px)'},{opacity:1,transform:'translateY(0)'}],{duration:140,easing:'ease-out'});
   }
 }
+const batchGuideNotes = {
+  purposes: 'Select the checks that apply to every target. Selecting Continuum confirms that at least two distinct windows each exceed 1.8 GHz of usable bandwidth.',
+  angular: 'Enter one resolution for the whole list. Each candidate is compared with this value.',
+  line: 'Every target uses the same requested windows. Enter each physical window once.',
+  frequency: 'For REST, add redshift to every source row. A 230 GHz window at z = 1 is checked at 115 GHz SKY.',
+  resolution: 'Use the resolution at which you estimated the window RMS for all targets.',
+  rms: 'Supply one expected noise level for this window across the batch. Enter combined continuum noise separately.',
+  bandwidth: 'Use the width of this individual window across the batch.',
+  continuum: 'For each target, the continuum setup must include at least two distinct windows, each with more than 1.8 GHz of usable bandwidth.',
+  representative: 'SKY uses the same observing frequency for every target. REST uses the redshift in each source row.',
+  aggregate: 'Use one combined sensitivity for all targets. For line checks, enter RMS per window.',
+  sources: 'Run assessment searches the selected sources for each target. Validate input checks the form first.',
+  search_scope: 'Each source row has its own search area, even when the targets lie far apart on the sky.'
+};
 function renderFieldGuide(button){
   const data=guides[button.dataset.help];
   document.querySelector('#guide-title').textContent=data[0];
@@ -154,7 +168,7 @@ function renderFieldGuide(button){
     layout.append(template.content.cloneNode(true));
   }
   guideContent.append(layout);
-  const foot=document.createElement('p');foot.className='popover-note';foot.textContent=data[6];guideContent.append(foot);
+  const foot=document.createElement('p');foot.className='popover-note';foot.textContent=(button.closest('form')?.dataset.workflow==='batch' && batchGuideNotes[button.dataset.help]) || data[6];guideContent.append(foot);
   // Preserve server-rendered technical facts without keeping them in the form's main flow.
   const advancedId = button.dataset.help === 'search_scope' ? 'auto-scope-details'
     : button.dataset.help === 'sources' ? 'assessment-sources' : null;

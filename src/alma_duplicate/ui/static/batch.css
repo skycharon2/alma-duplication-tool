@@ -1,6 +1,9 @@
 /* Batch views reuse the scientific workbench's type, colors and controls. */
-.batch-upload { margin-block: 18px 10px; }
-.batch-upload input[type="file"] { width: 100%; max-width: 100%; padding: 8px; border: 1px solid var(--control-border); }
+.batch-import { padding: 14px 16px; border: 1px solid var(--control-border); border-radius: 12px; background: var(--paper); }
+.batch-name { max-width: 32rem; margin-top: 16px; }
+.batch-upload { align-items: end; margin-bottom: 8px; }
+.batch-upload input[type="file"] { width: 100%; max-width: 100%; min-width: 0; padding: 4px; border-radius: 8px; border: 1px solid var(--control-border); }
+.batch-upload input::file-selector-button { font: inherit; color: var(--blue-dark); background: var(--info); border: 0; border-radius: 5px; padding: 6px 12px; margin-right: 10px; cursor: pointer; }
 .batch-table-scroll { max-width: 100%; overflow-x: auto; margin-block: 20px; }
 .batch-table { width: 100%; min-width: 660px; border-collapse: collapse; font-size: 14px; text-align: left; }
 .batch-table caption { text-align: left; font-weight: 600; padding-block: 8px; }

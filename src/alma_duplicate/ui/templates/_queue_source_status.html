@@ -15,7 +15,8 @@
 </div>
 <div id="queue-source-popover" class="queue-status-panel" popover="auto" role="dialog" aria-labelledby="queue-status-title">
   <button type="button" class="queue-popover-close" popovertarget="queue-source-popover" popovertargetaction="hide" aria-label="Close Queue snapshot details">×</button>
-  {% if geometry == 'MOSAIC' %}<p>Queue checks planned Custom Mosaic groups against your pointing list. Rectangle mosaics, single pointings and Total Power (TP) are excluded from this Queue check.</p>{% endif %}
+  {% if batch_entry %}<p>The Queue CSV lists planned observations. Your uploaded source list supplies the targets to check against them.</p>{% endif %}
+{% if geometry == 'MOSAIC' %}<p>Queue checks planned Custom Mosaic groups against your pointing list. Rectangle mosaics, single pointings and Total Power (TP) are excluded from this Queue check.</p>{% endif %}
 <div class="queue-status-heading">
     <h3 id="queue-status-title">Queue snapshot</h3>
     <span class="queue-status-badge {{ 'queue-ready' if active else 'queue-unavailable' }}">{{ 'Approved snapshot available' if active else 'Unavailable' }}</span>
