@@ -10,7 +10,7 @@
     <span class="queue-status-dot {{ 'queue-ready' if active else 'queue-unavailable' }}" aria-hidden="true"></span>
     <span><strong>Queue</strong> {% if active %}<span class="queue-strip-date">Data as of {{ queue_status.source_as_of }}</span>{% else %}<span class="queue-check-warning">Snapshot unavailable</span>{% endif %}</span>
   </div>
-  {% if check_failed or queue_status.check_error %}<p class="queue-compact-warning">Update check needs attention.{% if active %} Using approved snapshot.{% endif %}</p>{% endif %}
+  {% if check_failed or queue_status.check_error %}<p class="queue-compact-warning">{{ check_labels.get(queue_status.check_status, 'Update check needs review') }}. {% if active %}Assessments can continue using the Queue CSV dated {{ queue_status.source_as_of }}.{% else %}Queue data are unavailable for this assessment.{% endif %}</p>{% endif %}
   {% if queue_status.update_waiting_for_approval %}<p class="queue-compact-warning">New download awaiting approval.</p>{% endif %}
 </div>
 <div id="queue-source-popover" class="queue-status-panel" popover="auto" role="dialog" aria-labelledby="queue-status-title">
