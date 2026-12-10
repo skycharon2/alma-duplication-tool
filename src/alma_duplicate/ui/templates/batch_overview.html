@@ -33,6 +33,7 @@
 <p class="field-note batch-results-scope">Results apply to each target independently. Shared REST inputs can yield different SKY frequencies for different redshifts.</p>
 
 <h2 class="batch-results-heading" id="batch-results-heading">Results by target</h2>
+{% include '_report_outcomes_help.html' %}
 <div class="batch-table-scroll" role="region" aria-labelledby="batch-results-heading" tabindex="0"><table class="batch-table" aria-labelledby="batch-results-heading"><thead><tr><th scope="col">Target / ICRS position</th><th scope="col">Assessment</th><th scope="col"><span class="sr-only">Comparison outcomes</span>{{ finding_head() }}</th><th scope="col">Reports</th></tr></thead>
 {% for item in batch.sources %}<tbody id="source-{{ item.source_id }}">{% for report in item.reports %}<tr>
 {% if loop.first %}<th scope="rowgroup" rowspan="{{ item.reports|length }}">{{ item.source.name }}<span class="batch-coordinate">RA {{ item.source.original.ra }}<br>Dec {{ item.source.original.dec }}</span><span class="batch-coordinate">z = {{ item.source.redshift if item.source.redshift is not none else 'Not supplied' }}</span></th>{% endif %}

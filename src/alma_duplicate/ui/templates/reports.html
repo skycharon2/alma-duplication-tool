@@ -44,6 +44,9 @@
 </div>{% endif %}
 </div>
 {% include '_report_management_status.html' %}
+<details class="report-reader-help"><summary>How do I find and keep a report?</summary>
+{% if browser_persistent %}<p>Search by report or batch name. Choose Multi-source batches for a list of targets, or Standalone assessments for an individual assessment. Open a batch to see its target reports.</p>{% endif %}
+<p class="report-retention-note">{% if browser_persistent %}Open saved reports from this browser for 7 days after creation. Moving a report to Trash gives you up to 24 hours to restore it, within the original 7 days.{% else %}Browser reports are temporary: up to {{ '%g'|format(retention_hours) }} hours, and may be removed sooner on restart or when storage is full. Download important reports from their report page.{% endif %}</p></details>
 {% if browser_persistent %}
 <form class="report-history-search" method="get" action="{{ url_for('report_index') }}" role="search" aria-label="Saved reports">
   <div class="report-search-field">
@@ -77,6 +80,8 @@
   </div>
 </form>
 {% endif %}
+{% set shown = recent_batches|length + recent_runs|length + reports|length %}
+<h2 class="library-results-title">{{ 'Search results' if history_search or history_kind else 'Available reports' }} <small>{{ shown }} {{ 'entry' if shown == 1 else 'entries' }} on this page</small></h2>
 <ul class="report-library-list">
 {% for item in recent_batches %}
   {% set target_count = item.source_count ~ (' target' if item.source_count == 1 else ' targets') %}
@@ -106,12 +111,13 @@
 <div class="report-library-empty report-library-welcome">
 {% if history_search or history_kind %}
 <h2>No matching reports</h2>
-<p>Try another name or assessment type.</p>
+<p>{% if history_search %}No saved name matched “{{ history_search }}”{% if history_kind %} in this assessment type{% endif %}.{% else %}There are no saved reports of this type.{% endif %} Try another name or clear the filters.</p>
 <a class="button" href="{{ url_for('report_index') }}">Show all reports</a>
 {% else %}
 <h2>No reports yet</h2>
-<p>Run an assessment to see your reports here.</p>
+<p>Start an observation for a single pointing or mosaic, or upload a target list for a multi-source batch.</p>
 <a class="button" href="{{ url_for('proposed') }}">New assessment</a>
+<a class="button" href="{{ url_for('batch.proposed') }}">New multi-source batch</a>
 {% endif %}
 </div>
 {% endif %}
@@ -122,5 +128,5 @@
   {% if history_next %}<a class="button" href="{{ url_for('report_index', older=history_next, q=history_search or none, kind=history_kind or none) }}">Older reports</a>{% endif %}
 </nav>
 {% endif %}
-<p class="report-retention-note">{% if browser_persistent %}Saved reports are private to this browser and expire 7 days after creation. Trash is kept for up to 24 hours within that period.{% else %}Browser reports are temporary: up to {{ '%g'|format(retention_hours) }} hours, and may be removed sooner on restart or when storage is full. Download important reports from their report page.{% endif %}</p>
+
 {% endblock %}

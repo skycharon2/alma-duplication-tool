@@ -13,6 +13,7 @@
 <nav class="report-actions" aria-label="Report actions">{% with pdf_download_url=url_for('run_print', report_id=report_id, download='pdf'), pdf_download_label='Download report (PDF)' %}{% include '_pdf_download.html' %}{% endwith %}<a class="button" href="{{ url_for('proposed') }}">Enter another observation</a><a class="button" href="{{ url_for('report_index') }}">Existing reports</a></nav></div>
 
 <section class="report-overview" id="overview" aria-label="Mosaic result overview"><h2>Results in this search</h2>
+{% include '_report_outcomes_help.html' %}
 <p>{{ document.proposed.row_count }} proposed pointings. {{ candidate_count }} discovered Archive candidate identities. Discovery: <strong>{{ document.discovery.status }}</strong>. Assessment: <strong>{{ document.assessment_status }}</strong>.</p>
 <div class="mosaic-overview-grid">
 <div class="mosaic-metric"><strong>{{ mosaic_overview.candidate_buckets.MATCH }}</strong><span>Candidate identities with a matching branch</span></div>

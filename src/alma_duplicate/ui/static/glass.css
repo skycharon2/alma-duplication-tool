@@ -475,3 +475,24 @@ input[type="text"], .proposal-page .proposed-form input[type="text"],
   .report-search-entry { flex-wrap: wrap; }
   .report-search-entry input { flex-basis: 10rem; }
 }
+
+.report-reader-help {
+  margin-block: .6rem 1rem;
+  padding-inline-start: .8rem;
+  border-inline-start: 2px solid var(--control-border);
+}
+.report-reader-help summary { color: var(--blue-dark); font-weight: 600; cursor: pointer; }
+.report-reader-help :is(p, dl) { max-width: 76ch; margin-block: .6rem; }
+.report-reader-help dl { display: grid; grid-template-columns: max-content 1fr; gap: .45rem 1rem; }
+.report-reader-help dt { font-weight: 600; }
+.report-reader-help dd { margin: 0; }
+.library-results-title {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1rem;
+  margin: 0; padding: 14px 18px; font-size: 1.1rem;
+}
+.library-results-title small { font-size: .85rem; font-weight: 400; color: var(--muted); }
+.report-library-welcome .button { margin: .2rem; }
+@media (max-width: 520px) {
+  .report-reader-help dl { grid-template-columns: 1fr; gap: .2rem; }
+  .report-reader-help dd + dt { margin-top: .5rem; }
+}

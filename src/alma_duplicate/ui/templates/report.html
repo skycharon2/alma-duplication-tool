@@ -64,8 +64,22 @@
 <section class="report-overview comparison-overview" aria-label="Result summary"><h2>Results in this search</h2>
 {% if document.report_kind == 'SOLAR_EXEMPTION' %}<p><strong>Solar exemption: search not performed.</strong> Solar observations are exempt from duplication checking. This is not a completed search with zero matches.</p>
 {% else %}
+{% include '_report_outcomes_help.html' %}
 {% if source_overview | selectattr('attention') | list %}<p class="notice"><strong>Search or evidence is incomplete.</strong> Interpret the available comparisons within their recorded scope. <a href="#sources">Review source coverage</a>.</p>{% endif %}
 
+{% for finding in summary.findings %}{% set count = summary.counts[loop.index0] %}
+{% set geometry_intent = geometry_intents.get(finding.intent, {}) %}
+{% set queue_geometry_met = geometry_intent.get('matching', 0) %}
+<p class="result-finding"><strong>{{ purpose_labels.get(finding.intent, 'Recorded purpose') }}:</strong>
+{% if count.met or queue_geometry_met %}
+{% if count.met %}<strong>{{ count.met }}</strong> matching {{ 'standard ' if queue_geometry_met else '' }}comparison{{ '' if count.met == 1 else 's' }}.{% endif %}
+{% if queue_geometry_met %}<strong>{{ queue_geometry_met }}</strong> matching Queue Mosaic candidate configuration{{ '' if queue_geometry_met == 1 else 's' }}.{% endif %}
+{% elif not geometry_intents_indexed and geometry_counts.get('matching', 0) %}
+No matching standard comparisons; Queue geometry matches also exist, but their scientific-intent breakdown was not retained in this historical report.
+{% else %}{{ finding.text }}{% endif %}</p>
+{% if count.review %}<p class="unresolved-notice">{{ count.review }} comparison{{ '' if count.review == 1 else 's' }} {{ 'remains' if count.review == 1 else 'remain' }} unresolved.{% if attention %} <a href="#evidence">Review reasons</a>.{% endif %}</p>{% endif %}
+{% if count.unreported %}<p class="unresolved-notice">{{ count.unreported }} comparisons have missing or conflicting branch results. <a href="#evidence">Review missing results</a>.</p>{% endif %}
+{% endfor %}
 <div class="matching-sources report-source-list">
 {% for source in source_overview %}
 <div class="report-source-row"><strong>{{ source.name }}</strong><div>
@@ -83,19 +97,6 @@
 </div></div>
 {% endfor %}
 </div>
-{% for finding in summary.findings %}{% set count = summary.counts[loop.index0] %}
-{% set geometry_intent = geometry_intents.get(finding.intent, {}) %}
-{% set queue_geometry_met = geometry_intent.get('matching', 0) %}
-<p class="result-finding"><strong>{{ purpose_labels.get(finding.intent, 'Recorded purpose') }}:</strong>
-{% if count.met or queue_geometry_met %}
-{% if count.met %}<strong>{{ count.met }}</strong> matching {{ 'standard ' if queue_geometry_met else '' }}comparison{{ '' if count.met == 1 else 's' }}.{% endif %}
-{% if queue_geometry_met %}<strong>{{ queue_geometry_met }}</strong> matching Queue Mosaic candidate configuration{{ '' if queue_geometry_met == 1 else 's' }}.{% endif %}
-{% elif not geometry_intents_indexed and geometry_counts.get('matching', 0) %}
-No matching standard comparisons; Queue geometry matches also exist, but their scientific-intent breakdown was not retained in this historical report.
-{% else %}{{ finding.text }}{% endif %}</p>
-{% if count.review %}<p class="unresolved-notice">{{ count.review }} comparison{{ '' if count.review == 1 else 's' }} {{ 'remains' if count.review == 1 else 'remain' }} unresolved.{% if attention %} <a href="#evidence">Review reasons</a>.{% endif %}</p>{% endif %}
-{% if count.unreported %}<p class="unresolved-notice">{{ count.unreported }} comparisons have missing or conflicting branch results. <a href="#evidence">Review missing results</a>.</p>{% endif %}
-{% endfor %}
 {% if summary.total == 0 and not geometry_counts.get('matching', 0) %}<p>Check source coverage and the recorded search scope before running again. An empty result does not establish that there is no duplication.</p>{% endif %}
 {% if geometry_report.error %}<p role="alert">Queue geometry assessment unavailable: {{ geometry_report.error }}</p>{% endif %}
 {% if member_count %}<p class="field-note">Only the listed comparisons meet the conditions; this is not a verdict on the entire Member OUS.</p>{% endif %}
@@ -112,11 +113,11 @@ No matching standard comparisons; Queue geometry matches also exist, but their s
 {% set retrieval = (document.get('plan') or {}).get('retrieval_policy') %}
 {% if retrieval %}<details class="search-scope-details"><summary>Search scope and limitations</summary><p class="search-scope-summary"><strong>Automatic retrieval:</strong> {% if 'ARCHIVE' in document.request.search_options.sources %}Archive centre radius {{ display_number(retrieval.archive_radius_deg * 3600) }} arcsec, bounded by 7 m dishes at 35 GHz. {% endif %}{% if 'QUEUE' in document.request.search_options.sources %}Queue includes all supplied rows before optional filters. {% endif %}{% if retrieval.archive_strategy == 'CENTER_CONE_OR_MOSAIC_REGION' %}Identified Mosaic regions intersecting the target are additionally retrieved. Missing or invalid regions outside the cone remain uncovered. {% endif %}This scope does not guarantee coverage of unknown positions or frequencies below the bound.{% if retrieval.archive_strategy != 'CENTER_CONE_OR_MOSAIC_REGION' %} Extended mosaics are not covered by this bound.{% endif %}</p></details>{% endif %}
 {% if persistent %}<p class="report-retention-note">Saved report · read from persistent storage. Opening this report does not run a new assessment.</p>{% elif run %}<details class="report-retention"><summary>Temporary report · retained for up to {{ display_number(retention_hours) }} hours</summary><p>{% if remaining_minutes is defined %}Approximately {{ remaining_minutes }} minute{% if remaining_minutes != 1 %}s{% endif %} remaining. {% endif %}Opening this page does not extend that period. A server restart or storage limit may remove it earlier.</p></details>{% endif %}
-<nav class="report-nav" aria-label="Report sections"><a href="#candidates">Candidate results</a>{% if contexts %}<a href="#comparisons">Parameter comparisons</a>{% endif %}{% if attention %}<a href="#evidence">Information to review</a>{% endif %}</nav>
+{% if document.report_kind != 'SOLAR_EXEMPTION' %}<nav class="report-nav" aria-label="Report sections"><a href="#candidates">Candidate results</a>{% if contexts %}<a href="#comparisons">Parameter comparisons</a>{% endif %}{% if attention %}<a href="#evidence">Information to review</a>{% endif %}</nav>{% endif %}
 {% if document.report_kind != 'SOLAR_EXEMPTION' %}
 
 <section id="candidates"><h2>{{ 'All candidate comparisons' if result_view == 'all' else 'Matching candidates' }}</h2><p>Page {{ page }} of {{ pages }} · {% if result_view == 'all' %}{{ visible_count }} recorded comparisons.{% else %}{% if queue_entries %}{{ group_count + (queue_entries|length) }} result groups · {{ visible_count }} standard matching comparisons; {{ queue_entries|length }} Queue geometry candidate configurations on this page. Standard results and Queue geometry have separate pagination.{% else %}{{ group_count }} result groups · {{ visible_count }} matching comparisons. Each page holds up to 20 complete Member groups or independent source contexts.{% endif %}{% endif %}</p>
-{% if result_view == 'matches' %}<p>Select a result to review its matching comparisons.</p>{% else %}<p><a href="{{ url_for(view_endpoint, report_id=report_id) }}#candidates">Return to matching candidates only</a></p>{% endif %}
+{% if result_view == 'matches' %}<p>Select a target or project below to see which conditions it met.</p>{% else %}<p><a href="{{ url_for(view_endpoint, report_id=report_id) }}#candidates">Return to matching candidates only</a></p>{% endif %}
 {% if contexts or queue_entries %}{% if result_view == 'matches' %}
 <div class="report-table-scroll" role="region" aria-label="Matching Member results" tabindex="0"><table class="member-table"><caption class="sr-only">Member OUS and independent source contexts containing matching comparisons.</caption><thead><tr><th scope="col">Target and project</th><th scope="col">Source / Member OUS</th><th scope="col">Matching comparisons</th></tr></thead><tbody>
 {% for group in member_groups %}<tr><th scope="row"><a href="#{{ group.anchor }}">{{ group.title }}</a></th><td>{{ group.source|title }}{% if group.member %}<small>{{ group.member }}</small>{% endif %}</td><td>{{ group.entries|length }}</td></tr>{% endfor %}
@@ -129,7 +130,7 @@ No matching standard comparisons; Queue geometry matches also exist, but their s
 {% if queue_pagination.page < queue_pagination.pages %}<a href="{{ url_for(view_endpoint, report_id=report_id, page=page, queue_page=queue_pagination.page+1) }}#candidates">Next Queue candidates</a>{% endif %}</nav>{% endif %}
 <nav aria-label="Report pages">{% if page > 1 %}<a href="{{ url_for(view_endpoint, report_id=report_id, page=page-1, view=result_view) }}">Previous</a>{% endif %} {% if page < pages %}<a href="{{ url_for(view_endpoint, report_id=report_id, page=page+1, view=result_view) }}">Next</a>{% endif %}</nav></section>
 
-{% if contexts or queue_entries %}<section id="comparisons"><h2>Matching comparisons</h2>
+{% if contexts or queue_entries %}<section id="comparisons"><h2>{{ "Parameter comparisons" if result_view == "all" else "Matching comparisons" }}</h2>
 {% if result_view == 'matches' %}
 {% for group in member_groups %}<section class="member-result" id="{{ group.anchor }}">
 <h3>{{ group.title }}</h3>
