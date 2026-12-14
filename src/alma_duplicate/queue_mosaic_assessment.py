@@ -1,4 +1,4 @@
-"""Assess both Queue Mosaic geometries against one parsed snapshot."""
+"""Assess all supported Queue geometries against one parsed snapshot."""
 from collections import Counter
 
 from alma_duplicate.domain.queue import QueueMosaicKind, SpectralScanEvidence

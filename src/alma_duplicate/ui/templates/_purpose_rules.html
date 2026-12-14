@@ -18,10 +18,11 @@
 {% if purpose == 'continuum' %}<p>The combined Continuum choice records your setup confirmation; it does not independently verify window widths or confirm duplication. A conflicting complete window list is flagged.</p>{% else %}<p>Proposed spectral-line windows use FDM. Candidate modes are evaluated from source evidence. Enter frequency, resolution and RMS below.</p>{% endif %}
 <p>When both purposes are selected, complete branches are evaluated independently: either can qualify. Conditions cannot be borrowed across branches, array diameters, spectral windows or sources. Missing evidence may leave a result unresolved.</p>
 {% if geometry == 'MOSAIC' %}<details><summary>How mosaic coverage is checked</summary>
-<p>Archive uses the footprint recorded for each candidate. Queue checks supported Custom Mosaic groups. The coverage percentage counts proposed pointing centres, so the preview circles alone cannot establish a match.</p>
+<p>Archive uses the footprint recorded for each candidate. The coverage percentage counts proposed pointing centres, so the preview circles alone cannot establish a match.</p>
+{% include '_queue_mosaic_scope.html' %}
 {% else %}<details><summary>Scope and other observation types</summary>
 <p>Fixed single pointing uses supported 7m and 12m array evidence; TP does not create a position branch. Retrieval radius is separate from the scientific position test.</p>
-<p>Appendix A identifies moving objects by name. For mosaics, more than 50% of proposed pointings must fall within the half-power beam area covered by the other observation; this is not an overlapping map-area percentage. These rules do not imply that moving-target or mosaic assessment is implemented here. Solar observations are exempt.</p>
+<p>For a Mosaic candidate, the proposed single pointing is checked against the candidate’s coverage. Only a proposed mosaic needs more than 50% of its pointing centres covered. Moving objects require name matching, which is not supported yet. Solar observations are exempt.</p>
 {% endif %}<p>Available methods and missing evidence are shown in the report.</p>
 </details>
 <div class="archive-panel-footer"><span>Scientific conditions</span><button type="button" popovertarget="rules-{{ purpose }}" popovertargetaction="hide">Done</button></div>

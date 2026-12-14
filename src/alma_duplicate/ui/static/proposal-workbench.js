@@ -50,7 +50,8 @@ const guides = {
     'With SKY frequencies you can leave this blank. Enter 0 only when you intend to use zero redshift.'],
   mosaic_sources: ['Mosaic data sources', 'Choose Archive, Queue or both. The report evaluates each selected source separately.',
     'Archive', 'Check uploaded centres against recorded observation footprints using the live Archive.',
-    'Queue', 'Check supported Custom Mosaic groups in the configured Queue CSV.',
+    'Queue', document.querySelector('#queue-source-popover [data-queue-mosaic-scope]')?.textContent
+      || 'Check planned observations in the configured Queue CSV.',
     'A position match requires more than half of the proposed centres to be covered. The spectral and sensitivity conditions are checked separately.'],
   mosaic_redshift: ['Mosaic source redshift', 'Enter one redshift for the whole mosaic when using REST frequencies. The uploaded file supplies the sky positions.',
     'REST frequencies', 'Enter the target redshift.', 'SKY frequencies', 'You can leave redshift blank.',

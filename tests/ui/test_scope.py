@@ -137,10 +137,12 @@ def test_type_specific_location_guidance(client):
     data["action"] = "scope"
     html = client.post("/proposed", data=data).get_data(as_text=True)
     assert "Retrieval radius is separate from the scientific position test" in html
+    assert "Only a proposed mosaic needs more than 50%" in html
+    assert 'data-queue-mosaic-scope' not in html
     data["geometry"] = "MOSAIC"
     html = client.post("/proposed", data=data).get_data(as_text=True)
     assert "more than 50% of the proposed pointings" in html
-    assert "Mosaic Archive assessment available with a live Archive source" in html
+    assert "recorded footprint (s_region) from the live Archive" in html
     assert 'id="mosaic-pointings"' in html
     assert 'value="preview-pointings"' in html
     data["target_kind"] = "MOVING"

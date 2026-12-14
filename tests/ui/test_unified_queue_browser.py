@@ -12,6 +12,37 @@ from tests.ui.test_queue_custom_mosaic import form, submit
 from tests.unit.test_queue_csv_parser import _records, _render
 
 
+MOSAIC_GEOMETRIES = {'CUSTOM_POINTING', 'RECTANGULAR_MOSAIC', 'SINGLE_FIELD'}
+
+
+@pytest.mark.parametrize('managed', [False, True])
+@pytest.mark.parametrize('sources', [['QUEUE'], ['ARCHIVE', 'QUEUE']])
+def test_mosaic_help_matches_queue_geometry_reports(tmp_path, managed, sources):
+    from bs4 import BeautifulSoup
+
+    app = create_app(dict(TESTING=True, REPORT_DIRECTORY=None, LIVE_ARCHIVE=True,
+        OFFLINE_ARCHIVE_REPLAY=None, MANAGED_QUEUE_ROOT=str(tmp_path) if managed else None,
+        OFFLINE_QUEUE_CSV=None if managed else str(tmp_path / 'queue.csv')))
+    try:
+        response = app.test_client().post('/proposed/mosaic', data={
+            'action': 'scope', 'geometry': 'MOSAIC', 'target_kind': 'FIXED', 'sources': sources,
+        })
+        assert response.status_code == 200
+        page = BeautifulSoup(response.data, 'html.parser')
+        assert bool(page.select_one('#queue-source-status')) == managed
+        for panel in ('#queue-source-popover [data-queue-mosaic-scope]', '#scope-support',
+                      '#rules-line', '#rules-continuum'):
+            text = page.select_one(panel).get_text(' ', strip=True)
+            for kind in MOSAIC_GEOMETRIES:
+                assert kind.replace('_', ' ').title() in text, panel
+            assert 'each supported array' in text
+            assert 'Total Power (TP) data are excluded' in text
+        scope = page.select_one('#scope-support').get_text()
+        assert ('s_region' in scope) == ('ARCHIVE' in sources)
+    finally:
+        app.extensions['assessment_runs'].close()
+
+
 @pytest.mark.parametrize('geometry', ['MOSAIC', 'SINGLE_POINTING'])
 def test_mixed_queue_and_both_intents(tmp_path, monkeypatch, geometry):
     from alma_duplicate.ui.runs import QueueCsvClient
@@ -47,7 +78,7 @@ def test_mixed_queue_and_both_intents(tmp_path, monkeypatch, geometry):
                 from bs4 import BeautifulSoup
                 summary = BeautifulSoup(client.get(url).data, 'html.parser').select_one('.matching-sources')
                 assert 'Archive' not in summary.get_text(strip=True)
-                expected = {'CUSTOM_POINTING', 'RECTANGULAR_MOSAIC', 'SINGLE_FIELD'}
+                expected = MOSAIC_GEOMETRIES
             assert set(report['geometry_reports']) == expected
             assert all(g['candidates'] for g in report['geometry_reports'].values())
             assert report['search_completeness'] == 'NOT_ESTABLISHED'
