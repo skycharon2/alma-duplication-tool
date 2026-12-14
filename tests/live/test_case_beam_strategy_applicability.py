@@ -1,6 +1,6 @@
 """Opt-in live report: does the formula primary-beam strategy apply to real rows?
 
-docs/primary_beam_search.md documents the opt-in FORMULA_PRIMARY_BEAM
+docs/reference/assessment/primary_beam_search.md documents the opt-in FORMULA_PRIMARY_BEAM
 candidate-selection strategy (Q1 partial confirmation: theta_FWHM =
 1.13*lambda/D). Until 2026-09-11 its Archive-side diameter lookup only
 resolved an EXACT `12-m` or `7-m` antenna_arrays label; it now uses
@@ -12,7 +12,7 @@ real rows was previously unmeasured.
 This module measures it for the CASE1/CASE2 coordinate neighborhoods only --
 a small, concrete, real-data sample, not an Archive-wide census (see
 scripts/beam_array_label_census.py for that). It deliberately supplies NO
-PositionInterpretation objects. Per docs/primary_beam_search.md, supplying
+PositionInterpretation objects. Per docs/reference/assessment/primary_beam_search.md, supplying
 one requires "justified" evidence obtained by inspecting a real row after it
 is retrieved -- inventing one here just to make a result "green" is exactly
 what docs/evidence/scientific_feedback.md warns against ("do not fabricate
@@ -44,7 +44,7 @@ CASE_SEARCH_RADIUS_ARCSEC = 10.0
 BEAM_DECISION_REF = "case-beam-applicability-review-2026-09-10"
 
 # Same recorded positions/frequencies as tests/live/test_case_retrieval.py
-# (docs/duplication_rule_inputs.md section 8). Kept independent (not
+# (docs/reference/assessment/duplication_rule_inputs.md section 8). Kept independent (not
 # imported) so this file's scope stays obviously separable from the recall
 # acceptance test.
 CASES = {

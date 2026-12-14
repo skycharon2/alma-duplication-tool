@@ -2,7 +2,7 @@
 
 This records the supplied handwritten continuum procedure and Queue single-field
 development guide, applied only to the source-only main-12m scope of
-[Queue common](../queue_common.md). It is project method approval, not a claim
+[Queue common](../reference/queue/queue_common.md). It is project method approval, not a claim
 that the source supplies an aggregate RMS or an official duplication verdict.
 
 Supplied reference identities (unaltered SHA-256):

@@ -67,7 +67,7 @@ A MIX row runs all requested branches independently for both diameters. For each
 branch, any MET wins; without a MET, any unknown remains INDETERMINATE; otherwise
 NOT_MET. Never combine individual conditions across variants. Original candidate
 identity occurs once. Report-local variant IDs append `#beam-7m` or `#beam-12m`.
-The [current contract](../queue_common.md) defines the additive report-v4 fields,
+The [current contract](../reference/queue/queue_common.md) defines the additive report-v4 fields,
 inspection-v3 traversal and matching-diameter evidence. Historical documents and
 saved reports retain the meanings of their original methods.
 

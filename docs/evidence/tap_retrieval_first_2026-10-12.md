@@ -52,7 +52,7 @@ Local diagnostic reports and scripts are under
 
 ## Completeness boundary
 
-The [client contract](../archive_client_contract.md#browser-retrieval-first-policy)
+The [client contract](../reference/archive/archive_client_contract.md#browser-retrieval-first-policy)
 defines the exact checks. The browser omits COUNT only for a fully parsed, explicit
 successful VOTable response with the required columns and fewer rows than MAXREC.
 This relies on the service's overflow reporting as required by

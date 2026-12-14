@@ -16,16 +16,22 @@ The [deployment guide](deployment-guide.md) covers installation, storage and
 
 ## Technical references
 
+The [Archive](reference/archive/), [Queue](reference/queue/),
+[Mosaic](reference/mosaic/) and [assessment](reference/assessment/) folders
+contain the technical contracts. The [validation folder](validation/) holds
+acceptance references and test procedures. Scientific decisions cited by
+path in exported reports retain their original locations.
+
 | Topic | Documents |
 | --- | --- |
-| Requests | [Input schema](proposed_observation_api.md), [frequency preparation](proposed_frequency.md), [assessment entry](assessment_entry.md), [CLI](evaluation_cli.md) |
-| Retrieval | [AUTO](automatic_retrieval.md), [candidate search](candidate_search.md), [comparison contexts](comparison_contexts.md) |
-| Archive | [TAP](archive_client_contract.md), [AQ](live_aq_assessment.md), [array evidence](archive_array_evidence.md), [field definitions](archive_data_dictionary.md) |
-| Queue | [CSV](queue_csv_contract.md), [snapshots](queue_snapshot_store.md), [activation](queue_active_snapshot.md), [operations](queue_operations_deployment.md) |
-| Scientific criteria | [Decision register](duplication_rule_inputs.md#7-scientific-decision-register), [rules](rules.md), [Archive LINE](line_pairing_design.md), [Queue LINE](queue_line_pairing.md), [Queue continuum](queue_continuum.md) |
-| Mosaic | [OT import](ot_pointings_backend.md), [Archive regions](mosaic_s_region_position.md), [Queue geometries](unified_browser_assessment.md), [research records](research/mosaic/README.md) |
-| Browser | [Form](ui_proposed_form.md), [batches](multi_source_assessment.md), [reports](ui_report_browser.md), [storage](browser_report_storage.md), [OIDC](authentication_workspaces.md) |
-| Development | [Data model](data_model.md), [acceptance cases](acceptance_cases.md), [batch replay](../examples/acceptance/batch/README.md), [live checks](live_archive_smoke.md) |
+| Requests | [Input schema](reference/assessment/proposed_observation_api.md), [frequency preparation](proposed_frequency.md), [assessment entry](reference/assessment/assessment_entry.md), [CLI](reference/assessment/evaluation_cli.md) |
+| Retrieval | [AUTO](reference/assessment/automatic_retrieval.md), [candidate search](reference/assessment/candidate_search.md), [comparison contexts](reference/assessment/comparison_contexts.md) |
+| Archive | [TAP](reference/archive/archive_client_contract.md), [AQ](reference/archive/live_aq_assessment.md), [array evidence](reference/archive/archive_array_evidence.md), [field definitions](reference/archive/archive_data_dictionary.md) |
+| Queue | [CSV](reference/queue/queue_csv_contract.md), [snapshots](reference/queue/queue_snapshot_store.md), [activation](reference/queue/queue_active_snapshot.md), [browser updates](reference/queue/queue_managed_ui.md), [operations](reference/queue/queue_operations_deployment.md) |
+| Scientific criteria | [Decision register](reference/assessment/duplication_rule_inputs.md#7-scientific-decision-register), [rules](reference/assessment/rules.md), [Archive LINE](reference/assessment/line_pairing_design.md), [Queue LINE](reference/queue/queue_line_pairing.md), [Queue continuum](reference/queue/queue_continuum.md) |
+| Mosaic | [OT import](reference/mosaic/ot_pointings_backend.md), [Archive regions](mosaic_s_region_position.md), [Queue geometries](reference/assessment/unified_browser_assessment.md), [research records](research/mosaic/README.md) |
+| Browser | [Form](reference/assessment/ui_proposed_form.md), [batches](reference/assessment/multi_source_assessment.md), [reports](reference/assessment/ui_report_browser.md), [storage](reference/assessment/browser_report_storage.md), [OIDC](reference/assessment/authentication_workspaces.md) |
+| Development | [Data model](reference/assessment/data_model.md), [acceptance cases](validation/acceptance_cases.md), [batch replay](../examples/acceptance/batch/README.md), [live checks](validation/live_archive_smoke.md) |
 
 ## Development records
 
@@ -52,4 +58,4 @@ The [deployment guide](deployment-guide.md) covers installation, storage and
 The individual `OUTSIDE` or angular `NO_MATCH` result only concerns its explicit
 predicate. Missing/unresolved checks and source completeness must remain visible.
 The full supported grammar, interpretation requirements and numerical boundary
-behavior belong to the [search/spatial contract](search_plan_spatial.md).
+behavior belong to the [search/spatial contract](reference/assessment/search_plan_spatial.md).

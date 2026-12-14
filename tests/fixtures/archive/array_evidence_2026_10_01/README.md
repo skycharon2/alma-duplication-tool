@@ -21,7 +21,7 @@ these supplemental records. Mixed-beam numerical acceptance uses separately
 marked synthetic tests, not altered versions of these real responses.
 
 See the [review](../../../../docs/evidence/archive_array_review_2026-10-02.md)
-and [diameter boundary](../../../../docs/archive_array_evidence.md).
+and [diameter boundary](../../../../docs/reference/archive/archive_array_evidence.md).
 These are captured engineering examples, not independently reviewed real
 proposal outcomes. Test requests at the captured coordinates are constructed.
 Preserve existing bytes; future refreshes belong in a new dated directory.

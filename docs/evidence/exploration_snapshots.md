@@ -7,9 +7,9 @@ limitations and reported derivations remain historical. Unspecified dates or
 unrecomputed checksums remain unspecified. Different capture populations must
 not be combined into one census.
 
-Current contracts: [data model](../data_model.md),
-[Archive dictionary](../archive_data_dictionary.md), and
-[Queue ingestion](../queue_csv_contract.md). The tables below preserve evidence,
+Current contracts: [data model](../reference/assessment/data_model.md),
+[Archive dictionary](../reference/archive/archive_data_dictionary.md), and
+[Queue ingestion](../reference/queue/queue_csv_contract.md). The tables below preserve evidence,
 not current API definitions or approved duplication methods.
 
 ## Archive capture register
@@ -91,7 +91,7 @@ that each experimental derivation is implemented in production.
 
 Source: former Archive dictionary “Cross-field constraints”. The detailed
 evidence column is preserved here; current engineering rules remain in the
-[dictionary](../archive_data_dictionary.md#cross-field-constraints). The later
+[dictionary](../reference/archive/archive_data_dictionary.md#cross-field-constraints). The later
 65-character mosaic response has no capture timestamp recorded in that section.
 
 | Area | Recorded closure evidence |

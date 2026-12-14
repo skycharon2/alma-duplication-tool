@@ -1,6 +1,6 @@
 # Conceptual Archive data model
 
-This is the conceptual design material moved from `docs/data_model.md` at
+This is the conceptual design material moved from `docs/reference/assessment/data_model.md` at
 commit `76d50029a025d79c59b686b8a31c37bcf0f6227e` (document revision 0.6).
 Its four Archive ERDs and entity descriptions preserve the original modeling
 rationale. The original Queue association sketch is retained at the end.
@@ -8,8 +8,8 @@ No schema, table or Python class is created by this document. Attribute lists,
 normalized hashes, aliases, durable histories and proposed confidence labels
 must not be read as implemented APIs.
 
-Use the [current data model](../data_model.md) for runtime objects and invariants,
-the [Archive dictionary](../archive_data_dictionary.md) for selected fields and
+Use the [current data model](../reference/assessment/data_model.md) for runtime objects and invariants,
+the [Archive dictionary](../reference/archive/archive_data_dictionary.md) for selected fields and
 status vocabularies, and [exploration snapshots](../evidence/exploration_snapshots.md)
 for dated evidence. Implementation notes below describe the source revision;
 current contracts own subsequent behavior. This design is not ALMA's internal
@@ -392,8 +392,8 @@ files have been proven.
 ## Conceptual entity definitions and implementation notes
 
 Uppercase entity names below are conceptual scopes, not a list of Python classes.
-The [current object index](../data_model.md#current-object-index) identifies
-implemented types. [Field projection](../archive_data_dictionary.md#production-projection-v1-schema-3-client-7)
+The [current object index](../reference/assessment/data_model.md#current-object-index) identifies
+implemented types. [Field projection](../reference/archive/archive_data_dictionary.md#production-projection-v1-schema-3-client-7)
 is maintained separately.
 
 ### `PROJECT`
@@ -610,7 +610,7 @@ Normalization and parsing do not overwrite descriptor text. Durable storage
 must later serialize the tuple without changing its order or optional `None`
 values. The Archive ingestion adapter validates the six comparison-facing units,
 converts compatible source units into canonical values, and preserves
-missing/incompatible states. The implemented [comparison-context builders](../comparison_contexts.md) retain
+missing/incompatible states. The implemented [comparison-context builders](../reference/assessment/comparison_contexts.md) retain
 this typed evidence rather than recasting raw row values. Formal cross-source
 comparison remains unimplemented. Archive
 reconstruction already consumes the canonical typed `frequency` value, so a
@@ -686,7 +686,7 @@ and Solar-system targets require dedicated logic.
 Moved from the former Queue contract's reconstruction section. This sketch
 applies to accepted rows after the complete-ingestion gate; failed raw rows
 remain diagnostic evidence and do not each acquire an association. The current
-[Queue object contract](../data_model.md#queue-row-associations) owns implemented
+[Queue object contract](../reference/assessment/data_model.md#queue-row-associations) owns implemented
 membership and cardinalities. Uppercase labels summarize the relationship;
 they are not additional Python classes or database tables.
 

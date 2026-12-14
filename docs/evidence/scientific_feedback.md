@@ -1,7 +1,7 @@
 # Reported scientific feedback and closure requirements
 
 This is a **historical evidence record**. Current decision status is owned by the
-[Q1–Q8 register](../duplication_rule_inputs.md#7-scientific-decision-register);
+[Q1–Q8 register](../reference/assessment/duplication_rule_inputs.md#7-scientific-decision-register);
 later official-source checks or implementation evidence must update that register
 without rewriting what was originally reported here.
 
@@ -20,7 +20,7 @@ as questions. That PDF was not independently re-read for this change. Its
 questions are not used as evidence of approval. Keep earlier report observations
 and later reported oral feedback as distinct evidence events.
 
-The [Q1–Q8 register](../duplication_rule_inputs.md#7-scientific-decision-register)
+The [Q1–Q8 register](../reference/assessment/duplication_rule_inputs.md#7-scientific-decision-register)
 owns decision status. This record owns the reported feedback, its scope and
 closure checklist. No production method is enabled by this document.
 

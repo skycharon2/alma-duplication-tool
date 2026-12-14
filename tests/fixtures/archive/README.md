@@ -45,6 +45,6 @@ The reported Member OUS is a retrieval reference, not a duplicate label.
 ## NGC6240 complete query capture
 
 `ngc6240/manifest.json` and its three VOTables retain an entire real Archive
-query sequence for the [dual-source replay](../../../docs/dual_source_replay.md).
+query sequence for the [dual-source replay](../../../docs/validation/dual_source_replay.md).
 All returned rows are preserved, without UID selection. Counts and timestamps
 are in the manifest; CASE1 remains a separate, selected-row fixture.

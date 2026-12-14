@@ -37,7 +37,7 @@ python -m pytest -q
 * Cross-geometry routing now includes Archive Single Pointing candidates. Their
   verified TAP centre, metadata frequency and AQ diameter define one beam; Mosaic
   candidates retain the verified package path. Both use the proposed Mosaic
-  pointing-count criterion. See [cross-geometry support](../../../mosaic_cross_geometry.md).
+  pointing-count criterion. See [cross-geometry support](../../../reference/mosaic/mosaic_cross_geometry.md).
 * Discovery recall relative to true beam union remains **unestablished**.
 * Locally consistent receipts do not prove all Member executions were retrieved.
   Keep UNKNOWN for negative claims until Member completeness is proven.

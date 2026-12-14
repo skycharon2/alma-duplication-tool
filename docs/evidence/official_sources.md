@@ -165,8 +165,8 @@ from an Archive-wide census.
 
 This document owns verified source facts and dated observations, not current
 implementation status. Source documentation alone does not approve application
-methods. Current behavior is specified by [rules](../rules.md),
-[Archive client](../archive_client_contract.md) and [Queue contract](../queue_csv_contract.md).
+methods. Current behavior is specified by [rules](../reference/assessment/rules.md),
+[Archive client](../reference/archive/archive_client_contract.md) and [Queue contract](../reference/queue/queue_csv_contract.md).
 [Status](../status.md) distinguishes implemented Archive branch aggregation from
 the intentionally absent search-wide verdict; [roadmap](../roadmap.md) owns tasks.
 

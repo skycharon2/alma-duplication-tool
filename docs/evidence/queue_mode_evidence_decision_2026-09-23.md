@@ -56,5 +56,5 @@ Cycle/polarization groups, all FDM. The totals are regression observations, not
 classification constants. They do not establish universal 100% recovery.
 
 The previous census/processor methods and historical reports remain unchanged.
-The [adapter contract](../queue_mode_adapter.md) describes current behavior;
+The [adapter contract](../reference/queue/queue_mode_adapter.md) describes current behavior;
 formal Queue LINE coverage/resolution/RMS and aggregation remain separate work.

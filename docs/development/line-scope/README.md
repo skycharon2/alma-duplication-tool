@@ -1,7 +1,7 @@
 # LINE scope development records
 
 These records describe the input-contract migration, its implementation stages
-and acceptance boundaries. Read the [request API](../../proposed_observation_api.md)
+and acceptance boundaries. Read the [request API](../../reference/assessment/proposed_observation_api.md)
 for the shared entry contract, [current status](../../status.md) for supported
 workflows and [roadmap](../../roadmap.md) for delivery priorities.
 

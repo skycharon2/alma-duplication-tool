@@ -112,7 +112,7 @@ restart.
 
 #### Enable automatic report cleanup on the university server
 
-For database deployments, follow the [scheduled cleanup instructions](docs/browser_report_storage.md#scheduled-cleanup).
+For database deployments, follow the [scheduled cleanup instructions](docs/reference/assessment/browser_report_storage.md#scheduled-cleanup).
 Run the hourly job with the same release, service account, database and artifact
 settings as the web app. Protect the environment file with mode `0600`.
 The supplied unit uses `ProtectHome=true`. Adapt it for a home installation
@@ -180,7 +180,7 @@ together, or review **Empty trash** to permanently delete all trashed
 assessments for this browser. **Storage usage** shows saved file sizes and
 the retention policy. Reports expire 7 days after creation. Moving a report to Trash
 shortens its remaining lifetime to at most 24 hours. Restoring it keeps the original creation date.
-See the [report management and cleanup guide](docs/browser_report_storage.md#report-management-storage)
+See the [report management and cleanup guide](docs/reference/assessment/browser_report_storage.md#report-management-storage)
 for retention and deployment setup.
 
 ### Optional source configurations
@@ -198,13 +198,13 @@ the quick-start environment commands and **before** running Flask.
 
 An explicit CSV or snapshot root takes precedence over automatic acquisition.
 For a manually managed root, download with `queue_update --once`, then activate
-the validated source and run IDs. See the [snapshot activation guide](docs/queue_active_snapshot.md)
-for commands and the [deployment guide](docs/queue_operations_deployment.md)
+the validated source and run IDs. See the [snapshot activation guide](docs/reference/queue/queue_active_snapshot.md)
+for commands and the [deployment guide](docs/reference/queue/queue_operations_deployment.md)
 for scheduled checks on Linux.
 
 Open **Existing reports** to review results. In temporary storage mode, download
 reports you want to keep before restarting the server.
-See the [report browsing guide](docs/ui_report_browser.md).
+See the [report browsing guide](docs/reference/assessment/ui_report_browser.md).
 
 ### Basic checks and troubleshooting
 
@@ -229,7 +229,7 @@ Queue downloads work. If setup fails, check these common causes:
 - Old browser reports missing: temporary run history may expire or disappear
   after restarting the process; download reports you need to retain.
 
-For automated Linux services, refer to the [deployment guide](docs/queue_operations_deployment.md)
+For automated Linux services, refer to the [deployment guide](docs/reference/queue/queue_operations_deployment.md)
 instead of exposing this development server.
 
 ## Minimal example
@@ -255,8 +255,8 @@ print(len(batch.reconstruction.associations))
 ```
 
 Run this from the repository root. This fixture is an engineering test dataset;
-it is not the full current queue. The [Queue contract](docs/queue_csv_contract.md)
-describes source requirements and the [storage guide](docs/queue_snapshot_store.md)
+it is not the full current queue. The [Queue contract](docs/reference/queue/queue_csv_contract.md)
+describes source requirements and the [storage guide](docs/reference/queue/queue_snapshot_store.md)
 distinguishes reading a historical source from reparsing it.
 
 ## Tests
@@ -273,7 +273,7 @@ python -m pytest -q
 ```
 
 See [Queue test fixtures](tests/fixtures/queue/README.md) for the offline
-data and [live smoke tests](docs/live_archive_smoke.md) for the optional TAP checks.
+data and [live smoke tests](docs/validation/live_archive_smoke.md) for the optional TAP checks.
 
 ## Documentation
 
@@ -303,7 +303,7 @@ python -m alma_duplicate.cli.evaluate \
 The source-documented Queue profile derives the beam from the candidate's
 frequency and supported array evidence. It needs no hand-written sidecar.
 The original `examples/proposed_observation.json` remains the incomplete-input
-example. Read the [profile contract](docs/queue_candidate_beam.md) and
+example. Read the [profile contract](docs/reference/queue/queue_candidate_beam.md) and
 [verified official sources](docs/evidence/official_sources.md) for scientific
 scope, source-version corrections and unresolved cases. This is a provisional
 Queue-only replay, not a completed duplication verdict.

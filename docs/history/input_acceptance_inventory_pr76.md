@@ -3,7 +3,7 @@
 Historical specification/status inventory, not an active test-coverage dashboard.
 Some entries were already stale at capture, including IN-08; do not infer that
 a listed planned item is unimplemented or that a listed test proves scientific approval.
-Current executable cases are owned by the [acceptance catalog](../acceptance_cases.md).
+Current executable cases are owned by the [acceptance catalog](../validation/acceptance_cases.md).
 The Queue mapping table separates current tests from remaining acceptance.
 
 ## 8. Acceptance specifications and implementation coverage

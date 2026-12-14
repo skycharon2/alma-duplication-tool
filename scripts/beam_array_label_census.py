@@ -6,7 +6,7 @@ opted into deliberately -- it is NOT part of the pytest suite and is not
 gated by the "live" marker/--run-live switch (it runs a heavier, unbounded
 GROUP BY query, not a small cone search).
 
-Why this exists: docs/primary_beam_search.md documents that the Archive-side
+Why this exists: docs/reference/assessment/primary_beam_search.md documents that the Archive-side
 diameter lookup for the FORMULA_PRIMARY_BEAM candidate-selection strategy
 (src/alma_duplicate/primary_beam.py) only resolves an antenna_arrays value
 that is EXACTLY the string `12-m` or `7-m`, on an explicitly non-mosaic row.
@@ -18,7 +18,7 @@ Archive population that affects had not been measured before this script.
 
 This script measures it directly against the live TAP service (bypassing the
 production ArchiveClient, which is deliberately scoped to bounded
-position/cone queries only -- see docs/archive_client_contract.md -- not
+position/cone queries only -- see docs/reference/archive/archive_client_contract.md -- not
 unbounded archive-wide GROUP BY research queries). It follows the same
 methodology already used for prior archive-wide census evidence (Notebooks
 04b/04c; see docs/evidence/exploration_snapshots.md), and writes its result
@@ -28,7 +28,7 @@ This produces MEASUREMENT evidence, not an approved method, not a formal
 POS-SINGLE rule, and not a duplication verdict. It does not decide whether
 the exact-label heuristic is acceptable; a human still needs to read the
 result and decide, per the "application-derived" evidence label the project
-already uses for antenna_arrays classification (docs/archive_data_dictionary.md
+already uses for antenna_arrays classification (docs/reference/archive/archive_data_dictionary.md
 line 159, "Prefix-based array type is heuristic evidence, not authoritative
 classification").
 
@@ -163,11 +163,11 @@ def render_report(endpoint: str, query: str, rows: list[dict], overflow: bool) -
         "and it says nothing about the Queue side (Queue requires an "
         "explicit `PositionInterpretation.antenna_diameter_m`, supplied per "
         "context by the caller, not derived from a label -- see "
-        "docs/primary_beam_search.md). A low OTHER_DETAILED_OR_MIXED share "
+        "docs/reference/assessment/primary_beam_search.md). A low OTHER_DETAILED_OR_MIXED share "
         "supports the current heuristic as a practical default; a high "
         "share is evidence for prioritizing a real `classify_array_type` "
         "parser before relying on this strategy at scale (since implemented "
-        "as `array_family_1`; see docs/search_plan_spatial.md).",
+        "as `array_family_1`; see docs/reference/assessment/search_plan_spatial.md).",
         "",
     ]
     return "\n".join(lines)

@@ -20,7 +20,7 @@
           "sha256": "25de8fb10fd23aca46576710aa8bccc991acb903a1d4284f77c8dff12011aa4e"
         },
         "reference": {
-          "path": "../../docs/acceptance_reference_values.md",
+          "path": "../../docs/validation/acceptance_reference_values.md",
           "sha256": "e173c2f0744ef0d570caf4b80be3acf37fa273ec4fb01572498566294d80d7ab"
         }
       },
@@ -175,7 +175,7 @@
           "sha256": "8d8f7d1294df4e5c0a97f3a723f0a76055eae35ee261a1bd95c72d8f1cc93156"
         },
         "reference": {
-          "path": "../../docs/acceptance_reference_values.md",
+          "path": "../../docs/validation/acceptance_reference_values.md",
           "sha256": "e173c2f0744ef0d570caf4b80be3acf37fa273ec4fb01572498566294d80d7ab"
         }
       },
@@ -450,7 +450,7 @@
           "sha256": "8d8f7d1294df4e5c0a97f3a723f0a76055eae35ee261a1bd95c72d8f1cc93156"
         },
         "reference": {
-          "path": "../../docs/acceptance_reference_values.md",
+          "path": "../../docs/validation/acceptance_reference_values.md",
           "sha256": "e173c2f0744ef0d570caf4b80be3acf37fa273ec4fb01572498566294d80d7ab"
         }
       },
@@ -635,7 +635,7 @@
           "sha256": "8d8f7d1294df4e5c0a97f3a723f0a76055eae35ee261a1bd95c72d8f1cc93156"
         },
         "reference": {
-          "path": "../../docs/acceptance_reference_values.md",
+          "path": "../../docs/validation/acceptance_reference_values.md",
           "sha256": "e173c2f0744ef0d570caf4b80be3acf37fa273ec4fb01572498566294d80d7ab"
         }
       },
@@ -852,7 +852,7 @@
           "sha256": "8d8f7d1294df4e5c0a97f3a723f0a76055eae35ee261a1bd95c72d8f1cc93156"
         },
         "reference": {
-          "path": "../../docs/acceptance_reference_values.md",
+          "path": "../../docs/validation/acceptance_reference_values.md",
           "sha256": "e173c2f0744ef0d570caf4b80be3acf37fa273ec4fb01572498566294d80d7ab"
         }
       },
@@ -1169,7 +1169,7 @@
           "sha256": "8d8f7d1294df4e5c0a97f3a723f0a76055eae35ee261a1bd95c72d8f1cc93156"
         },
         "reference": {
-          "path": "../../docs/acceptance_reference_values.md",
+          "path": "../../docs/validation/acceptance_reference_values.md",
           "sha256": "e173c2f0744ef0d570caf4b80be3acf37fa273ec4fb01572498566294d80d7ab"
         }
       },
@@ -1510,7 +1510,7 @@
           "sha256": "59a26d2bba46d4636f0e0d66696d409109d0f20284fadbb9b800138d77246dd4"
         },
         "reference": {
-          "path": "../../docs/acceptance_reference_values.md",
+          "path": "../../docs/validation/acceptance_reference_values.md",
           "sha256": "e173c2f0744ef0d570caf4b80be3acf37fa273ec4fb01572498566294d80d7ab"
         },
         "queue_csv": {
@@ -1808,7 +1808,7 @@
           "sha256": "8d8f7d1294df4e5c0a97f3a723f0a76055eae35ee261a1bd95c72d8f1cc93156"
         },
         "reference": {
-          "path": "../../docs/acceptance_reference_values.md",
+          "path": "../../docs/validation/acceptance_reference_values.md",
           "sha256": "e173c2f0744ef0d570caf4b80be3acf37fa273ec4fb01572498566294d80d7ab"
         }
       },
@@ -2093,7 +2093,7 @@
           "sha256": "59a26d2bba46d4636f0e0d66696d409109d0f20284fadbb9b800138d77246dd4"
         },
         "reference": {
-          "path": "../../docs/acceptance_reference_values.md",
+          "path": "../../docs/validation/acceptance_reference_values.md",
           "sha256": "e173c2f0744ef0d570caf4b80be3acf37fa273ec4fb01572498566294d80d7ab"
         },
         "queue_csv": {
@@ -2233,7 +2233,7 @@
           "sha256": "648a98841b506f1838b7982445ba9b9a6f0d82483d1a67ecab1f5312fea92eac"
         },
         "reference": {
-          "path": "../../docs/acceptance_reference_dual_source_continuum.md",
+          "path": "../../docs/validation/acceptance_reference_dual_source_continuum.md",
           "sha256": "09a2716c924bd972d225c4c2971a824715b50fdcbc46b9e886c04b83a63f341f"
         }
       },
@@ -2648,7 +2648,7 @@
           "sha256": "13df41cc24ffcfd571f32670f5668c0b6aca3260b84022857c6ea4f42e76f490"
         },
         "reference": {
-          "path": "../../docs/acceptance_reference_dual_source_line.md",
+          "path": "../../docs/validation/acceptance_reference_dual_source_line.md",
           "sha256": "9194d208235126003ef547e5f3e76db2f030c8066e5388d8313065e8f8b59612"
         }
       },
@@ -3366,7 +3366,7 @@
           "sha256": "58ce5543aa6af17a49b86bb10f0181115e217fd5937e851e55e85192374b8f5e"
         },
         "reference": {
-          "path": "../../docs/acceptance_reference_adversarial_source_spw_isolation.md",
+          "path": "../../docs/validation/acceptance_reference_adversarial_source_spw_isolation.md",
           "sha256": "84b541236af8cf18b522e94e51c1b0952fa01cac5d4083b8ad25d01b8f96c247"
         }
       },
@@ -4269,7 +4269,7 @@
           "sha256": "13df41cc24ffcfd571f32670f5668c0b6aca3260b84022857c6ea4f42e76f490"
         },
         "reference": {
-          "path": "../../docs/acceptance_reference_source_state_matrix.md",
+          "path": "../../docs/validation/acceptance_reference_source_state_matrix.md",
           "sha256": "bd9c28b404cb138ce4561d6e98bf9f0c3d9250082707247683591ab0c9d47145"
         }
       },
@@ -4516,7 +4516,7 @@
           "sha256": "a01babeba24983e3b4efe3e0fbd3ad9db752c0a03da3a1718d5eb335cb1245d6"
         },
         "reference": {
-          "path": "../../docs/acceptance_reference_source_state_matrix.md",
+          "path": "../../docs/validation/acceptance_reference_source_state_matrix.md",
           "sha256": "bd9c28b404cb138ce4561d6e98bf9f0c3d9250082707247683591ab0c9d47145"
         }
       },
@@ -4758,7 +4758,7 @@
           "sha256": "93d27c59d8a6b0390fcc975cfe4c2425ea3fc7109af0c38103b744c8634c3859"
         },
         "reference": {
-          "path": "../../docs/acceptance_reference_source_state_matrix.md",
+          "path": "../../docs/validation/acceptance_reference_source_state_matrix.md",
           "sha256": "bd9c28b404cb138ce4561d6e98bf9f0c3d9250082707247683591ab0c9d47145"
         }
       },

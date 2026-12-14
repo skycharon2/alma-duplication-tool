@@ -9,7 +9,7 @@ order. Consult [status](../../status.md), [roadmap](../../roadmap.md), and the
 
 | Purpose | Documents |
 | --- | --- |
-| Current backend entry and OT import | [Assessment entry](../../assessment_entry.md), [OT file contract](../../ot_pointings_backend.md), [candidate discovery](../../mosaic_candidate_discovery.md) |
+| Current backend entry and OT import | [Assessment entry](../../reference/assessment/assessment_entry.md), [OT file contract](../../reference/mosaic/ot_pointings_backend.md), [candidate discovery](../../reference/mosaic/mosaic_candidate_discovery.md) |
 | Current region acceptance | [Method and scope](../../mosaic_s_region_position.md), [captured live/replay fixtures](../../../tests/fixtures/archive/s_region_acceptance_2026_10_26/README.md) |
 | Scientific decisions | [Decision history](SCIENCE_GATES.md); the 2026-10-23 reconstructed-circle decision remains historically referenced by code |
 | Research plan | [Historical Archive acquisition plan](ARCHIVE_PLAN.md), [footprint experiment](../../../experiments/mosaic_footprint_ab/README.md) |
@@ -40,7 +40,7 @@ order. Consult [status](../../status.md), [roadmap](../../roadmap.md), and the
   [local scientific regression](acceptance/mosaic_scientific_acceptance.md),
   [multi-target reconstruction](acceptance/mosaic_multitarget_acceptance.md),
   [live preparation batch](acceptance/mosaic_live_batch_acceptance.md).
-- **Cross-geometry background:** [Mosaic versus single-field Archive candidates](../../mosaic_cross_geometry.md)
+- **Cross-geometry background:** [Mosaic versus single-field Archive candidates](../../reference/mosaic/mosaic_cross_geometry.md)
   includes retained reconstruction-route details; its current default is the
   same-context region method.
 

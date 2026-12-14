@@ -8,7 +8,7 @@ trial and browser session key setup. Use public targets for deployment tests.
 | --- | --- | --- |
 | Temporary local | `ALMA_AUTH_MODE=local`, `ALMA_REPORT_STORAGE=temporary` | No guarantee for temporary reports or running jobs |
 | Browser database | `ALMA_AUTH_MODE=local`, `ALMA_REPORT_STORAGE=database` | Completed reports and batches within retention, with the same database, artifact root, key and browser cookie |
-| Authenticated workspace | `ALMA_AUTH_MODE=oidc`, follow [authentication setup](authentication_workspaces.md) | Authorized persistent report reads. The local browser submission workflow is restricted in this mode. |
+| Authenticated workspace | `ALMA_AUTH_MODE=oidc`, follow [authentication setup](reference/assessment/authentication_workspaces.md) | Authorized persistent report reads. The local browser submission workflow is restricted in this mode. |
 
 The application rejects combining OIDC and browser database storage.
 Browser-scoped access uses a cookie. Anyone using the same profile
@@ -31,7 +31,7 @@ validation without a source. Stop it before changing the environment.
 ## Configure an assessment service
 
 1. For persistent browser reports install `.[ui,persistence]`. Set the
-   [database and artifact variables](browser_report_storage.md), use a stable
+   [database and artifact variables](reference/assessment/browser_report_storage.md), use a stable
    private session key and run `python -m alembic upgrade head` followed by
    `python -m alembic current`. Keep the artifact directory outside served
    paths. Use secure cookies with HTTPS. Reserve the README's insecure-cookie
@@ -41,11 +41,14 @@ validation without a source. Stop it before changing the environment.
 3. Choose one Queue mode. Default local startup checks and attempts to activate
    a validated CSV. Set `ALMA_UI_QUEUE_CSV` for an explicit file or
    `ALMA_UI_QUEUE_SNAPSHOT_ROOT` for a managed store. Either bypasses automatic
-   startup acquisition. For controlled updates use a managed store and follow
+   startup acquisition. If the automatic check fails, select **Retry download**
+   under **Data sources**. The previous active CSV stays available during the
+   check. If the new file requires approval, review the [snapshot details](reference/queue/queue_managed_ui.md)
+   before activating it. For controlled updates use a managed store and follow
    [annual review and activation](#annual-cycle-update).
 4. Install Chrome or Chromium on the server for PDF exports. For Linux,
    install Gunicorn and adapt the [service example](../deploy/systemd/alma-browser.service)
-   and [operator instructions](queue_operations_deployment.md). The example
+   and [operator instructions](reference/queue/queue_operations_deployment.md). The example
    binds to loopback port 5050, uses a managed Queue root and defaults to
    temporary storage. Configure the web service and cleanup job with the
    same database and artifact settings if you enable persistent reports.
@@ -62,7 +65,7 @@ validation without a source. Stop it before changing the environment.
 - On a disposable instance, try a batch and a Mosaic. Check that a second
   browser profile cannot open the first profile’s private database report.
   Restart after completion and reopen it in the original profile.
-- Enable [scheduled cleanup](browser_report_storage.md#scheduled-cleanup)
+- Enable [scheduled cleanup](reference/assessment/browser_report_storage.md#scheduled-cleanup)
   for database mode. Verify the timer and both expiry and file cleanup.
   A report expires after seven days. Trash shortens access to at most
   24 hours within that period. Physical deletion depends on cleanup.
@@ -79,9 +82,9 @@ for project grades and cutoff dates. The Cycle 13 reference date is 3 March
 2026. A later Archive query alone cannot establish which Grade B/C projects
 had started by that date.
 
-Compare Appendix A with the [rule inputs](duplication_rule_inputs.md) and
+Compare Appendix A with the [rule inputs](reference/assessment/duplication_rule_inputs.md) and
 [policy version](../src/alma_duplicate/rules/model.py). Review the
-[CSV dictionary](queue_csv_contract.md), units, missing values, SPW layout,
+[CSV dictionary](reference/queue/queue_csv_contract.md), units, missing values, SPW layout,
 mode and bandwidth mappings. Record the reviewer, date and any changes in
 interpretation. Preserve earlier method versions and pinned fixtures.
 
@@ -121,7 +124,7 @@ python -m alma_duplicate.cli.queue_health --store-root "$root" --max-check-age-h
 
 Run a fresh assessment and compare its snapshot identity with the active
 selection. If the check fails, inspect `queue_active` history and follow
-[rollback instructions](queue_active_snapshot.md). A previous revision must
+[rollback instructions](reference/queue/queue_active_snapshot.md). A previous revision must
 still pass parser compatibility. Record the decision, update [status](status.md)
 and retain old reports with their original provenance.
 
@@ -138,8 +141,8 @@ and confirm [licensing](../README.md#license) with the institution.
 
 | Symptom | First checks |
 | --- | --- |
-| Unexpected match or missing candidate | Capture the exact request, query or snapshot and report identity privately. Compare [retrieval](automatic_retrieval.md) before tracing [scientific conditions](scientific-methods.md). |
-| Queue failed to refresh | Compare last check status with active source date and hash. Follow [Queue operations](queue_operations_deployment.md). Preserve the previous working snapshot. |
-| Archive partial failure | Distinguish TAP candidate retrieval from AQ array binding. Preserve source-specific results and diagnose [mirror attempts](archive_mirror_failover.md). |
-| Missing reports | Confirm browser profile, expiry, Trash, service key, database and artifact mount. Check [storage and cleanup](browser_report_storage.md). |
+| Unexpected match or missing candidate | Capture the exact request, query or snapshot and report identity privately. Compare [retrieval](reference/assessment/automatic_retrieval.md) before tracing [scientific conditions](scientific-methods.md). |
+| Queue failed to refresh | Compare last check status with active source date and hash. Follow [Queue operations](reference/queue/queue_operations_deployment.md). Preserve the previous working snapshot. |
+| Archive partial failure | Distinguish TAP candidate retrieval from AQ array binding. Preserve source-specific results and diagnose [mirror attempts](reference/archive/archive_mirror_failover.md). |
+| Missing reports | Confirm browser profile, expiry, Trash, service key, database and artifact mount. Check [storage and cleanup](reference/assessment/browser_report_storage.md). |
 | PDF unavailable | Check Chrome or Chromium under the web service account and temporary-directory access. Preserve the JSON export. |

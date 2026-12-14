@@ -2,7 +2,7 @@
 
 Preserved from PR #76. OPEN/PARTIAL and "Still needed" statements describe the
 old record, not new gates for the confirmed Archive scope. Current decisions are
-in the [register](../duplication_rule_inputs.md#7-scientific-decision-register).
+in the [register](../reference/assessment/duplication_rule_inputs.md#7-scientific-decision-register).
 
 ### Historical register through 2026-09-15 (superseded within the scope above)
 
@@ -17,7 +17,7 @@ that settled interpretations are usable and the remaining question is the only
 thing that has to be asked. Every entry is prepared by the project developer;
 no scientific reviewer or review date is agreed yet, and each is recorded on its
 entry once it is. The
-[scientific follow-up checklist](../scientific_followup.md) holds the remaining
+[scientific follow-up checklist](../reference/assessment/scientific_followup.md) holds the remaining
 follow-up actions and does not repeat them. Scientific status remains
 authoritative here.
 

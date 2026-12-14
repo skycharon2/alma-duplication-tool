@@ -46,10 +46,10 @@ showing one. The real replay evaluated 144 Archive and 13 Queue contexts.
 Live TAP and the full external Queue snapshot were not rerun in this delivery.
 
 Regression owner: [closure tests](../../tests/integration/test_continuum_closure.py).
-Commands and synthetic expected results: [confirmed continuum](../confirmed_continuum.md).
-Real capture and current expected output: [dual-source replay](../dual_source_replay.md).
-Current request schema: [API](../proposed_observation_api.md); current report schema:
-[CLI/report](../evaluation_cli.md). Version numbers above describe this historical
+Commands and synthetic expected results: [confirmed continuum](../reference/assessment/confirmed_continuum.md).
+Real capture and current expected output: [dual-source replay](../validation/dual_source_replay.md).
+Current request schema: [API](../reference/assessment/proposed_observation_api.md); current report schema:
+[CLI/report](../reference/assessment/evaluation_cli.md). Version numbers above describe this historical
 delivery and do not override later contract versions.
 
-Remaining tasks are maintained only in the [PR plan](../pr_plan_2026-09-21.md).
+Remaining tasks are maintained only in the [PR plan](pr_plan_2026-09-21.md).

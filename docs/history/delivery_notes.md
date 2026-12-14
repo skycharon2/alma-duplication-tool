@@ -27,30 +27,30 @@ PR #125 includes LIVE-AQ-3 (`00923e1`) and LIVE-AQ-4 (`5090ae2`): post-TAP AQ
 acquisition through the shared entry and explicit browser configuration.
 This is the single capability summary;
 [roadmap](../roadmap.md) owns remaining order. Contracts define exact behavior and
-[rule inputs](../duplication_rule_inputs.md#7-scientific-decision-register) own approval scope.
+[rule inputs](../reference/assessment/duplication_rule_inputs.md#7-scientific-decision-register) own approval scope.
 
 | Capability | Archive | Queue |
 | --- | --- | --- |
 | Ingestion and association | Implemented TAP validation and coherent Source–SPW construction | Implemented CSV parsing, reconstruction and source snapshots |
 | Candidate search | Implemented with explicit binding/completeness | Implemented with source-specific filters and conservative retention |
-| Fixed single-point position | Approved within confirmed scope | [Versioned array/beam inference](../queue_common.md): operational standalone priority, fixed band/AR fallback, complete 7-m/12-m variants for MIX |
+| Fixed single-point position | Approved within confirmed scope | [Versioned array/beam inference](../reference/queue/queue_common.md): operational standalone priority, fixed band/AR fallback, complete 7-m/12-m variants for MIX |
 | Angular comparison | Approved wrapper in confirmed scope | Opt-in queue_angular_factor_7 approved for coherent single-field row scope; legacy method stays provisional |
-| Continuum branch | Five conditions and three-valued context branch implemented | [Opt-in row-level continuum](../queue_continuum.md): five conditions and context branch; source-specific usable-union RMS |
-| Line branch | Same-pair conditions, intermediate values and context-local aggregation implemented | [Same-row/SPW pairing and formal evaluation](../queue_line_pairing.md) implemented for fixed single-field regular-SPW Queue contexts; FDM, coverage, resolution, RMS and whole-pair aggregation remain source-bound |
+| Continuum branch | Five conditions and three-valued context branch implemented | [Opt-in row-level continuum](../reference/queue/queue_continuum.md): five conditions and context branch; source-specific usable-union RMS |
+| Line branch | Same-pair conditions, intermediate values and context-local aggregation implemented | [Same-row/SPW pairing and formal evaluation](../reference/queue/queue_line_pairing.md) implemented for fixed single-field regular-SPW Queue contexts; FDM, coverage, resolution, RMS and whole-pair aggregation remain source-bound |
 | Mode diagnostics | Association-bound operational em_xel interpretation for confirmed LINE scope; not universal telemetry | PR #75 census and PR #76 processor experiment delivered; those diagnostic artifacts alone confer no formal mode pass |
-| Derived Queue mode evidence | Existing Archive method unchanged | [Adapter](../queue_mode_adapter.md) returns scoped FDM/TDM/UNKNOWN and is integrated into Queue LINE-FDM; UNKNOWN supplies no formal pass |
+| Derived Queue mode evidence | Existing Archive method unchanged | [Adapter](../reference/queue/queue_mode_adapter.md) returns scoped FDM/TDM/UNKNOWN and is integrated into Queue LINE-FDM; UNKNOWN supplies no formal pass |
 | Acceptance | Formal same-request Archive+Queue continuum/LINE engineering acceptance, adversarial source/SPW isolation and source-state completeness matrix | Pinned numerical, real-capture engineering and failure/completeness cases; inspection v3 preserves distinct pair identities and the existing reason taxonomy without inventing a search-wide verdict |
 | Reviewed real-proposal cases | 0; no genuine proposal input has been supplied | 0; no reviewed labels claimed |
-| Shared application entry | [Implemented](../assessment_entry.md): validation, Solar exemption, lazy sources, search/evaluation and report assembly | Explicit Queue method options; configuration preflight before source access |
+| Shared application entry | [Implemented](../reference/assessment/assessment_entry.md): validation, Solar exemption, lazy sources, search/evaluation and report assembly | Explicit Queue method options; configuration preflight before source access |
 | Browser UI | Proposed form validation, explicit Archive replay/live TAP assessment, run-specific reports and complete JSON / inspection v3 / request exports | Queue CSV assessment with explicit Queue options in the same flow; source failures and provenance remain visible |
 
 Completed correctness fixes: PR #91 preserves shared LINE exact decision operands
-([contract](../line_precision.md)); PR #92 preserves inspection pair identities and
-context-level common-condition counting ([contract](../report_inspection.md)).
+([contract](../reference/assessment/line_precision.md)); PR #92 preserves inspection pair identities and
+context-level common-condition counting ([contract](../reference/assessment/report_inspection.md)).
 The shared assessment entry is implemented; PR #100 validates search-plan
 configuration before source access, including conflicting beam strategies.
 The shared entry and CLI default to full report v4; new browser runs use
-[matching-detail report v6](../matching_report.md). Evaluation version is 5 and
+[matching-detail report v6](../reference/assessment/matching_report.md). Evaluation version is 5 and
 default inspection version is 3. Explicit inspection v1/v2 reproduce historical behavior.
 
 Recorded pre-UI review on 2026-09-28 for `3f7f3156d450e5b6164053c34b17e873309989ef` (PR #100) (supplied local review,
@@ -98,7 +98,7 @@ verdict.
 
 ## Queue experimental boundary
 
-See the [diagnostic contract](../queue_mode_census.md),
+See the [diagnostic contract](../reference/queue/queue_mode_census.md),
 [processor experiment](../experiments/queue_processor_consensus.md) and its
 [dated measurement](../evidence/queue_processor_consensus_2026-09-23.md).
 The experiment uses conditional user-facing TPS mappings, not independent native
@@ -110,7 +110,7 @@ now accepts a bounded mode adapter; it does not change those historical results.
 
 The [Queue position method record](../pos_single.md) retains its original execution-version
 notes for provenance. Current orchestration/report versions belong to
-[rules](../rules.md) and [CLI/report](../evaluation_cli.md).
+[rules](../reference/assessment/rules.md) and [CLI/report](../reference/assessment/evaluation_cli.md).
 
 ## Browser increments after the pinned baseline
 
@@ -120,13 +120,13 @@ explicit researcher confirmation without detailed SPWs. Request model 3 / valida
 complete lists; ordinary intent selection still does not establish qualification.
 
 The proposed form supports validation/request download and an opt-in
-[browser assessment flow](../ui_offline_assessment.md). Each execution calls the
+[browser assessment flow](../reference/assessment/ui_offline_assessment.md). Each execution calls the
 shared entry with explicit Queue intent options and explicit Archive `NONE` /
 replay / live TAP configuration, then renders and exports its retained report v4
 and inspection v3. Replay and live TAP are mutually exclusive; the live client is
 lazy, failures do not fall back to replay, and live TAP does not imply live AQ
 acquisition. Reports from separate runs remain independent.
-The [offline UI/CLI parity gate](../ui_offline_assessment.md#offline-uicli-parity-gate)
+The [offline UI/CLI parity gate](../reference/assessment/ui_offline_assessment.md#offline-uicli-parity-gate)
 continues to compare complete reports and inspection documents with exact same-run
 downloads. `tests/ui/test_live_source.py` separately covers live browser wiring
 with real network access forbidden. Persistent multi-user storage remains
@@ -181,7 +181,7 @@ verification is retained in the review record.
 
 ## Archive source-bound array adapter (PR #115, 2026-10-02)
 
-The optional [adapter](../archive_array_evidence.md) now reads captured official AQ
+The optional [adapter](../reference/archive/archive_array_evidence.md) now reads captured official AQ
 source labels, requiring exact Member/source identity and capture integrity.
 `archive_source_array_1`, `archive_pos_single_2` and
 `archive_beam_variant_or_1` implement the project-adopted source binding, diameter
@@ -212,7 +212,7 @@ remains INDETERMINATE rather than inheriting main-array 12-m semantics.
 
 ## Independent live AQ client (2026-10-04, PR #124)
 
-[LIVE-AQ-2](../archive_aq_client.md) implements explicit Member acquisition,
+[LIVE-AQ-2](../reference/archive/archive_aq_client.md) implements explicit Member acquisition,
 complete-response validation, LIVE catalogs and per-query provenance, including
 zero-hit queries. Failed acquisition returns no partial catalog. Offline tests
 cover HTTP failures, discovery restrictions and source preservation. At PR #124
@@ -227,7 +227,7 @@ verification; skipped tests are not passes.
 
 ## Post-TAP AQ assessment wiring (2026-10-05, PR #125)
 
-[LIVE-AQ-3](../live_aq_assessment.md) adds an explicit lazy fetcher to the shared
+[LIVE-AQ-3](../reference/archive/live_aq_assessment.md) adds an explicit lazy fetcher to the shared
 entry. All retained linked Archive Members participate independently of display
 limits. Failed/incomplete acquisition retains TAP candidates with unresolved
 array evidence, never legacy TAP-array fallback, and does not change Queue
@@ -243,7 +243,7 @@ claimed; skipped tests are not passes.
 
 ## Explicit browser live AQ (2026-10-05, PR #125)
 
-[LIVE-AQ-4](../ui_offline_assessment.md#explicit-live-aq-configuration) adds the
+[LIVE-AQ-4](../reference/assessment/ui_offline_assessment.md#explicit-live-aq-configuration) adds the
 operator flag `ALMA_UI_LIVE_ARCHIVE_AQ`, requiring live TAP and excluding captured
 AQ. A lazy callback creates the client only when the shared entry needs linked
 Members after TAP. Report pages display stored AQ states and query provenance,
@@ -283,7 +283,7 @@ display rounding does not change stored operands or decisions. LINE RMS displays
 the backend's comparable sensitivity where available. Legacy reports remain
 readable and their downloads preserve original bytes.
 
-[Automatic retrieval](../automatic_retrieval.md) is the browser default. Validator
+[Automatic retrieval](../reference/assessment/automatic_retrieval.md) is the browser default. Validator
 8 and plan 4 resolve the versioned 7-m/35-GHz Archive centre envelope; Queue uses
 all supplied rows before optional explicit scalar filters. Old explicit-radius
 requests retain their selection semantics. The policy and limits are stored in
@@ -315,7 +315,7 @@ Archive and supported Queue continuum/LINE dual-source engineering acceptance is
 delivered in the supported fixed single-field scope. No independently reviewed
 real-proposal case is claimed.
 This is the sole owner of remaining engineering order and exit gates.
-[Status](../status.md) owns the capability matrix; [rule inputs](../duplication_rule_inputs.md)
+[Status](../status.md) owns the capability matrix; [rule inputs](../reference/assessment/duplication_rule_inputs.md)
 own scientific decisions. An experiment being delivered does not approve its method.
 
 ## Completed increments
@@ -405,11 +405,11 @@ Explicit researcher confirmation of continuum setup qualification is implemented
 as a [separate evidence route](../continuum_setup_declaration.md), including backend
 conflict handling and CLI/browser scientific-result parity for the new path.
 
-The [browser form-to-report flow](../ui_offline_assessment.md) is implemented:
+The [browser form-to-report flow](../reference/assessment/ui_offline_assessment.md) is implemented:
 current input, explicit Queue methods, shared assessment entry, independent run
 identity, original report/inspection downloads and explicit Archive replay/live
 TAP configuration. The
-[offline UI/CLI parity gate](../ui_offline_assessment.md#offline-uicli-parity-gate)
+[offline UI/CLI parity gate](../reference/assessment/ui_offline_assessment.md#offline-uicli-parity-gate)
 remains the deterministic parity gate; live browser wiring has separate no-network
 regressions for configuration, laziness and provenance boundaries. The local
 in-memory lifecycle is not a multi-user service.
@@ -425,10 +425,10 @@ in-memory lifecycle is not a multi-user service.
 | LIVE-SOURCE — delivered | Explicit live-source configuration and execution feedback through the shared application entry | Live versus replay configuration is explicit; source failures/provenance remain visible; no implicit fallback, live AQ acquisition or new scientific scope |
 | Broader modes — deferred | Mosaic, moving targets, TP scientific evaluation, mixed setups and broader conversions | Separate scope, evidence and acceptance decisions |
 
-The [first Queue common increment](../queue_common.md) supplies opt-in coherent
+The [first Queue common increment](../reference/queue/queue_common.md) supplies opt-in coherent
 single-field row-beam position, including the supported 7 m/12 m
-`standAlone_ACA` interpretation, and separately scoped angular criteria. [Queue continuum](../queue_continuum.md)
-and [Queue LINE](../queue_line_pairing.md) now complete the supported fixed
+`standAlone_ACA` interpretation, and separately scoped angular criteria. [Queue continuum](../reference/queue/queue_continuum.md)
+and [Queue LINE](../reference/queue/queue_line_pairing.md) now complete the supported fixed
 single-field branches. Formal same-request Archive+Queue continuum/LINE
 acceptance, cross-source/SPW isolation and source-state completeness are also
 delivered. The bounded preparatory increments, thin browser interface and
@@ -442,13 +442,13 @@ No genuine proposal input is currently available, so
 to satisfy that gate.
 
 These are engineering increment IDs, not scientific Q1–Q8 question IDs. The
-[mapping table](../queue_single_point_mapping.md) owns detailed fields, units,
+[mapping table](../reference/queue/queue_single_point_mapping.md) owns detailed fields, units,
 associations and evidence gaps; this table owns order and exit gates only.
 
 Queue mode work must resolve applicability and alternative interpretations within
 the supported scope. Exact processor identity is required only where the method
 needs it; exact configuration uniqueness is not the same as mode consensus.
-The [mode evidence adapter](../queue_mode_adapter.md) supplies source-bound
+The [mode evidence adapter](../reference/queue/queue_mode_adapter.md) supplies source-bound
 exact-first classification and the reviewed N16 allowance to formal Queue LINE.
 Geometry/array applicability remains independently scoped, and broader array or
 mode interpretation remains a separate extension.
@@ -460,27 +460,27 @@ Do not make all-family experimental closure a blanket prerequisite for Queue con
 
 The [Archive array evidence review](../evidence/archive_array_review_2026-10-02.md)
 added five real replay examples before live browser integration. The optional
-[source-bound adapter](../archive_array_evidence.md) now consumes captured official
+[source-bound adapter](../reference/archive/archive_array_evidence.md) now consumes captured official
 AQ labels, confirming the two 7-m science targets and evaluating complete D7/D12
 alternatives for explicitly mixed labels. TP retains its 12-m physical aperture;
 POS-SINGLE is evaluated with D=12 m, while broader CONTINUUM/LINE scientific
 applicability remains unresolved. The independent
-[LIVE-AQ-2 HTTP client](../archive_aq_client.md) is delivered in PR #124.
-[LIVE-AQ-3](../live_aq_assessment.md) now connects retained TAP Members to acquisition,
+[LIVE-AQ-2 HTTP client](../reference/archive/archive_aq_client.md) is delivered in PR #124.
+[LIVE-AQ-3](../reference/archive/live_aq_assessment.md) now connects retained TAP Members to acquisition,
 structured failure handling and report/inspection provenance in PR #125.
 LIVE-AQ-4 adds explicit operator configuration and report state display in the
 same PR, with offline lifecycle and parity tests. A bounded live TAP+AQ browser
 continuum smoke is [recorded](../evidence/live_browser_aq_smoke_2026-10-05.md).
 A [scoped live LINE request](../evidence/live_browser_line_aq_smoke_2026-10-05.md)
 also completed. Report summaries, candidate identities and comparison displays are implemented.
-The browser now defaults to the bounded [AUTO retrieval policy](../automatic_retrieval.md).
+The browser now defaults to the bounded [AUTO retrieval policy](../reference/assessment/automatic_retrieval.md).
 Next, run a separate live AUTO smoke and review retrieval completeness and
 report usability on representative public targets.
 Independent real-proposal acceptance remains separate. Capture freshness and
 component-specific product evidence remain separate work. Live
 execution must continue to show unresolved candidates explicitly.
 
-1. Report display and export — implemented as a [read-only viewer](../ui_report_browser.md): consume existing acceptance reports; show each
+1. Report display and export — implemented as a [read-only viewer](../reference/assessment/ui_report_browser.md): consume existing acceptance reports; show each
    source status, independent continuum/LINE branches and context/window/SPW
    evidence. Export the same complete report, optionally with inspection v3.
 2. Minimal form — validation and offline execution implemented at `/proposed`:
@@ -499,7 +499,7 @@ execution must continue to show unresolved candidates explicitly.
    Solar adapter/viewer boundary. Same-run downloads preserve original bytes.
    Separate runs compare complete reports and inspection v3. Only four execution
    timestamps are normalized; the CLI input-file hash and absent form-file hash
-   are separately asserted. See the [gate contract](../ui_offline_assessment.md#offline-uicli-parity-gate)
+   are separately asserted. See the [gate contract](../reference/assessment/ui_offline_assessment.md#offline-uicli-parity-gate)
    for configuration and provenance boundaries.
 4. Explicit live Archive source — implemented in `tests/ui/test_live_source.py`
    and `ui/runs.py`: `ALMA_UI_LIVE_ARCHIVE` selects live TAP, mutually exclusive

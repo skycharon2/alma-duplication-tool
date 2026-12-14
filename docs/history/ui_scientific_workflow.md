@@ -1,16 +1,16 @@
 # Scientific workflow in the browser
 
 This record describes the Single Pointing workflow before browser Mosaic
-integration. For current behaviour see [the form](../ui_proposed_form.md)
-and [Mosaic assessment](../unified_browser_assessment.md).
+integration. For current behaviour see [the form](../reference/assessment/ui_proposed_form.md)
+and [Mosaic assessment](../reference/assessment/unified_browser_assessment.md).
 
 This map follows `ノート 3.pdf` (17 pages; scientific content on pages 3–17).
 It describes implementation, not a new scientific policy. The notes remain
-unchanged. The [request contract](../proposed_observation_api.md),
-[Queue mapping](../queue_csv_contract.md) and versioned rule decisions own semantics.
-The [form contract](../ui_proposed_form.md) owns visible inputs;
-[browser assessment](../ui_offline_assessment.md) owns source configuration;
-[report presentation](../ui_report_browser.md) owns tables and plots.
+unchanged. The [request contract](../reference/assessment/proposed_observation_api.md),
+[Queue mapping](../reference/queue/queue_csv_contract.md) and versioned rule decisions own semantics.
+The [form contract](../reference/assessment/ui_proposed_form.md) owns visible inputs;
+[browser assessment](../reference/assessment/ui_offline_assessment.md) owns source configuration;
+[report presentation](../reference/assessment/ui_report_browser.md) owns tables and plots.
 [Status](../status.md) records current capabilities and verification baselines.
 
 ## Researcher inputs and candidate evidence
@@ -87,17 +87,17 @@ appear only when setup/window/sensitivity identities bind unambiguously.
 
 The default results view shows recorded matching contexts, grouped by Archive
 Member where identity is unambiguous. A matching SPW is not a verdict on every
-observation in its Member. The [report explorer](../ui_report_browser.md#single-pointing-report-explorer)
+observation in its Member. The [report explorer](../reference/assessment/ui_report_browser.md#single-pointing-report-explorer)
 plots the same stored position and frequency evidence without new calculations.
 Historical reports with absent evidence remain readable. In
-[matching-detail v6](../matching_report.md), other contexts retain decision summaries;
+[matching-detail v6](../reference/assessment/matching_report.md), other contexts retain decision summaries;
 omitted calculation details are not new missing-science diagnostics. Exports
 preserve the saved report, not a reconstructed full-evidence report.
 
 ## Clarifications when transcribing the notes
 
 - Page 11's handwritten 500 MHz mapping reads 466.8 MHz. The versioned
-  [Queue table](../queue_csv_contract.md) and implementation use **468.8 MHz**;
+  [Queue table](../reference/queue/queue_csv_contract.md) and implementation use **468.8 MHz**;
   this UI work retains that implementation.
 - Page 15 interchanges velocity convention and frame labels. RADIO, OPTICAL
   and RELATIVISTIC are conventions; frame metadata is kept separately.

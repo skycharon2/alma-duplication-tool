@@ -85,4 +85,4 @@ with `--report-detail matches`. Solar exemption reports remain v4.
 Both report schemas and inspection v3 are unchanged by this scientific revision.
 The updated scientific method identities apply independently of the selected
 report detail. This clarification does not relabel saved reports or change their
-historical meaning. See the [matching-detail contract](../matching_report.md).
+historical meaning. See the [matching-detail contract](../reference/assessment/matching_report.md).

@@ -2,7 +2,7 @@
 
 This is a forward enumeration of a documented subset of configurations.
 It is NOT an inverse channel-count estimate and not an operational setup validator.
-See docs/queue_mode_census.md for the explicit scope and response provenance.
+See docs/reference/queue/queue_mode_census.md for the explicit scope and response provenance.
 """
 
 from __future__ import annotations

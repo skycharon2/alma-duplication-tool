@@ -37,13 +37,13 @@ candidate survives retrieval and receives a formal negative position result.
 The exact request, response bytes, units, ADQL and response SHA-256 values are
 versioned. Fixture identity is `SYNTHETIC_NUMERIC_ACCEPTANCE`, not a live capture.
 
-The [dual-source replay](../dual_source_replay.md) owns the separate real-capture
+The [dual-source replay](../validation/dual_source_replay.md) owns the separate real-capture
 command, expected counts and mapping limitations.
 
 ## Contract ownership
 
 This is the numeric acceptance record for the initial `4122f81` / PR #70 delivery.
-The [CLI/report contract](../evaluation_cli.md) owns current report schema and
-migration details; [rules](../rules.md) owns criteria and aggregation semantics.
-[Contract closure](../continuum_closure.md) records the subsequent `61813bd` fixes.
-The [PR plan](../pr_plan_2026-09-21.md) is the sole remaining-work list.
+The [CLI/report contract](../reference/assessment/evaluation_cli.md) owns current report schema and
+migration details; [rules](../reference/assessment/rules.md) owns criteria and aggregation semantics.
+[Contract closure](../reference/assessment/continuum_closure.md) records the subsequent `61813bd` fixes.
+The [PR plan](pr_plan_2026-09-21.md) is the sole remaining-work list.

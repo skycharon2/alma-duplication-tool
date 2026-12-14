@@ -81,7 +81,7 @@ Public sources opened on 2026-09-24:
 - [Cycle 13 Portal helper](https://almascience.eso.org/documents-and-tools/cycle13/python-script/view): version 1.3.1, user-contributed/as-is, not an ARC-supported official product.
 - [Existing captured Queue position interpretation](official_sources.md#queue-position-profile): implementation provenance for the reused source adapter.
 
-The [current contract](../queue_common.md) owns scope, execution and regression gates.
+The [current contract](../reference/queue/queue_common.md) owns scope, execution and regression gates.
 
 ## Source evidence only correction
 

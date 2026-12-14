@@ -99,8 +99,8 @@ For a proposed mosaic, one candidate must cover more than half of the proposed
 centres. Three of four centres pass the position test. Two of four fail.
 
 - Archive uses each identified mosaic’s `s_region`. Missing or invalid
-  footprints can leave candidates outside the [AUTO search](automatic_retrieval.md).
-  A failed [AQ lookup](live_aq_assessment.md) may leave the array unknown.
+  footprints can leave candidates outside the [AUTO search](reference/assessment/automatic_retrieval.md).
+  A failed [AQ lookup](reference/archive/live_aq_assessment.md) may leave the array unknown.
 - Queue checks Single Field, Custom Pointing and Rectangular Mosaic candidates.
   The [grid model](queue_rectangle_grid.md) still needs independent OT checks
   for some Galactic grids and nondefault spacings. Regular SPW comparisons

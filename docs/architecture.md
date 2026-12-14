@@ -8,7 +8,7 @@ candidates. Each source and geometry retains its own scientific results.
 
 [Implementation status](status.md) records the revision and verification scope.
 The [deployment guide](deployment-guide.md) describes storage and authentication.
-The [object index](data_model.md) and [documentation guide](README.md) link the
+The [object index](reference/assessment/data_model.md) and [documentation guide](README.md) link the
 data definitions and individual contracts.
 
 | Stage | Current implementation and boundary |
@@ -26,7 +26,7 @@ The [evaluation entry point](../src/alma_duplicate/rules/evaluation.py) takes th
 original plan request and selects branches by intents. For CONTINUUM it evaluates
 CONT-SETUP once and four candidate conditions for every retained context, including
 candidates hidden by the display limit. It keeps the search
-result and candidate objects intact. The [rule contract](rules.md) specifies
+result and candidate objects intact. The [rule contract](reference/assessment/rules.md) specifies
 computation, outcome, applicability, approval and multi-side diagnostics.
 A successful search, a display group and an approved criterion remain different
 objects with different completeness requirements. Continuum and LINE context aggregation are implemented for the supported Archive and Queue paths; search-wide and cross-source conclusions are not.
@@ -57,7 +57,7 @@ discovery and explicit REPLAY source mode. The old `RECONSTRUCTED` branch remain
 an explicit research path. Queue Mosaic is instead evaluated from a pinned
 CSV snapshot using separate Custom, Rectangle and Single Field scientific adapters;
 it does not use Archive `s_region` or reuse Archive reconstruction. See
-[unified browser assessment](unified_browser_assessment.md).
+[unified browser assessment](reference/assessment/unified_browser_assessment.md).
 
 ## Dependencies and focused follow-up
 
@@ -72,19 +72,19 @@ contracts without reimplementing scientific rules.
 ANGULAR and CONT-SETUP share exact canonical-scalar arithmetic. POS-SINGLE
 uses spherical floating-point geometry: Archive has an inclusive <= boundary;
 the supported Queue workflow uses the versioned row-beam method documented in
-[Queue common](queue_common.md), while legacy Queue method versions retain their
+[Queue common](reference/queue/queue_common.md), while legacy Queue method versions retain their
 historical meaning.
 The shared LINE preparation preserves exact decision operands, with floating-point
-values reserved for display; see the [precision contract](line_precision.md).
+values reserved for display; see the [precision contract](reference/assessment/line_precision.md).
 Inspection v3 preserves pair references and report-local locations; see the
-[inspection contract](report_inspection.md). These fixes and the bounded extractions below are implemented.
+[inspection contract](reference/assessment/report_inspection.md). These fixes and the bounded extractions below are implemented.
 
 ### Dependency responsibilities and delivered extractions
 
 | Layer | Allowed responsibility/dependency direction |
 | --- | --- |
 | CLI and browser UI | Call application orchestration; own arguments/forms, file handling and presentation, not scientific formulas. |
-| Application orchestration | Validate, handle Solar exemption, configure sources, search, evaluate and serialize. The shared `assessment.assess_observation()` entry owns this coordination, including configuration preflight before source access; see [application contract](assessment_entry.md). |
+| Application orchestration | Validate, handle Solar exemption, configure sources, search, evaluate and serialize. The shared `assessment.assess_observation()` entry owns this coordination, including configuration preflight before source access; see [application contract](reference/assessment/assessment_entry.md). |
 | Source and association adapters | Parse source-specific evidence into domain objects and preserve provenance; do not depend on UI rendering or branch verdicts. |
 | Scientific rules and aggregation | Consume coherent request/context/pair evidence and numerical helpers; retain source-specific mappings and combine whole criteria/pairs. |
 | Reports and inspection | Consume evaluation output; do not call source clients or recompute scientific conditions. |
@@ -126,7 +126,7 @@ their preserved boundaries are explicit:
 - `assessment.assess_observation()` owns validation, Solar handling, method
   selection, search/evaluation and report assembly. CLI retains JSON/file
   handling, lazy provider construction, overwrite guards and exit codes.
-  [Application contract](assessment_entry.md) documents the callable boundary;
+  [Application contract](reference/assessment/assessment_entry.md) documents the callable boundary;
   browser form/rendering integration now consumes that boundary through the
   configured replay/live source adapter.
 
@@ -154,6 +154,7 @@ library metadata. Reusing saved settings creates a new assessment.
 | Boundary | Implementation and lifetime |
 | --- | --- |
 | Application factory | [ui/app.py](../src/alma_duplicate/ui/app.py) selects source, authentication and storage configuration. Default local startup checks Queue unless explicitly disabled or a file or managed root is supplied. |
+| Queue retry | [ui/queue_retry.py](../src/alma_duplicate/ui/queue_retry.py) handles session-protected `POST /queue/retry` requests in local automatic mode. A retry uses the startup validation and activation rules. Only the Queue status panel refreshes. Explicit CSV files and operator-managed stores have no retry route. |
 | Temporary reports | A process-local index locates bounded disk artifacts. Count, age and disk budgets apply. |
 | Browser database | [ui/browser_persistence.py](../src/alma_duplicate/ui/browser_persistence.py) scopes completed reports and batches to a signed browser cookie. PostgreSQL holds metadata. A private artifact directory holds report files and indexes. Restore both together. |
 | Retention | [ui/report_management.py](../src/alma_duplicate/ui/report_management.py) manages library actions and expiry. The [cleanup script](../deploy/systemd/run-browser-cleanup.sh) purges expired records and reclaims unreferenced artifacts separately. |
@@ -164,7 +165,7 @@ library metadata. Reusing saved settings creates a new assessment.
 In-flight uploads, progress and running jobs remain process-local. Local
 database mode saves a completed batch as a whole. A restart can interrupt
 active work even when earlier reports remain readable. See [storage and
-cleanup](browser_report_storage.md) for browser ownership and retention.
+cleanup](reference/assessment/browser_report_storage.md) for browser ownership and retention.
 
 ## Proposed form boundary
 
@@ -178,7 +179,7 @@ Archive client is constructed only for a search-ready assessment that selected
 ARCHIVE; validation, request download, Solar and unselected Archive paths do not
 construct it, and failures do not fall back to replay. Each returned report is
 serialized and saved under a run ID. Concurrent request handling lets polls
-run alongside assessment. See the [browser assessment contract](ui_offline_assessment.md).
+run alongside assessment. See the [browser assessment contract](reference/assessment/ui_offline_assessment.md).
 Window row tokens survive editing; window IDs bind each LINE sensitivity.
 Request JSON downloads revalidate the current form and contain no report verdict.
 
@@ -191,20 +192,20 @@ with a captured array catalog. The shared entry selects retained linked Members
 after TAP; it owns acquisition timing, exact binding and failure behavior. The
 browser does not build a second binding or scientific fallback path. Failed or
 incomplete AQ acquisition retains TAP candidates with unresolved array evidence.
-See [live AQ assessment](live_aq_assessment.md) and
-[browser configuration](ui_offline_assessment.md#explicit-live-aq-configuration).
+See [live AQ assessment](reference/archive/live_aq_assessment.md) and
+[browser configuration](reference/assessment/ui_offline_assessment.md#explicit-live-aq-configuration).
 Queue consumes the configured CSV snapshot; provenance does not imply freshness.
 
 ## Report presentation and visualization
 
 `ui/report_pages.py` projects saved metadata and selects complete Member groups;
 `ui/report_view.py` formats recorded comparisons. New non-solar Single Pointing browser runs use
-[matching-detail v6](matching_report.md): all retained contexts keep decisions,
+[matching-detail v6](reference/assessment/matching_report.md): all retained contexts keep decisions,
 while full calculation details are retained for matching contexts. This is a
 serialization policy, not a retrieval or evaluation limit.
 
 `ui/visualization.py` prepares read-only display data for the
-[single-pointing explorer](ui_report_browser.md#single-pointing-report-explorer).
+[single-pointing explorer](reference/assessment/ui_report_browser.md#single-pointing-report-explorer).
 The position panel uses exact-context centers and stored half-power radii; the
 frequency panel uses recorded LINE intervals or CONTINUUM representative
 frequencies. Spherical projection and zoom are display transformations. They do

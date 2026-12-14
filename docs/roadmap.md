@@ -2,7 +2,7 @@
 
 [Status](status.md) records the implemented scope and verification results.
 The project plan describes the long-term design. The
-[rule inputs](duplication_rule_inputs.md) record scientific decisions.
+[rule inputs](reference/assessment/duplication_rule_inputs.md) record scientific decisions.
 
 The [verification register](status.md#verification-register) lists completed
 checks. Earlier work is recorded in [delivery history](history/delivery_notes.md).
@@ -11,7 +11,7 @@ checks. Earlier work is recorded in [delivery history](history/delivery_notes.md
 
 | Proposed order | Work still to be verified | Evidence for completion |
 | --- | --- | --- |
-| 1. Independent scientific review | Select representative proposals with the reviewer and record expected results independently. Check retrieval recall as well as comparison thresholds. | Reviewer, date, exact evidence, criterion-level agreement and documented resolution of discrepancies. See [case review](acceptance_cases.md#review-and-extension). |
+| 1. Independent scientific review | Select representative proposals with the reviewer and record expected results independently. Check retrieval recall as well as comparison thresholds. | Reviewer, date, exact evidence, criterion-level agreement and documented resolution of discrepancies. See [case review](validation/acceptance_cases.md#review-and-extension). |
 | 2. Live dual-source trial | On a restricted deployment, run fresh OT uploads against live Archive and a recorded Queue snapshot. Include mirror failure, partial results and unavailable sources. | Match the UI and exports to the saved comparisons. Verify surviving results, visible gaps and separate geometry and purpose results. |
 | 3. Operational acceptance | Verify access boundaries, concurrent polling, restart during a batch, settings reuse, PDF rendering, expiry, file reclamation and restore. | Record the environment, browser isolation checks and recovery results following the [deployment guide](deployment-guide.md). |
 | 4. Handover | Confirm who will maintain the service and review scientific changes, test a [cycle update](deployment-guide.md#annual-cycle-update) and resolve copyright and licensing with the institution. | Record a release revision, support contacts, policy scope and a tested [handover checklist](deployment-guide.md#handover). |
@@ -35,7 +35,7 @@ reference bytes. Run the acceptance checks if their references are affected.
 For runtime changes, run affected tests and the applicable acceptance/parity
 gates. Scientific refactoring must preserve values, reasons, methods,
 associations and outcomes; code relocation alone does not change a scientific
-method version. The [UI/CLI parity contract](ui_offline_assessment.md#offline-uicli-parity-gate)
+method version. The [UI/CLI parity contract](reference/assessment/ui_offline_assessment.md#offline-uicli-parity-gate)
 specifies permitted execution-time normalization and input-hash handling.
 Keep source acquisitions opt-in and distinguish fake-source tests from live checks.
 

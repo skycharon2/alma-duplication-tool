@@ -10,7 +10,7 @@ must not replace that source date.
 - 16,216 regular row/SPW occurrences; 39 raw numeric signatures.
 - 65 repeated-content rows remain counted. The denominator is not unique setups.
 - Method: `queue_correlator_configuration_match_1`, `PROVISIONAL`.
-- Catalog: `blc_queue_signature_catalog_1`; [scope and provenance](../queue_mode_census.md).
+- Catalog: `blc_queue_signature_catalog_1`; [scope and provenance](../reference/queue/queue_mode_census.md).
 
 ## Results and their conditions
 

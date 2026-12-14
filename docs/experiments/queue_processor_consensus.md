@@ -64,5 +64,5 @@ as independently measured TPS native responses.
 
 The 14 counterpart gaps, 76 export signatures and missing profile/applicability
 evidence delimit this experiment. They are not a blanket blocker on continuum.
-The [roadmap](../roadmap.md) owns engineering order; the [Queue mapping table](../queue_single_point_mapping.md)
+The [roadmap](../roadmap.md) owns engineering order; the [Queue mapping table](../reference/queue/queue_single_point_mapping.md)
 owns scoped rule requirements. No formal Queue adapter is approved by this experiment.

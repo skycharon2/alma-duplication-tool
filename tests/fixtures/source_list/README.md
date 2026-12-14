@@ -6,4 +6,4 @@ real duplication verdicts. The TXT is a whitespace rendering of the supplied
 CSV example; the original Sebastien file was not provided.
 
 Each row is an independent fixed ICRS Single Pointing target, not one Mosaic
-pointing. See [the import contract](../../../docs/multi_source_assessment.md).
+pointing. See [the import contract](../../../docs/reference/assessment/multi_source_assessment.md).

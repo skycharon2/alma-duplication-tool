@@ -93,7 +93,7 @@ measurement. These results do not promise a general response-time limit.
   download was also byte-identical to the HTTP export.
 - All four reports remained retained within the default budget. Expiry and
   restart were not forced during these live checks; their coverage belongs to
-  the [storage increment](../matching_report.md#single-copy-browser-storage-2026-10-12).
+  the [storage increment](../reference/assessment/matching_report.md#single-copy-browser-storage-2026-10-12).
 
 ## Small presentation repair
 

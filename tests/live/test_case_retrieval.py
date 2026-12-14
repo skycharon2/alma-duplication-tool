@@ -1,7 +1,7 @@
 """Opt-in live CASE1/CASE2 retrieval acceptance test.
 
 Independently reproduces the two reported internship-task CASE searches
-(docs/duplication_rule_inputs.md section 8, "Recorded CASE inputs") against
+(docs/reference/assessment/duplication_rule_inputs.md section 8, "Recorded CASE inputs") against
 the live ALMA Archive TAP service, using search_candidates() -- the same
 orchestration service the tool uses for any real search.
 
@@ -12,7 +12,7 @@ the AQ-equivalent frequency/resolution/RMS filters and asserts the exact
 visible (Member OUS, target) entries. The weak-recall test does NOT assert:
 
 - an exact candidate count (frequency/RMS/spectral-resolution predicates are
-  still SKIPPED by the planner -- see docs/candidate_search.md -- so the
+  still SKIPPED by the planner -- see docs/reference/assessment/candidate_search.md -- so the
   retained set is broader than a formal duplication search would produce);
 - a MATCHED_FILTERS disposition (the matched row may legitimately be
   RETAINED_UNEVALUATED because of skipped predicates or unresolved spatial
@@ -48,14 +48,14 @@ DEFAULT_ALMA_TAP_ENDPOINT = "https://almascience.eso.org/tap"
 
 # Engineering retrieval radius, independent of the reported "angular filter"
 # below (which is a candidate angular-RESOLUTION upper bound, i.e. a beam-size
-# predicate, not a search cone -- see docs/duplication_rule_inputs.md section
+# predicate, not a search cone -- see docs/reference/assessment/duplication_rule_inputs.md section
 # 8). Wide enough to tolerate catalog-position rounding between the original
 # internship-task transcription and the Archive's stored coordinates, while
 # staying a small, fast cone query. This value is an engineering choice, not
 # a policy-approved search radius.
 CASE_SEARCH_RADIUS_ARCSEC = 10.0
 
-# Transcribed verbatim from docs/duplication_rule_inputs.md section 8
+# Transcribed verbatim from docs/reference/assessment/duplication_rule_inputs.md section 8
 # ("Recorded CASE inputs" / "Developer reference results"). These are
 # reported case-search parameters and a reported developer reference result,
 # not independently reproduced or policy-approved values. Do not "correct"

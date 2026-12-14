@@ -3,7 +3,7 @@
 Scope: five selected real observations; engineering evidence and documentary
 cross-check, not independent review of genuine proposal duplication labels.
 The table below records the TAP-only evaluator at the time of this audit.
-The [current boundary](../archive_array_evidence.md) also records the subsequent
+The [current boundary](../reference/archive/archive_array_evidence.md) also records the subsequent
 optional source-bound adapter; the audit's original results remain unchanged.
 
 ## Acquisition and identity
@@ -111,7 +111,7 @@ were not changed. This increment does not add a reviewed real-proposal case.
 ## Subsequent implementation
 
 The project owner subsequently authorized the
-[source-bound method](../archive_array_evidence.md#source-bound-method-adoption-2026-10-02).
+[source-bound method](../reference/archive/archive_array_evidence.md#source-bound-method-adoption-2026-10-02).
 It can use the captured science-source AQ labels for the two confirmed 7-m
 examples. This does not rewrite the TAP-only diameter column, historical test
 counts or original captured bytes above.
