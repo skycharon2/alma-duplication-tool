@@ -1,22 +1,13 @@
 # Read-only backend report browser
 
-The viewer consumes full report v4, historical report v5,
-[matching-detail report v6](matching_report.md) and inspection v3.
-New non-solar browser runs use v6; Solar exemptions retain v4, and existing
-v4/v5 reports remain unchanged.
-The viewer does not submit a proposal,
-query sources, or implement scientific calculations. The
-[proposed form](ui_proposed_form.md) validates input and exports request JSON;
-[browser assessment](ui_offline_assessment.md) creates temporary runs using
-explicitly configured Archive replay/live TAP and Queue CSV sources. Existing
-reports are not results of the current form. Both report routes use the same
-comparison view. The viewer displays the methods supplied by each report.
+The viewer reads stored results without repeating acquisition or evaluation.
+Single Pointing supports full v4, historical v5, [matching-detail v6](matching_report.md)
+and inspection v3. Solar exemptions retain v4. Mosaic reports preserve
+[source-specific comparisons](unified_browser_assessment.md).
 
-This document owns report reading, exports and visualization. Startup for new
-assessments and generated-run storage belong to the browser assessment contract;
-input controls belong to the form contract. [Status](status.md) owns the current
-implementation baseline and verification register. Dated checks below retain
-their original scope and counts; they are not tests rerun on every new baseline.
+The [form](ui_proposed_form.md) creates new assessments. Completed reports use
+temporary storage or [browser database storage](browser_report_storage.md).
+Preloaded reports retain their original evidence and method versions.
 
 Normal source coverage and retrieval details are collapsed; source problems open
 the coverage section automatically and retain the warning in the result summary.
@@ -34,7 +25,7 @@ LINE pairs additionally show the bound original inputs and prepared frequency
 and resolution. Queue continuum compares the stored aggregate RMS, with its
 reference RMS and nominal/usable window evidence available underneath. Missing
 aggregate RMS stays unavailable rather than falling back to reference RMS.
-See the [scientific workflow map](ui_scientific_workflow.md) for the relationship
+See the [scientific workflow map](history/ui_scientific_workflow.md) for the relationship
 to the handwritten design, supported conversions and remaining limits.
 
 ## Run locally
@@ -43,6 +34,7 @@ to the handwritten design, supported conversions and remaining limits.
 python -m pip install -e ".[test,ui]"
 python -m alma_duplicate.cli.acceptance --catalog examples/acceptance/catalog.json --output-dir reports/ui-report-browser
 export ALMA_UI_REPORT_DIR="$PWD/reports/ui-report-browser"
+export ALMA_UI_AUTO_QUEUE=0
 python -m flask --app alma_duplicate.ui.app:create_app run --host 127.0.0.1
 ```
 
@@ -52,7 +44,7 @@ existing acceptance outputs can be reused. The application loads immediate
 overrides the environment in `create_app(config)`. No directory is exposed by
 default; the empty page says no reports are configured, not no duplicates.
 
-This is a local review tool without authentication. Only select reports approved
+This example runs in local mode without authentication. Only select reports approved
 for the people using that process. Do not expose the development server publicly.
 All configured reports are accessible to that process's visitors. Restart to load
 new reports or remove old ones. Saved-report routes do not modify the configured
@@ -173,11 +165,9 @@ when it already has parameters such as `page`. This is a display option, not an
 access-control boundary; technical records remain in the HTML and download routes
 remain unchanged. Rendering and navigation do not run a new assessment.
 
-The report header has normal links styled as buttons for entering another
-observation and opening existing reports. The latter lists operator-configured
-saved reports, not a history of temporary runs. Temporary runs show their
-retention period in a compact disclosure; expiry and restart limitations remain
-available. Storage-detail wording is omitted from the primary reading flow.
+**Existing reports** lists preloaded reports and, in database mode, completed
+assessments for the current browser profile. Download temporary reports before
+expiry or restart.
 The first candidate comparison on each page opens by default.
 
 Findings describe the stored results separately for each requested purpose.

@@ -1,45 +1,36 @@
 # ALMA Duplication Check Tool
 
+The ALMA Duplication Check Tool compares proposed observations with observations
+in the ALMA Science Archive and projects listed in the Queue CSV. Each result
+shows which duplication criteria were met and which could not be evaluated.
+The final decision rests with ALMA reviewers.
 
-
-A decision-support tool for discovering existing or planned ALMA observations
-and explaining potential duplication. The intended workflow accepts a proposed
-observation, retrieves Archive and Queue candidates, and evaluates applicable
-conditions within a coherent context. Final scientific/policy decisions remain
-with ALMA reviewers.
+| Reader | Guide | Reference |
+| --- | --- | --- |
+| Astronomer | [Check an observation](docs/user-guide.md) | [Scope and limitations](docs/user-guide.md#scope-and-limitations) |
+| Scientific reviewer | [Scientific methods](docs/scientific-methods.md) | [Validation results](docs/status.md#verification-register) |
+| Developer or administrator | [Deployment and maintenance](docs/deployment-guide.md) | [Architecture](docs/architecture.md) · [Cycle updates](docs/deployment-guide.md#annual-cycle-update) |
 
 ## Project status
 
-Fixed-target Single Pointing CONTINUUM and LINE evaluation is implemented for
-supported Archive and Queue sources. The browser also accepts fixed ICRS Mosaic
-requests with imported OT pointings. One submission can independently assess
-configured Archive and Queue sources: Archive uses each candidate context's
-`s_region`, while Queue evaluates Single Field, Custom Pointing and Rectangular
-Mosaic candidates with separate, source-bound geometry reports. See the
-[Archive Mosaic contract](docs/mosaic_s_region_position.md),
-[unified Queue workflow](docs/unified_browser_assessment.md) and
-[captured Archive acceptance](tests/fixtures/archive/s_region_acceptance_2026_10_26/README.md).
-Single Pointing requests can also evaluate Queue Custom and Rectangle candidates
-through a separate cross-geometry extension. Queue Custom CSV-centre and ICRS
-Rectangle geometry use project-accepted, versioned models within documented
-limits; neither model acceptance nor a matching branch establishes search-wide
-completeness or an official ALMA duplicate determination.
-Queue ingestion/search and conditional mode diagnostics are implemented. Queue
-continuum and Queue LINE evaluation are available in the supported coherent
-single-field Queue scope ([continuum contract](docs/queue_continuum.md),
-[LINE contract](docs/queue_line_pairing.md)). Same-request Archive+Queue
-engineering acceptance, cross-source/SPW isolation and source-state completeness
-coverage are delivered. A genuine proposal has not been supplied for independent
-real-proposal review; broader array/mode coverage and persistent multi-user
-browser operation remain unfinished.
-See the [capability matrix](docs/status.md), [documentation guide](docs/README.md)
-and [engineering roadmap](docs/roadmap.md).
+The browser accepts fixed ICRS targets as a Single Pointing, a Multi-source
+list or a Mosaic with imported OT pointings. Continuum and Spectral line can
+be assessed separately or together. Archive and Queue results are reported
+independently. The Queue assessment covers supported Single Field, Custom
+Pointing and Rectangular Mosaic candidates.
 
-Existing ingestion adapters retain evidence and source associations. Reconstruction
-does not establish comparability. Request-side READY indicates spatial search
-prerequisites, not successful retrieval or a duplication verdict. See the
-[mapping boundary](docs/data_model.md#spectral-mapping-boundary) for current
-whole-result spectral validation and future per-quantity usability.
+A match refers to one comparison. An empty result does not rule out duplication
+outside the search coverage.
+
+The browser provides linked sky and frequency views, PDF and JSON exports,
+batch retries and settings reuse. Local mode defaults to temporary storage.
+The trial below uses optional PostgreSQL and a private artifact directory
+to retain completed reports for seven days within the same browser profile.
+Running jobs remain process-local. OIDC workspace access is a separate mode.
+
+The [validation report](docs/status.md#verification-register) lists the tests run and
+their scope. Independent review of real proposals remains open. See
+[current capabilities](docs/status.md) and [remaining work](docs/roadmap.md).
 
 ## Run locally from GitHub
 
@@ -70,7 +61,7 @@ source .venv/bin/activate
 python -m pip install -e '.[ui,persistence]'
 ```
 
-To enable **Download report (PDF)** on Single Pointing results, install Google Chrome
+To enable **Download report (PDF)** on Single Pointing, Mosaic and batch results, install Google Chrome
 or Chromium on the machine running the web application.
 
 If Git is unavailable, use GitHub's **Code → Download ZIP**, extract it,
@@ -126,59 +117,16 @@ restart.
 
 #### Enable automatic report cleanup on the university server
 
-For a shared database installation, configure cleanup on the server that has
-access to PostgreSQL and the report files. On an existing installation, first
-deploy the release containing the retention policy and restart the web app with
-that release. Keep the existing database URL, artifact directory and session
-secret. Run the cleanup job from the same release.
+For database deployments, follow the [scheduled cleanup instructions](docs/browser_report_storage.md#scheduled-cleanup).
+Run the hourly job with the same release, service account, database and artifact
+settings as the web app. Protect the environment file with mode `0600`.
+The supplied unit uses `ProtectHome=true`. Adapt it for a home installation
+or ask the administrator to schedule [the cleanup script](deploy/systemd/run-browser-cleanup.sh)
+with the application’s Python interpreter.
 
-Single Pointing, Mosaic and Multi-source reports expire seven days after
-creation. A report in Trash expires at the earlier of its original deadline
-and 24 hours after it entered Trash. At expiry the web app closes access,
-including direct download links. An hourly job then removes expired records
-and unreferenced files, even when all browsers are closed. **Existing reports
-keep their original dates.** For example, an eight-day-old report is already
-expired at upgrade and is eligible for deletion on the first run. Download
-any older reports you need to keep before upgrading.
-
-On Linux with systemd, have the server administrator do the following once:
-
-1. Configure `/etc/alma-duplication/browser-storage.env` as a root-readable
-   file (mode `0600`). Use `NAME=value` entries with the web app's actual
-   values for `ALMA_AUTH_MODE`, `ALMA_REPORT_STORAGE`, `ALMA_DATABASE_URL`,
-   `ALMA_ARTIFACT_ROOT` and `ALMA_BROWSER_SESSION_SECRET`. The two mode
-   values for this setup are `local` and `database`. Use absolute paths.
-2. Install the units from the deployed checkout. The supplied service assumes
-   the `alma` account, a checkout and virtual environment under
-   `/srv/alma-duplication-tool`, and writable artifacts under
-   `/var/lib/alma-duplication/browser-artifacts`. If your installation uses
-   other locations or an account-specific PostgreSQL socket, adapt the service
-   account, paths and filesystem access before enabling it. The supplied
-   service uses `ProtectHome=true`, which hides home-directory installations.
-
-   ```bash
-   sudo install -m 0644 deploy/systemd/alma-browser-cleanup.{service,timer} /etc/systemd/system/
-   sudo systemd-analyze verify /etc/systemd/system/alma-browser-cleanup.{service,timer}
-   sudo systemctl daemon-reload
-   sudo systemctl enable --now alma-browser-cleanup.timer
-   sudo systemctl list-timers --all alma-browser-cleanup.timer
-   ```
-
-3. Check that the timer shows a **NEXT** run. After its first run, verify that
-   the journal shows the number of expired assessments removed and the file
-   cleanup result with zero failures. Zero removals is normal when nothing
-   has expired.
-
-   ```bash
-   sudo journalctl -u alma-browser-cleanup.service -n 50 --no-pager
-   ```
-
-If the university manages scheduling centrally or your account lacks `sudo`,
-ask the administrator to schedule `deploy/systemd/run-browser-cleanup.sh`
-hourly with the application's Python interpreter as its argument. Use absolute
-paths to both, the web app's database and artifact configuration, and the same
-service account. The script runs both cleanup steps. See the
-[server cleanup guide](docs/browser_report_storage.md#scheduled-cleanup).
+**Before upgrading**, download older reports you need to keep. Existing
+reports retain their creation dates. Reports older than seven days are
+already expired at upgrade and eligible for deletion on the first cleanup.
 
 ### 3. Start the website
 
@@ -318,9 +266,10 @@ distinguishes reading a historical source from reparsing it.
 
 ## Tests
 
-Default tests, including the UI tests, do not contact ALMA services. In a clean
-environment, install the runtime, test and optional UI dependencies before
-running the full suite:
+Default tests, including the UI tests, do not contact ALMA services. For the
+base Python CI configuration use the commands below. See the [validation
+report](docs/status.md#verification-register) for additional dependencies, Node tests,
+Queue snapshot checks and the offline acceptance catalog.
 
 ```bash
 python -m pip install -e ".[test,ui]"
@@ -328,56 +277,20 @@ python -m pip check
 python -m pytest -q
 ```
 
-The Python tests CI workflow installs `.[test,ui]` so it also exercises the
-browser interface. The separate Live Archive smoke workflow runs only the
-Archive smoke tests and uses `.[test]`. Notebook and plotting tools remain in
-`.[dev]`; UI dependencies remain optional for backend-only use. Dependency
-versions are not locked; a 60-second CI pip timeout mitigates network stalls,
-not incompatibilities.
-
-Optional full Queue snapshot acceptance requires an explicit external file:
-
-```bash
-ALMA_QUEUE_CSV_SNAPSHOT="$PWD/data/raw/projects_in_queue_cycle13_20260901.csv" \
-python -m pytest -q tests/acceptance/test_queue_csv_snapshot.py
-```
-
-Optional live Archive smoke tests:
-
-```bash
-python -m pytest -q -s --run-live tests/live/test_archive_tap_smoke.py
-```
-
-The [fixture notes](tests/fixtures/queue/README.md) describe offline data.
-Pinned snapshot assertions live in the
-[acceptance test](tests/acceptance/test_queue_csv_snapshot.py).
-A test count should be reported with its tested commit and environment, not
-treated as a permanent capability claim.
+See [Queue test fixtures](tests/fixtures/queue/README.md) for the offline
+data and [live smoke tests](docs/live_archive_smoke.md) for the optional TAP checks.
 
 ## Documentation
 
-Start with the [documentation guide](docs/README.md) for candidate-search and
-formal-rule reading paths, document responsibilities and status meanings.
-The [current data model](docs/data_model.md) describes implemented objects and
-invariants. Original [conceptual ERDs](docs/design/conceptual_data_model.md) and
-[historical snapshots](docs/evidence/exploration_snapshots.md) have separate homes.
-
-Production code is in [src/alma_duplicate](src/alma_duplicate/), with automated
-checks in [tests](tests/). [Notebooks](notebooks/) retain dated exploration
-evidence; their outputs do not establish current production capabilities.
-The [candidate-search service](docs/candidate_search.md) connects existing request,
-comparison and search/spatial objects; per-context rule evaluation is documented
-in [rules](docs/rules.md). The [delivery status and remaining work](docs/README.md#delivery-status-and-remaining-work)
-tracks the completed engineering increments, the externally blocked
-real-proposal review gate and the remaining lifecycle/broader-mode work.
-Archive continuum and line branch aggregation and input/CLI closure are implemented;
-search-wide absence conclusions are intentionally not provided. Existing CASE
-retrieval evidence remains retrieval evidence:
-reported CASE candidates are not confirmed duplicate/non-duplicate labels.
+The [documentation index](docs/README.md) links the implementation, scientific
+rules, deployment instructions and dated evidence.
 
 ## License
 
-No project license has been selected yet.
+The project license is undecided. Copyright ownership and distribution terms
+remain to be confirmed with Nordic ARC or the responsible institution.
+Keep the [bundled Aladin Lite license and notices](src/alma_duplicate/ui/static/vendor/aladin-lite/3.8.2/)
+with that component. See the [handover checklist](docs/deployment-guide.md#handover).
 
 ## Offline candidate-beam replay
 
@@ -395,17 +308,3 @@ example. Read the [profile contract](docs/queue_candidate_beam.md) and
 [verified official sources](docs/evidence/official_sources.md) for scientific
 scope, source-version corrections and unresolved cases. This is a provisional
 Queue-only replay, not a completed duplication verdict.
-
-## Reproducible acceptance before the interface
-
-```bash
-python -m alma_duplicate.cli.acceptance \
-  --catalog examples/acceptance/catalog.json \
-  --output-dir reports/acceptance-run-1
-```
-
-Use a new output directory. The fifteen offline cases save report v4,
-comparison results and gap summaries. A passing replay does not confer human
-scientific review; the catalog currently contains zero reviewed real-proposal
-cases. See [case provenance and references](docs/acceptance_cases.md) and the
-[thin-interface contract](docs/thin_interface_contract.md).

@@ -1,103 +1,30 @@
 # Engineering delivery roadmap
 
-[Status](status.md) owns the reviewed implementation baseline, supported scope
-and verification register. This page owns remaining engineering order and exit
-gates. The project plan remains the long-term design; scientific decisions belong
-to [rule inputs](duplication_rule_inputs.md).
+[Status](status.md) records the implemented scope and verification results.
+The project plan describes the long-term design. The
+[rule inputs](duplication_rule_inputs.md) record scientific decisions.
 
-## Completed increments
-
-- Supported Archive/Queue single-pointing CONTINUUM and LINE evaluation,
-  coherent pair binding and dual-source engineering acceptance.
-- Shared assessment entry, input validation, REST/SKY preparation, explicit
-  continuum setup confirmation and supported unit/bandwidth mappings.
-- Browser form-to-report execution, live TAP with optional post-TAP AQ,
-  configured Queue snapshots, source-state visibility and offline UI/CLI parity.
-- Bounded AUTO retrieval, stage progress, matching-detail v6 reports and indexed
-  temporary disk storage. Live AUTO and four-workflow browser checks are already
-  [recorded](evidence/browser_regression_pr134_2026-10-12.md).
-- Readable Member-grouped reports and the independent
-  [single-pointing explorer](ui_report_browser.md#single-pointing-report-explorer).
-- Fresh four-workflow [browser-to-explorer acceptance](evidence/browser_explorer_acceptance_2026-10-13.md)
-  on merged PR #139: self-retrieval, scientific plot operands, linked selection,
-  sequential runs, pagination and unchanged exports. The evidence records the
-  Queue snapshot date and one non-blocking SPW-label clarification.
-
-Earlier increment IDs, test counts and extraction records are retained in
-[delivery history](history/delivery_notes.md). They are not an active task list.
-
-Archive Mosaic now has OT import, metadata-only `s_region` position evaluation,
-shared non-position rules and bounded live capture/offline replay. The browser
-also dispatches a fixed ICRS Mosaic request to a configured Queue snapshot,
-evaluating Single Field, Custom and Rectangle candidates independently. Single
-Pointing Queue requests additionally assess Custom/Rectangle candidates without
-changing the baseline Single Field results. See the [region contract](mosaic_s_region_position.md)
-and [unified browser Queue workflow](unified_browser_assessment.md). Acceptance of
-live, dual-source failure paths and report navigation is still outstanding.
+The [verification register](status.md#verification-register) lists completed
+checks. Earlier work is recorded in [delivery history](history/delivery_notes.md).
 
 ## Remaining delivery order
 
-| Step | Work | Exit gate |
+| Proposed order | Work still to be verified | Evidence for completion |
 | --- | --- | --- |
-| 1. Verify live dual-source Mosaic execution | Exercise fixed ICRS OT upload, configured Archive and pinned Queue, AUTO mirror fallback, unavailable sources and partial failures. | Supported Queue geometry types are assessed separately; available results survive an unavailable branch; empty retrieval never implies search-wide non-duplication. |
-| 2. Accept Mosaic report navigation | Verify Archive Member/context and Queue geometry/array navigation, covered counts, status limitations, purpose tabs, pagination and original exports. | Report/browser parity on captured cases, no cross-source or Member-wide verdict or scientific recomputation, and explicit failure/UNKNOWN states. |
-| 3. Prepare a restricted supervisor preview | Define intended users, hosting, access control, source configuration, Queue snapshot freshness and temporary report retention. Clarify the recorded Queue SPW label; document and test the chosen runtime. | An authorized supervisor can submit a case and review results; access boundaries, concurrent progress polling, expiry/restart behavior, source failures and data removal are tested. No public Flask development-server deployment. |
-| 4. Review supervisor cases | Collect actual proposals and expected judgments, distinguish self-retrieval from independent scientific review, and investigate discrepancies. | Record input provenance, reviewed labels, criterion-level explanations and known gaps; fix each confirmed defect in a bounded change with regression coverage. |
+| 1. Independent scientific review | Select representative proposals with the reviewer and record expected results independently. Check retrieval recall as well as comparison thresholds. | Reviewer, date, exact evidence, criterion-level agreement and documented resolution of discrepancies. See [case review](acceptance_cases.md#review-and-extension). |
+| 2. Live dual-source trial | On a restricted deployment, run fresh OT uploads against live Archive and a recorded Queue snapshot. Include mirror failure, partial results and unavailable sources. | Match the UI and exports to the saved comparisons. Verify surviving results, visible gaps and separate geometry and purpose results. |
+| 3. Operational acceptance | Verify access boundaries, concurrent polling, restart during a batch, settings reuse, PDF rendering, expiry, file reclamation and restore. | Record the environment, browser isolation checks and recovery results following the [deployment guide](deployment-guide.md). |
+| 4. Handover | Confirm who will maintain the service and review scientific changes, test a [cycle update](deployment-guide.md#annual-cycle-update) and resolve copyright and licensing with the institution. | Record a release revision, support contacts, policy scope and a tested [handover checklist](deployment-guide.md#handover). |
 
-The new form-to-explorer path has been verified for the four recorded cases.
-Repeat affected workflow checks after runtime or source-configuration changes;
-saved-report checks alone do not verify a changed acquisition path.
-
-A restricted preview does not automatically require a database or a general
-multi-user platform. The current progress/index state is process-local and report
-artifacts are on temporary disk. A single serving process needs concurrent
-request handling so progress polls can run alongside assessment. Multiple
-processes or persistent reports require a separate shared-state design and tests.
-Operational requirements should determine that scope before deployment.
+Repeat affected workflows after runtime or source configuration changes.
+Saved-report checks alone cannot validate fresh acquisition.
 
 ## Deferred extensions
 
-- Broader Queue geometry/array evidence beyond the accepted CSV Custom and ICRS
-  Rectangle models, including independent Galactic OT validation, TP coverage,
-  SPS expansion and array-specific executed-pointing ownership. Nondefault
-  Rectangle spacing has no blanket OT parity claim.
-- Moving-target scientific inputs, methods and acceptance.
-- Component-specific products or broader observing-mode interpretations require
-  separate scientific evidence and approval. The current fixed-single-point
-  policy ignores TP and preserves genuine 7m/12m branches; TP-only is not a valid
-  normal proposal configuration or a planned supported branch. See the
-  [current decision](evidence/single_point_tp_exclusion_decision_2026-10-16.md).
-- Additional observation/configuration scope and source evidence outside the
-  current confirmed contracts.
-- Persistent multi-user report storage and shared execution state, if needed.
-- Richer sky layers, spectral products and visualization exports after the
-  first explorer has received user feedback.
-
-Directory migration and module extraction are optional maintenance decisions,
-not prerequisites for supervisor testing. A long Python file alone is not a
-reason to split a scientifically tested path.
-
-## Multi-source Single Pointing
-
-The [reviewed multi-source plan](multi_source_assessment.md) adds independent
-fixed ICRS targets with shared scientific input. Steps 1–6 (offline parser,
-five-target fixtures, independent request generation, shared-validator
-preflight, bounded batch/report lifecycle, serial execution with one pinned
-Queue snapshot, upload form, batch overview and child-report navigation) are
-implemented. The browser entry is `/proposed/batch`. Batch execution remains
-bounded to two concurrent targets by default and process-local with bounded
-temporary report retention. This work preserves existing scientific rules.
-
-The next delivery increment supplies a [repeatable offline browser acceptance
-entry](../examples/acceptance/batch/README.md) with matching Archive/Queue data.
-Target, purpose, view and overview-return navigation passed browser checks on
-2026-11-16. Live scientific acceptance and deployment remain separate gates.
-
-[Catalog-backed HTTP workflow acceptance](evidence/batch_catalog_acceptance_2026-11-16.md)
-also passes for NGC 6240 captured evidence and synthetic dual-source cases:
-CSV/TXT upload, validation, execution and exports agree with independently
-filled Single Pointing forms. Real-proposal judgments still require independent
-review; the catalog evidence classifications have not changed.
+- Moving targets, Queue spectral scans and array-specific pointing ownership.
+- Independent OT checks for Galactic grids and nondefault Rectangle spacing.
+- Account-based submission and recovery of running jobs if required by the host.
+- Additional sky layers and exports following user feedback.
 
 ## Change and verification gates
 

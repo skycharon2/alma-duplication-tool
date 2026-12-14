@@ -1,19 +1,13 @@
 # Browser assessment sources
 
-The browser can execute its current form against explicitly configured sources:
-form → shared validator → `assess_observation()` → independent report → exports.
-Archive access is `NONE`, replay or live TAP; Queue remains an optional local CSV.
-Scientific formulas, method versions, source association and aggregation remain
-owned by the existing backend. Live TAP alone does not enable live AQ. An
-additional explicit operator flag enables the existing post-TAP AQ backend;
-no scientific scope is added.
+Single Pointing supports Archive replay or live TAP, with optional post-TAP
+AQ. For Mosaic, Archive requires live access. Both forms can use a Queue CSV
+or a managed snapshot. The [deployment guide](deployment-guide.md) describes
+source configuration and storage modes.
 
-This document owns startup, source configuration, execution and temporary storage.
-Use the [form contract](ui_proposed_form.md) for inputs, the
-[scientific workflow](ui_scientific_workflow.md) for calculation mapping and the
-[report browser](ui_report_browser.md) for reading and exploring results.
-Current delivery priorities and recorded verification belong to
-[roadmap](roadmap.md) and [status](status.md).
+Local startup checks the official Queue CSV unless an explicit file or
+snapshot root is configured or `ALMA_UI_AUTO_QUEUE=0` is set. Form validation
+and report viewing do not trigger a refresh.
 
 ## Run locally
 
@@ -21,7 +15,7 @@ For an offline form check, start from the repository root with `.[test,ui]`
 installed. Use the committed synthetic Queue file with the default AUTO form:
 
 ```bash
-unset ALMA_UI_ARCHIVE_REPLAY ALMA_UI_ARCHIVE_ARRAY_EVIDENCE
+unset ALMA_UI_ARCHIVE_REPLAY ALMA_UI_ARCHIVE_ARRAY_EVIDENCE ALMA_UI_QUEUE_SNAPSHOT_ROOT
 unset ALMA_UI_LIVE_ARCHIVE ALMA_UI_LIVE_ARCHIVE_AQ
 export ALMA_UI_QUEUE_CSV="$PWD/examples/acceptance/queue/dual-source-line.csv"
 python -m flask --app alma_duplicate.ui.app:create_app run --host 127.0.0.1 --port 5001
@@ -45,15 +39,9 @@ Archive client is created only for a valid, search-ready Run assessment that
 selected ARCHIVE; GET, validation, request download, invalid input, Solar and
 QUEUE-only execution do not create it.
 
-Run assessment appears when at least one assessment source is configured. The
-browser enables it only for fixed single-point requests, and rejects other
-observation types at the server before execution. Moving/Mosaic and Sun selections
-remain available for validation and valid-request export; see
-[observation support](ui_proposed_form.md#observation-type-and-support).
-The browser cannot supply file paths. Selecting an unconfigured source yields the
-backend's NOT_PROVIDED state. Source files are read for each run, so their backend
-hashes and provenance describe that run. Providers are constructed per selected
-execution. A live Archive failure is not replaced by replay results.
+The [form](ui_proposed_form.md#observation-type-and-support) supports fixed
+Single Pointing and Mosaic assessments. Moving targets are disabled and
+Solar observations are exempt. A live Archive failure never triggers replay.
 
 Optional `ALMA_UI_ARCHIVE_ARRAY_EVIDENCE` supplies a captured official AQ
 manifest to the same lazy Archive provider. It must correspond to the actual
@@ -90,7 +78,7 @@ requires actual booleans. These are operator settings, not researcher form field
 | No live TAP | Live AQ | No |
 | Live TAP | Captured manifest and live AQ together | No |
 
-Conflicting settings fail during application construction without source access.
+Conflicting Archive settings fail during application construction.
 An absent/false AQ flag preserves the previous TAP-only or captured-evidence
 behavior. The form displays the configured route without exposing local paths.
 
@@ -170,7 +158,7 @@ and decision summaries for others; it is not a full-evidence export for every co
 - Enter negative RMS or invalid coordinates: no assessment is invoked; the
   form retains the entered values and validator diagnostics. A new AUTO form
   requires no explicit radius. Legacy EXPLICIT requests still require one.
-- Omit Queue configuration but select QUEUE: preserve NOT_PROVIDED alongside
+- Set `ALMA_UI_AUTO_QUEUE=0`, unset the Queue file and managed root, then select QUEUE: preserve NOT_PROVIDED alongside
   available Archive results.
 - A missing/malformed replay manifest can fail provider construction. Show an
   execution error with the form preserved; do not create a fabricated report.
@@ -219,8 +207,8 @@ The separately retained request download is the wire mapping submitted by the
 form; no fabricated original-file digest is inserted into the report.
 
 Configured `/reports/<id>` artifacts are loaded by `ui/reports.py` at startup.
-Generated `/runs/<id>` artifacts use the indexed disk store below; report and
-inspection v3 are retained once. Both routes reuse the same presentation and
+Generated `/runs/<id>` reports use temporary storage by default or
+[browser database storage](browser_report_storage.md) when configured. Both routes reuse the same presentation and
 pagination. Existing `/reports` artifacts are not modified or mixed into the run store.
 Execution COMPLETED does not imply duplication criteria passed. Source failures
 can return a usable report and SOURCES_UNAVAILABLE. Unexpected construction or
@@ -229,7 +217,7 @@ serialization failures do not become scientific outcomes.
 ## Temporary local retention
 
 Generated runs are stored in a private temporary directory, with defaults of
-20 runs, a 1 GiB retained disk budget and a 24-hour lifetime. Flask configuration
+40 runs, a 1 GiB retained disk budget and a 24-hour lifetime. Flask configuration
 `MAX_RETAINED_RUNS`, `MAX_RETAINED_BYTES` and `MAX_RUN_AGE_SECONDS` control these
 limits. `RUN_STORAGE_PARENT` optionally selects an operator-managed parent;
 researchers do not need to supply a directory. Each application instance owns
@@ -357,9 +345,8 @@ Polling never queries sources or reruns evaluation. Without JavaScript the
 existing POST/303 flow remains available. Invalid input and execution errors
 retain the form; progress connection loss never automatically resubmits it.
 
-Progress and the run index are in memory in the serving process; report artifacts
-are on temporary disk. Use one process
-with concurrent request threads; a single blocking worker cannot serve polls, and
+Progress stays in the serving process in both storage modes. Use one process
+with concurrent request threads. A single blocking worker cannot serve polls, and
 multiple processes require a shared progress/run store before deployment. Up to
 four progress-enabled runs may be active, with 64 progress records retained.
 Finished records expire after 30 minutes and may be evicted earlier. Active

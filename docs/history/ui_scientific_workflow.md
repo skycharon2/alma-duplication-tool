@@ -1,18 +1,17 @@
 # Scientific workflow in the browser
 
-Scope: the implemented browser workflow is fixed-target single pointing.
-Archive Mosaic currently runs through the backend/CLI; its
-[application route](assessment_entry.md#archive-mosaic-input) is not yet wired
-into the form or report explorer.
+This record describes the Single Pointing workflow before browser Mosaic
+integration. For current behaviour see [the form](../ui_proposed_form.md)
+and [Mosaic assessment](../unified_browser_assessment.md).
 
 This map follows `ノート 3.pdf` (17 pages; scientific content on pages 3–17).
 It describes implementation, not a new scientific policy. The notes remain
-unchanged. The [request contract](proposed_observation_api.md),
-[Queue mapping](queue_csv_contract.md) and versioned rule decisions own semantics.
-The [form contract](ui_proposed_form.md) owns visible inputs;
-[browser assessment](ui_offline_assessment.md) owns source configuration;
-[report presentation](ui_report_browser.md) owns tables and plots.
-[Status](status.md) records current capabilities and verification baselines.
+unchanged. The [request contract](../proposed_observation_api.md),
+[Queue mapping](../queue_csv_contract.md) and versioned rule decisions own semantics.
+The [form contract](../ui_proposed_form.md) owns visible inputs;
+[browser assessment](../ui_offline_assessment.md) owns source configuration;
+[report presentation](../ui_report_browser.md) owns tables and plots.
+[Status](../status.md) records current capabilities and verification baselines.
 
 ## Researcher inputs and candidate evidence
 
@@ -44,7 +43,7 @@ documented requested-flux-density interpretation, not measured image RMS.
 ## Frequency and window evidence
 
 Both purposes accept SKY directly or REST with an explicit shared redshift.
-The [frequency contract](proposed_frequency.md) owns conversion and its evidence;
+The [frequency contract](../proposed_frequency.md) owns conversion and its evidence;
 missing redshift is not assumed to be zero. Frequency frame remains UNKNOWN;
 redshift preparation does not infer an observing reference frame.
 
@@ -72,7 +71,7 @@ RMS. The main comparison now shows stored `aggregate_rms_mjy`, rather than
 the original `Req.Sensitivity` at its reference width.
 
 **Proposed** nominal widths now use the approved `continuum_setup_4` mapping
-through shared assessment, following the [2026-10-07 adoption](evidence/proposed_usable_bandwidth_decision_2026-10-07.md).
+through shared assessment, following the [2026-10-07 adoption](../evidence/proposed_usable_bandwidth_decision_2026-10-07.md).
 The report shows entered values, derived usable widths and qualifications.
 Unrecognized wide nominal values remain unresolved. Researchers can also supply
 known USABLE widths or explicitly confirm the setup declaration. Selecting
@@ -88,17 +87,17 @@ appear only when setup/window/sensitivity identities bind unambiguously.
 
 The default results view shows recorded matching contexts, grouped by Archive
 Member where identity is unambiguous. A matching SPW is not a verdict on every
-observation in its Member. The [report explorer](ui_report_browser.md#single-pointing-report-explorer)
+observation in its Member. The [report explorer](../ui_report_browser.md#single-pointing-report-explorer)
 plots the same stored position and frequency evidence without new calculations.
 Historical reports with absent evidence remain readable. In
-[matching-detail v6](matching_report.md), other contexts retain decision summaries;
+[matching-detail v6](../matching_report.md), other contexts retain decision summaries;
 omitted calculation details are not new missing-science diagnostics. Exports
 preserve the saved report, not a reconstructed full-evidence report.
 
 ## Clarifications when transcribing the notes
 
 - Page 11's handwritten 500 MHz mapping reads 466.8 MHz. The versioned
-  [Queue table](queue_csv_contract.md) and implementation use **468.8 MHz**;
+  [Queue table](../queue_csv_contract.md) and implementation use **468.8 MHz**;
   this UI work retains that implementation.
 - Page 15 interchanges velocity convention and frame labels. RADIO, OPTICAL
   and RELATIVISTIC are conventions; frame metadata is kept separately.

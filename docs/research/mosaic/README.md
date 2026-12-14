@@ -16,30 +16,30 @@ order. Consult [status](../../status.md), [roadmap](../../roadmap.md), and the
 
 ## Retained reconstruction tools (not the default Archive path)
 
-- **Inputs and products:** [local execution reconstruction](../../archive_mosaic_backend.md),
-  [product discovery](../../archive_mosaic_products.md),
-  [auxiliary acquisition](../../archive_mosaic_acquisition.md),
-  [pipeline](../../archive_mosaic_pipeline.md).
-- **Inventory and integrity:** [TAP inventory capture](../../archive_mosaic_discovery.md),
-  [execution inventory](../../archive_mosaic_inventory.md),
-  [execution batches](../../archive_mosaic_batch.md),
-  [package audit](../../archive_mosaic_package_audit.md).
-- **Position and coverage diagnostics:** [FIELD/scan extraction](../../archive_mosaic_pointings.md),
-  [candidate grouping](../../archive_mosaic_groups.md),
-  [readiness](../../archive_mosaic_readiness.md),
-  [footprint](../../archive_mosaic_footprint.md),
-  [multi-SPW footprint checks](../../archive_mosaic_footprint_validation.md),
-  [bounded preparation/resume](../../mosaic_candidate_batches.md).
+- **Inputs and products:** [local execution reconstruction](reconstruction/archive_mosaic_backend.md),
+  [product discovery](reconstruction/archive_mosaic_products.md),
+  [auxiliary acquisition](reconstruction/archive_mosaic_acquisition.md),
+  [pipeline](reconstruction/archive_mosaic_pipeline.md).
+- **Inventory and integrity:** [TAP inventory capture](reconstruction/archive_mosaic_discovery.md),
+  [execution inventory](reconstruction/archive_mosaic_inventory.md),
+  [execution batches](reconstruction/archive_mosaic_batch.md),
+  [package audit](reconstruction/archive_mosaic_package_audit.md).
+- **Position and coverage diagnostics:** [FIELD/scan extraction](reconstruction/archive_mosaic_pointings.md),
+  [candidate grouping](reconstruction/archive_mosaic_groups.md),
+  [readiness](reconstruction/archive_mosaic_readiness.md),
+  [footprint](reconstruction/archive_mosaic_footprint.md),
+  [multi-SPW footprint checks](reconstruction/archive_mosaic_footprint_validation.md),
+  [bounded preparation/resume](reconstruction/mosaic_candidate_batches.md).
 
 ## Dated experiments and historical acceptance
 
-- **Archive surveys:** [acquisition survey and region comparison](../../mosaic_acquisition_survey.md),
-  [legacy QA acquisition](../../mosaic_legacy_qa_acquisition.md).
-- **Constructed acceptance cases:** [CASE2 OT](../../case2_ot_acceptance.md),
-  [CASE2 joint](../../case2_joint_acceptance.md),
-  [local scientific regression](../../mosaic_scientific_acceptance.md),
-  [multi-target reconstruction](../../mosaic_multitarget_acceptance.md),
-  [live preparation batch](../../mosaic_live_batch_acceptance.md).
+- **Archive surveys:** [acquisition survey and region comparison](reconstruction/mosaic_acquisition_survey.md),
+  [legacy QA acquisition](reconstruction/mosaic_legacy_qa_acquisition.md).
+- **Constructed acceptance cases:** [CASE2 OT](acceptance/case2_ot_acceptance.md),
+  [CASE2 joint](acceptance/case2_joint_acceptance.md),
+  [local scientific regression](acceptance/mosaic_scientific_acceptance.md),
+  [multi-target reconstruction](acceptance/mosaic_multitarget_acceptance.md),
+  [live preparation batch](acceptance/mosaic_live_batch_acceptance.md).
 - **Cross-geometry background:** [Mosaic versus single-field Archive candidates](../../mosaic_cross_geometry.md)
   includes retained reconstruction-route details; its current default is the
   same-context region method.

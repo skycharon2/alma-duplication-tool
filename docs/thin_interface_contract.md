@@ -3,7 +3,7 @@
 The [shared entry](assessment_entry.md) and configuration preflight are
 implemented; [status](status.md) owns the reviewed implementation baseline.
 The [current form](ui_proposed_form.md) owns input mapping and interaction;
-the [earlier form sketch](proposed_observation_form.md) is historical.
+the [earlier form sketch](history/proposed_observation_form.md) is historical.
 The [request API](proposed_observation_api.md) owns validation; [rules](rules.md)
 own scientific formulas and aggregation.
 
@@ -12,7 +12,7 @@ NONE/replay/live TAP configuration and optional Queue CSV. Live TAP can use
 separately configured [post-TAP AQ](live_aq_assessment.md). Replay and live TAP
 are mutually exclusive, and live failures do not fall back to replay.
 
-New non-solar browser runs retain [matching-detail v6](matching_report.md): full
+New non-solar Single Pointing browser runs retain [matching-detail v6](matching_report.md): full
 matching calculations and decision summaries for other retained contexts. Shared
 entry/CLI defaults remain full v4; Solar exemptions retain v4. The viewer reads
 v4/v5/v6 with inspection v3. Display limits do not change scientific evaluation.
@@ -30,7 +30,7 @@ v4/v5/v6 with inspection v3. Display limits do not change scientific evaluation.
    selection does not set FDM, confer continuum bandwidth eligibility, fill missing
    RMS or supply a scientific verdict. Valid SUN produces the existing no-search
    exemption. Queue mappings keep their source-specific limitations.
-   The form restricts execution to supported fixed single-pointing requests;
+   The browser runs fixed Single Pointing and [Mosaic assessments](unified_browser_assessment.md).
    SUN can be validated/exported, while its backend exemption is tested separately.
    The separate [continuum setup confirmation](continuum_setup_declaration.md)
    can provide USER_DECLARED qualification evidence. Display its distinct method
@@ -170,8 +170,8 @@ Human review of actual proposal cases remains visibly separate from UI/CLI parit
 
 ## Report lifecycle and explorer
 
-The run store has a process-local index over temporary disk artifacts, with
-count, disk-byte and age limits. Progress snapshots are process-local. The
+Temporary storage has count, disk and age limits. [Database storage](browser_report_storage.md)
+retains completed assessments across restarts. Progress snapshots are process-local. The
 assessment POST needs concurrent request handling for polling; multiple server
 processes require a separate shared-state design. Report expiry, eviction and
 server restart must remain distinguishable from an assessment outcome.

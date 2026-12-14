@@ -25,7 +25,7 @@ are exempt and moving-target assessment remains unsupported.
 AUTO cannot be combined with legacy request-beam or Queue candidate-beam
 selection. Configuration conflicts are rejected before source providers run.
 Existing replay manifests must match the actual mode, radius and complete ADQL;
-a legacy region query cannot be replayed as an AUTO centre query.
+a legacy centre-only query cannot satisfy the current combined AUTO query.
 
 ## Archive: centre cone and Mosaic footprints
 
@@ -41,8 +41,8 @@ bound**, not a value inferred for missing candidate metadata.
 aperture, this encloses the half-power discs for 7-m and 12-m candidates within
 that profile. TP contributes no position/beam branch under the current
 [single-point decision](evidence/single_point_tp_exclusion_decision_2026-10-16.md).
-Retrieval remains conservative; array eligibility is checked separately during
-assessment. Confirmed TP-only records are excluded from assessment.
+Retrieval can return TP metadata. The [current exclusion rule](evidence/tp_duplication_exclusion_2026-11-13.md)
+keeps confirmed TP-only records out of assessment.
 
 TAP retrieves rows whose centres fall inside the cone **or** whose identified
 Mosaic footprint (`is_mosaic = 'T'`) intersects a 0.002 arcsec circle around
@@ -52,7 +52,9 @@ area regardless of display limits.
 
 For a proposed single pointing, the [position test](development/single-point-mosaic/step03_position.md)
 checks the target against each identified Mosaic candidate’s own `s_region`.
-The strict majority rule applies only to proposed mosaics.
+For a [proposed mosaic](mosaic_s_region_position.md), more than 50% of the
+proposed pointing centres must fall within the same candidate’s coverage.
+The calculation counts pointing centres. It does not measure the area of overlap.
 
 **Coverage limits:** The cone alone cannot guarantee retrieval for missing
 centres or for lower or unknown frequencies outside the supported profile.

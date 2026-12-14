@@ -1,22 +1,19 @@
 # Current implementation status
 
-Current source and CI configuration reviewed on 2026-11-05 against `main` at
-`c207b105df0f800ed5f989238802784c55854dd3`. This documentation sync does
-not rerun the full test suite, query live services or establish new scientific
-acceptance. The dated verification records below retain their original baselines.
+The 2026-12-14 review covered [main, commit 0b03dc7](https://github.com/skycharon2/alma-duplication-tool/commit/0b03dc7a7423a1ddcb21c8fc79a2c9810093870a).
+The previous review covered `c207b10` on 2026-11-05.
 
-This page owns the current capability summary and reviewed implementation
-baseline. The [roadmap](roadmap.md) owns remaining order; contracts own behavior;
-[rule inputs](duplication_rule_inputs.md#7-scientific-decision-register) own
-scientific approval scope. The project plan describes long-term design.
+See the [user guide](user-guide.md) for the browser workflow and
+[roadmap](roadmap.md) for open work. Scientific decisions are recorded in
+the [decision register](duplication_rule_inputs.md#7-scientific-decision-register).
 
 ## Supported workflow
 
 | Capability | Archive | Queue |
 | --- | --- | --- |
-| Source access | Configured live TAP or offline replay; optional post-TAP live AQ or captured source-bound array evidence | Operator-configured CSV snapshot with source provenance; no claim that the snapshot is the current queue |
+| Source access | Configured live TAP or offline replay; optional post-TAP live AQ or captured source-bound array evidence | Default local startup acquisition, explicit CSV or managed snapshot. Check the source date separately from the latest download |
 | Retrieval | Browser defaults to bounded AUTO scope; explicit-radius requests remain supported; incomplete retrieval stays visible | All supplied rows enter AUTO retrieval before optional filters; unsupported or unresolved evidence is not silently discarded |
-| Single-point position and angular comparison | Implemented within the confirmed fixed-target scope; array evidence is bound to the exact source | Versioned row/array interpretation, supported blank-Mosaic offsets and complete 7-m/12-m beam alternatives |
+| Single-point position and angular comparison | Candidate beam or [identified Mosaic footprint](development/single-point-mosaic/step03_position.md). Array evidence is bound to the exact source | Versioned row/array interpretation, supported blank-Mosaic offsets and complete 7-m/12-m beam alternatives |
 | Fixed-target Mosaic | Browser OT pointing upload; per-Archive-context `s_region` position and shared non-position criteria | Same proposed pointings evaluated separately against Single Field, Custom Pointing and Rectangle candidates from a pinned CSV snapshot |
 | Single Pointing to Queue mosaics | Existing fixed-target Single Pointing assessment remains separate from Mosaic | Additional Custom/Rectangle candidate assessments, with independent arrays and model status |
 | CONTINUUM | Proposed setup qualification, candidate position, angular resolution, representative frequency and aggregate RMS | Same branch structure with Queue-specific usable-bandwidth and sensitivity mappings |
@@ -30,21 +27,10 @@ Exact scientific scope belongs to [Archive array evidence](archive_array_evidenc
 
 ## Archive Mosaic backend
 
-Fixed-target Mosaic requests can import complete ICRS OT pointings and run against
-Archive metadata through the shared assessment entry. Each comparison context uses
-its own `s_region` for position and the existing Archive angular, continuum and
-LINE rules for the remaining conditions. Auxiliary products and reconstructed
-pointings are not required by the default path.
-
-The [region contract](mosaic_s_region_position.md) owns geometry, boundary handling,
-TP scope and result semantics. [Discovery](mosaic_candidate_discovery.md) retains
-query completeness and candidate identity. Explicit reconstruction remains available
-for research replay. Fixed-target Archive Mosaic execution is also available in
-the browser. Queue Mosaic uses independent, snapshot-bound Custom, Rectangle and
-Single Field evaluators; it does not borrow Archive `s_region` or combine
-scientific criteria across candidates or sources. See
-[unified browser assessment](unified_browser_assessment.md),
-[Custom science](queue_custom_science.md) and [Rectangle scope](queue_rectangle_grid.md).
+The [default region method](mosaic_s_region_position.md) evaluates each
+candidate’s footprint independently. [Discovery](mosaic_candidate_discovery.md)
+keeps the query and candidate identity. Auxiliary products are only needed
+for [separate reconstruction studies](research/mosaic/README.md).
 
 ## Browser and report capabilities
 
@@ -70,10 +56,17 @@ scientific criteria across candidates or sources. See
   markers. Unified Queue geometry matches are displayed with their saved,
   model-conditional coverage evidence. It does not query sources or recompute
   scientific decisions.
-- [Execution progress and storage](ui_offline_assessment.md) use process-local
-  progress/index state and temporary disk artifacts. Measured counts describe
-  individual stages. Reports have expiry, count and disk budgets; reads and
-  downloads do not repeat assessment. This is not a persistent multi-user service.
+- [Multi-source](user-guide.md) supports preview, validation, separate target
+  and purpose results, retries of failed assessments and indexed batch PDFs.
+  Single Pointing and Mosaic reports also support PDF export.
+- [Browser database storage](browser_report_storage.md) retains completed
+  assessments across restarts for the same browser profile. The **Existing reports** page
+  supports search, filtering, renaming, settings reuse when available, Trash
+  and storage usage. The seven-day lifetime starts at creation. Trash permits
+  up to 24 hours within that lifetime.
+- Temporary storage remains the local default. Active assessments and progress
+  remain process-local in both local storage modes. [OIDC access](authentication_workspaces.md)
+  has separate route restrictions.
 
 ## Known limits and scientific interpretation
 
@@ -82,20 +75,15 @@ assessments, including independently configured Archive and Queue sources for
 Mosaic. Archive uses per-context region evidence; Queue uses model-bound Custom,
 Rectangle and Single Field coverage. Model acceptance is project-scoped, not an
 independent verification of array ownership or a search-wide duplicate verdict.
-Galactic Queue geometry, TP coverage and SPS expansion remain limited or
-unresolved where reported. Archive Mosaic replay remains available through a
-separate captured CLI path; live dual-source and failure-path acceptance remains
-necessary. Moving-target assessment is not implemented. Sun is selectable for
-validation/export and has a no-source exemption, not a duplication assessment.
+Queue [Galactic grids](queue_galactic_coordinates.md) use a project model.
+Independent OT parity and spectral scan expansion remain open. Live
+dual-source failure testing on the target deployment is still needed. Moving
+targets are unsupported. Solar observations are exempt.
 
-In the supported fixed SINGLE_POINTING workflow, TP is retained as provenance
-but never supplies a position/beam diameter. Genuine 7m and 12m components remain
-eligible when TP is present; mixed interferometric components are evaluated as
-complete independent branches. Unexpected TP-only or conflicting array evidence
-remains unresolved, never a successful non-duplication result. See the
-[supervisor clarification](evidence/single_point_tp_exclusion_decision_2026-10-16.md),
-[Archive array contract](archive_array_evidence.md) and
-[Queue evidence rules](queue_common.md).
+[TP data](evidence/tp_duplication_exclusion_2026-11-13.md) are retained for
+provenance and excluded from duplication assessment, including confirmed
+TP-only records. Genuine 7 m and 12 m branches remain independent. Ambiguous
+evidence does not establish a TP-only classification.
 
 Continuum and LINE branches are reported independently. A matching SPW or pair
 is not a whole-Member verdict. Missing evidence, failed sources, unsupported
@@ -103,17 +91,60 @@ scope and completed-empty retrieval are not “no duplication”. AUTO is bounde
 no search-wide absence claim is made. Display and plot limits do not reduce
 retained-context evaluation.
 
-The recorded acceptance register still lists **0 independently reviewed genuine
-proposal cases**. This documentation sync does not establish a newer review count.
-Public-target self-retrieval and engineering examples do not supply independent
-scientific labels. Queue freshness, source availability and runtime depend on
-the configured data and service conditions.
-
 ## Verification register
 
-These records describe different baselines and must not be merged into a single
-“all verified on current main” claim. No tests or live queries were rerun for
-this documentation-only sync.
+Local checks on 2026-12-14 used macOS arm64, Python 3.12.15 and Node.js 24.22.3
+at `0b03dc7`. The [acceptance catalog](../examples/acceptance/catalog.json)
+contains 15 engineering cases. All remain `AWAITING_INDEPENDENT_REVIEW`.
+
+| Check | Result | Scope |
+| --- | --- | --- |
+| Default Python suite | 3,801 passed, 44 skipped | 3 external snapshot, 9 live and 32 PostgreSQL tests skipped |
+| Queue acceptance with pinned CSV | 4 passed | Repeats one offline test and exercises the three snapshot checks, including mode evidence |
+| JavaScript | 119 passed | Node interaction tests |
+| Offline acceptance CLI | 15 of 15 passed | 9 synthetic numerical, 1 real capture engineering, 1 hybrid diagnostic and 4 source failure engineering cases |
+
+The [user guide](user-guide.md) CSV example parsed as two valid targets.
+With source acquisition disabled, the Flask test client received HTTP 200
+from the health endpoint and all three proposal forms. An empty temporary
+Queue store returned `NO_ACTIVE_SNAPSHOT` and a `CRITICAL` health status.
+
+The Queue snapshot contains 3,200 rows dated 2026-03-03, SHA-256
+`8657108b59295c62d3f1f6635bf3571404f5d43bc5800c4a2e7ea3ba51a111b5`.
+The historical [mode census](evidence/queue_mode_census_2026-09-22.md)
+describes the same bytes. Counts from different runs overlap.
+
+### Reproduce from the repository root
+
+Use an isolated environment. The default tests do not need ALMA credentials.
+Use a fresh output directory for each catalog run.
+
+```bash
+python -m pip install -e '.[test,ui,persistence,auth]'
+python -m pytest -q -rs
+node --test tests/ui/*.test.cjs
+python -m alma_duplicate.cli.acceptance --catalog examples/acceptance/catalog.json \
+  --output-dir "reports/acceptance-$(date +%Y%m%d-%H%M%S)"
+```
+
+For the additional Queue checks, set `ALMA_QUEUE_CSV_SNAPSHOT` to the
+absolute path of the pinned CSV and run `python -m pytest -q tests/acceptance`.
+The full operational file is external. Preserve the existing expected hashes.
+
+### Checks on earlier revisions
+
+- On the preceding revision `6f26e8e`, three live TAP smoke tests passed
+  and a direct AQ client query for `uid://A001/X5a3/X18c` returned four hits.
+  These were limited transport and parsing checks. For a fresh TAP check run
+  `python -m pytest -q --run-live tests/live/test_archive_tap_smoke.py`.
+- [PostgreSQL and Dex](persistence_integration_gate.md),
+  [Mosaic display](evidence/mosaic_comparison_coverage_2026-11-13.md),
+  [batch parity](evidence/batch_catalog_acceptance_2026-11-16.md) and
+  [Archive region replay](../tests/fixtures/archive/s_region_acceptance_2026_10_26/README.md)
+  have separate baselines. This run did not repeat institutional login,
+  hosted browser trials, production recovery or live dual-source acceptance.
+
+Earlier verification records retain their original scope.
 
 | Verification | Recorded baseline / scope | Evidence |
 | --- | --- | --- |
@@ -145,7 +176,5 @@ retain their original meaning.
 prior PR-by-PR narrative and measurements. Dated evidence, historical report
 versions and acceptance-reference hashes remain unchanged.
 
-Update current capabilities here and remaining tasks in the roadmap. Link to
-owning contracts instead of duplicating formula tables or version lists. Record
-new verification with its actual baseline, input provenance and limitations;
-never replace an older measurement with a newer test count.
+Each verification record identifies the revision, input data and scope of
+the checks. Earlier measurements are retained with their original baseline.

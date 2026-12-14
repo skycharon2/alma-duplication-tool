@@ -1,33 +1,14 @@
 # Target sky preview
 
-The Proposed observation form no longer includes the Sky preview control or
-loads its client script. Sky visualization remains available in the report explorer.
+The standalone `/sky-preview` endpoint validates fixed coordinates without
+querying Archive or Queue. The Single Pointing form does not load this control.
+Batch and Mosaic previews are described in the [user guide](user-guide.md).
 
-The retained standalone `/sky-preview` endpoint accepts only coordinate fields
-and target kind. This route
-uses the same coordinate validator as assessment, without running an assessment
-or querying Archive/Queue. Only fixed targets are supported. Other scientific
-inputs are not required for preview.
-
-The returned view embeds CDS Aladin Lite v3 from its official `api/v3/latest`
-endpoint and requests the `P/DSS2/color` optical survey. These external resources
-load only on explicit preview activation; normal form use needs neither.
-Aladin retains its logo and attribution. See https://aladin.cds.unistra.fr/AladinLite/doc/
-for the library's GPL-3.0 licensing and embedding terms. The upstream latest
-endpoint can change independently of this application.
-
-The legacy preview iframe separates viewer layout/styles from its host; it permits scripts and
-same-origin access required by the viewer and is not a security boundary against
-the upstream library. No target name, scientific requirements or report data is
-sent to the viewer. Survey tile requests reveal the region being viewed to the
-imagery service. Network and WebGL availability are required.
-
-The cyan catalogue marker identifies the validated input position. The reticle
-marks the current view centre and can move away from the target while panning.
-Reset view returns to the input position at 0.25 degree field width. This is an
-initial viewing scale, not an ALMA beam or scientific search radius.
-
-The retained preview endpoint does not supply duplication evidence.
+The [preview frame](../src/alma_duplicate/ui/templates/sky_preview.html)
+loads the bundled Aladin Lite module and requests external DSS colour imagery.
+Tile requests disclose the sky region to the imagery service. A coordinate-only
+view remains available when imagery fails. Reset restores the input position
+and a 0.25 degree field of view. The display scale has no effect on assessment.
 
 ## Report Sky view
 

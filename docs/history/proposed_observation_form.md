@@ -3,11 +3,11 @@
 **Historical design sketch (version 0.4).** The browser form is now implemented.
 This document preserves the earlier panel proposal and its original field/default
 choices; it does not specify today's layout, required inputs or execution scope.
-Use the [current form contract](ui_proposed_form.md),
+Use the [current form contract](../ui_proposed_form.md),
 [scientific workflow map](ui_scientific_workflow.md) and
-[request API](proposed_observation_api.md) for current behavior. In particular,
-[AUTO retrieval](automatic_retrieval.md) replaces manual radius entry as the
-browser default, and [matching-detail v6](matching_report.md) is the current
+[request API](../proposed_observation_api.md) for current behavior. In particular,
+[AUTO retrieval](../automatic_retrieval.md) replaces manual radius entry as the
+browser default, and [matching-detail v6](../matching_report.md) is the current
 non-solar browser report representation.
 
 ## Original design
@@ -16,8 +16,8 @@ The following sketch describes its original report v4 / evaluation v5 baseline.
 Goal: describe a proposed observation, retrieve Archive/Queue candidates and
 explain applicable conditions using coherent evidence. Users do not supply
 expected project IDs, Member UIDs or duplicate labels.
-Accepted backend fields and request readiness: [request API](proposed_observation_api.md).
-Current rule evidence and scientific decisions: [input contract](duplication_rule_inputs.md).
+Accepted backend fields and request readiness: [request API](../proposed_observation_api.md).
+Current rule evidence and scientific decisions: [input contract](../duplication_rule_inputs.md).
 The tables below are the reviewable low-fidelity layout, in display order.
 
 ## Panel 1 — Target and scope
@@ -46,7 +46,7 @@ with a specific reason; Sun displays assessment not applicable.
 | Control | Initial display | Interaction |
 | --- | --- | --- |
 | Purpose | Continuum / Spectral line checkboxes | Both may be selected; explanatory text says configuration determines rule applicability |
-| Continuum setup confirmation | Unchecked, separate from purpose | Explicitly confirms at least two distinct windows each with usable bandwidth > 1.8 GHz; records USER_DECLARED evidence under the [declaration contract](continuum_setup_declaration.md) |
+| Continuum setup confirmation | Unchecked, separate from purpose | Explicitly confirms at least two distinct windows each with usable bandwidth > 1.8 GHz; records USER_DECLARED evidence under the [declaration contract](../continuum_setup_declaration.md) |
 | Requested angular resolution | Value + arcsec/mas | Optional for broad search; never labelled as a maximum candidate resolution |
 | Array information | Unknown / explicit information | Expand only if supplied; no automatic diameter |
 | Have you listed all spectral windows? | Explicit yes/no | List completeness only; some listed windows may still lack parameters |
@@ -140,7 +140,7 @@ carry the same distinctions independently of the future web framework.
 
 This is the future browser presentation contract over the implemented Archive
 and supported Queue continuum and LINE backend. Source-specific scope follows
-the [rule contract](rules.md). Candidate evaluation and search completeness
+the [rule contract](../rules.md). Candidate evaluation and search completeness
 remain separate; the UI does not synthesize an overall duplication verdict.
 
 | Result area | Required explanation |
@@ -170,5 +170,5 @@ conditions remain undetermined.
 
 The formulas and scoped methods already have confirmation references. This form
 sketch has not undergone user usability testing; its presentation is not a new
-scientific approval gate. [The thin-interface contract](thin_interface_contract.md)
+scientific approval gate. [The thin-interface contract](../thin_interface_contract.md)
 owns result labels, report paths, export semantics and the first UI acceptance gate.

@@ -2,7 +2,7 @@
 
 Dated acquisition/reconstruction evidence. The observations below retain their
 original scope; acquisition success is not a prerequisite for the default
-[s_region assessment](mosaic_s_region_position.md).
+[s_region assessment](../../../mosaic_s_region_position.md).
 
 ## Scope and reproduction
 

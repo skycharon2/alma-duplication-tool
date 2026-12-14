@@ -22,7 +22,8 @@ python -m flask --app alma_duplicate.ui.app:create_app run --host 127.0.0.1 --po
 for production. It must contain a source/run pair previously validated and
 activated with the PR2 CLI. Configuration simultaneously specifying this root
 and `ALMA_UI_QUEUE_CSV` fails at startup, rather than guessing a data source.
-Leaving the managed root unset preserves the original offline file behavior.
+With neither a managed root nor a CSV path, local startup checks the official
+Queue CSV by default. Set `ALMA_UI_AUTO_QUEUE=0` to disable that check.
 
 For example, to check the state (the operator does this, not a visitor):
 

@@ -1,16 +1,13 @@
 # Proposed input form and shared validation
 
-This document owns the current form controls and request mapping. Use
-[browser assessment](ui_offline_assessment.md) for startup and source configuration,
-[the scientific workflow](ui_scientific_workflow.md) for backend calculations and
-[the report browser](ui_report_browser.md) for results and visualization.
-[Status](status.md) owns the implementation baseline and verification register.
+See [browser sources](ui_offline_assessment.md), [scientific methods](scientific-methods.md)
+and [report navigation](ui_report_browser.md) for the corresponding assessment steps.
 
 ## Input scope and structure
 
 `/proposed` is the Single Pointing form; `/proposed/mosaic` has its own template,
 POST controller and execution path. Each request contains one position or Mosaic
-pointing list. Mosaic execution uses Archive.
+pointing list. Mosaic assessments can use live Archive, Queue or both.
 Moving targets remain limited to validation and valid-request export. The initial form has no window rows. Detailed SPW input is optional;
 researchers need not enter SPW 0–3 to validate a partial request. The limit is
 local to this interface, not a scientific restriction.
@@ -132,8 +129,7 @@ browser sessions cannot read each other's tokens. This is temporary single-proce
 form state, not persistent storage or an assessment result.
 
 Mosaic uses OT positions instead of visible single-centre RA/Dec inputs. Previously
-entered coordinates remain hidden for switching back to Single Pointing. Mosaic
-source selection is Archive-only, and single-point AUTO-radius guidance is hidden.
+entered coordinates remain hidden for switching back to Single Pointing. Single-point AUTO-radius guidance is hidden for Mosaic.
 The original file hash and coordinate table are expandable technical details.
 Absolute Sexagesimal, Degrees and Radians exports are supported; offsets are rejected.
 The upload text explains the fixed-ICRS and complete-list interpretation. Saved input
@@ -147,39 +143,29 @@ No moving-target trajectory is provided.
 
 ### Mosaic execution and results
 
-Run assessment binds all retained pointing rows to the current form and invokes
-`assess_observation` with `MosaicAssessmentInput` in `S_REGION` mode. Retained
-single-field coordinates and radius controls do not enter this request. Discovery
-uses a 1 arcsec prefilter margin around every unique proposed position; this is
-not a beam radius or an expansion of the final position test. The selected Archive
-connection controls discovery and metadata clients. AUTO discovery retries the
-whole query set in Europe, East Asia and North America order, stopping at the first
-complete result, including a complete empty result. It does not combine partial
-results across mirrors. Each attempt is recorded; if all fail, the selected partial
-result remains incomplete. A fixed region uses only its selected mirror. Metadata
-retains the client's normal mirror behavior.
-Queue, AQ and auxiliary-product retrieval are not invoked. Browser Archive replay
-is not supported for Mosaic; CLI captured-discovery replay remains available.
+The browser uses the complete OT pointing list for each selected source.
+Single Pointing coordinates and radius controls do not enter this request.
 
-Acquisition files live in a temporary directory removed after the call. The stored
-report retains the backend document unchanged, including discovery receipts,
-metadata rows, coverage evidence and branch results. The request download includes
-all bound pointings. A dedicated result page shows 20 candidates per page, coverage
-counts, criterion outcomes, reasons and LINE comparisons. Incomplete candidates
-and unknown outcomes stay visible; the page never presents search-wide absence.
-Reports use the existing disk budget, retention, streaming downloads and history.
-The generic single-point sky visualization is not available for these reports.
+- **Archive** uses live discovery and the [region method](mosaic_s_region_position.md).
+  The 1 arcsec discovery margin applies to candidate retrieval only. AUTO
+  retries the query set on successive mirrors and stops at the first complete
+  result, including an empty one. Partial results from different mirrors
+  are never combined. Captured discovery replay is available through the CLI.
+- **Queue** uses [one snapshot](unified_browser_assessment.md) for Single Field,
+  Custom Pointing and Rectangular Mosaic comparisons. Each candidate and
+  supported array has its own coverage result.
+
+The report retains the source status, coverage counts and scientific results.
+An incomplete search cannot establish absence of duplication.
 
 Regression coverage runs native OT upload through the real backend using captured
 NGC253 metadata, then checks the result page and downloads. Invalid input and
 unavailable upload tokens must not issue queries. Valid uploads run without
 separate confirmation fields.
 
-Validation and request download use the existing backend contract. Valid moving
-or mosaic requests report UNSUPPORTED. Valid Sun requests report NOT_APPLICABLE:
-the backend already recognizes Solar exemption, but the form does not enable
-the browser Solar report flow. Sun takes the existing backend exemption path even
-when its selected geometry is Mosaic. No choice creates a duplication verdict.
+Moving targets support validation and export only. Solar observations are
+exempt from assessment. Fixed Mosaic execution uses the uploaded pointings
+even when the Single Pointing validator reports UNSUPPORTED.
 
 Only valid requests can be exported, even when unsupported for execution. Selected
 types are preserved in JSON. Non-fixed targets with both coordinates blank omit
@@ -311,11 +297,8 @@ Download revalidates current fields. Only is_valid permits a request JSON downlo
 can_search can remain false and missing evidence can remain. It is an input
 artifact, not an evaluation report. Validation and request export do not save the
 request or access sources. The current form must be reposted for every action.
-When configured, the separate Run assessment action calls the shared entry using
-explicit Archive replay/live TAP and Queue CSV source configuration and temporarily
-retains an independent input/report pair; see
-[browser assessment sources](ui_offline_assessment.md). Source providers remain
-lazy, so validation and request export never contact Archive TAP.
+Run assessment uses the selected [sources](ui_offline_assessment.md) and
+the configured [report storage](browser_report_storage.md).
 Responses inherit no-store. Duplicate scalar fields and malformed row lists fail
 400; the application request-size cap is 1 MiB. Jinja escapes reflected values.
 These local controls are not a production multi-user authentication/lifecycle system.
@@ -332,12 +315,11 @@ are listed in [status](status.md#verification-register).
 The [browser assessment increment](ui_offline_assessment.md) connects inputs to
 explicit AssessmentOptions and `assess_observation()`, with independent run IDs.
 Explicit live Archive TAP execution is implemented without replay fallback or
-implicit live AQ acquisition. A persistent multi-user run lifecycle remains
-future work.
+implicit live AQ acquisition. Running tasks remain process-local.
 
 ## Automatic search scope
 
-New forms use [AUTO](automatic_retrieval.md), without asking the researcher for
+New Single Pointing forms use [AUTO](automatic_retrieval.md), without asking the researcher for
 a radius. An expandable explanation shows the current bounded Archive radius,
 its basis and limitations; Queue uses the supplied file without a radius filter.
 This metadata is generated by the shared backend policy. It does not broaden

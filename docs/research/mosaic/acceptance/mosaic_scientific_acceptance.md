@@ -2,7 +2,7 @@
 
 Historical reconstruction-path acceptance. These cases remain regression evidence
 for explicit `RECONSTRUCTED` mode; they do not define the default region workflow.
-Current [s_region acceptance](../tests/fixtures/archive/s_region_acceptance_2026_10_26/README.md)
+Current [s_region acceptance](../../../../tests/fixtures/archive/s_region_acceptance_2026_10_26/README.md)
 records the metadata-only path. Original results and commands are retained below.
 
 Baseline: main `b13714c1` (2026-10-23). This patch tests the shared Appendix A
@@ -12,7 +12,7 @@ CONT-SETUP, CONT-FREQ, CONT-RMS and the four LINE pair tests are reused.
 **Historical instructions only:** the patch named below is not committed in this
 repository and must not be applied to current `main`. The implementation was
 subsequently merged and its default coverage model superseded. Use the current
-[s_region integration and acceptance instructions](mosaic_s_region_position.md#integration-validation)
+[s_region integration and acceptance instructions](../../../mosaic_s_region_position.md#integration-validation)
 for validation. The commands below are retained as part of the original record.
 
 ## Run the patch
@@ -37,7 +37,7 @@ python -m pytest -q
 * Cross-geometry routing now includes Archive Single Pointing candidates. Their
   verified TAP centre, metadata frequency and AQ diameter define one beam; Mosaic
   candidates retain the verified package path. Both use the proposed Mosaic
-  pointing-count criterion. See [cross-geometry support](mosaic_cross_geometry.md).
+  pointing-count criterion. See [cross-geometry support](../../../mosaic_cross_geometry.md).
 * Discovery recall relative to true beam union remains **unestablished**.
 * Locally consistent receipts do not prove all Member executions were retrieved.
   Keep UNKNOWN for negative claims until Member completeness is proven.

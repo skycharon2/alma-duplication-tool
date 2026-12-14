@@ -2,7 +2,7 @@
 
 Historical reconstruction-path acceptance. These cases remain regression evidence
 for explicit `RECONSTRUCTED` mode; they do not define the default region workflow.
-Current [s_region acceptance](../tests/fixtures/archive/s_region_acceptance_2026_10_26/README.md)
+Current [s_region acceptance](../../../../tests/fixtures/archive/s_region_acceptance_2026_10_26/README.md)
 records the metadata-only path. Original results and commands are retained below.
 
 This increment tests the existing production assessment entry with actual OT

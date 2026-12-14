@@ -40,3 +40,5 @@ data/cache/
 
 # Local browser verification artifacts
 .playwright-cli/
+/output/playwright/
+.ruff_cache/

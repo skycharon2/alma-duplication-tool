@@ -1,17 +1,15 @@
 # Runtime architecture
 
-The reviewed implementation baseline and verification conditions are owned by
-[status](status.md). The shared entry supports Archive replay or live TAP, optional
-post-TAP live AQ, and configured Queue CSV assessment. The browser additionally
-orchestrates fixed ICRS Mosaic submissions across configured Archive and Queue
-sources, and extends Single Pointing Queue reports with Custom/Rectangle candidates.
-The scientific evaluators remain source- and geometry-specific; report views do
-not create a cross-source scientific verdict.
-Persistent multi-user lifecycle remains separate work.
+The shared assessment entry accepts Archive replay or live TAP queries,
+optional post-TAP AQ queries and a Queue CSV. For a fixed ICRS Mosaic, the
+browser sends the same proposed pointing list to each selected source.
+Single Pointing reports also include supported Queue Custom and Rectangle
+candidates. Each source and geometry retains its own scientific results.
 
-This is a navigation map of implemented boundaries, not another field schema.
-The [object index](data_model.md) links definitions and the
-[documentation guide](README.md) assigns contract ownership.
+[Implementation status](status.md) records the revision and verification scope.
+The [deployment guide](deployment-guide.md) describes storage and authentication.
+The [object index](data_model.md) and [documentation guide](README.md) link the
+data definitions and individual contracts.
 
 | Stage | Current implementation and boundary |
 | --- | --- |
@@ -22,7 +20,7 @@ The [object index](data_model.md) links definitions and the
 | Search execution | Candidate search orchestrates source calls, binding, local selectors and independent execution reports; failed or incomplete sources remain visible. |
 | Presentation | Grouping organizes candidate rows for display while retaining their contexts and filter records. |
 | Criteria | Archive continuum/LINE and the supported Queue common/continuum/LINE methods feed source-bound per-context branch aggregation. Queue LINE keeps same-row/same-SPW evidence; no branch aggregation crosses candidate contexts or sources. |
-| Report and inspection | Shared entry/CLI default to full v4; non-solar browser runs use matching-detail v6. Inspection v3 consumes v4/v5/v6 without recomputing criteria. |
+| Report and inspection | Shared entry/CLI default to full v4; non-solar Single Pointing browser runs use matching-detail v6. Inspection v3 consumes v4/v5/v6 without recomputing criteria. |
 
 The [evaluation entry point](../src/alma_duplicate/rules/evaluation.py) takes the
 original plan request and selects branches by intents. For CONTINUUM it evaluates
@@ -146,11 +144,27 @@ older statement about missing request/search functionality does not override the
 
 ## Read-only browser reports
 
-Flask/Jinja consumes startup-bound backend report artifacts through `ui/reports.py`.
-It calls the existing inspection v3 consumer; it does not call search or rule
-evaluators. The original bytes are retained for download, while a paginated view
-uses the parsed document. UI paths select opaque in-process IDs, not filesystem
-paths. The proposed-input form has a separate assessment action; existing reports remain read-only.
+Preloaded reports use `ui/reports.py`. Generated reports are read from their
+configured store. Report views and downloads consume saved results without
+rerunning the scientific evaluation. Renaming, trash and restoration change
+library metadata. Reusing saved settings creates a new assessment.
+
+## Browser storage and execution
+
+| Boundary | Implementation and lifetime |
+| --- | --- |
+| Application factory | [ui/app.py](../src/alma_duplicate/ui/app.py) selects source, authentication and storage configuration. Default local startup checks Queue unless explicitly disabled or a file or managed root is supplied. |
+| Temporary reports | A process-local index locates bounded disk artifacts. Count, age and disk budgets apply. |
+| Browser database | [ui/browser_persistence.py](../src/alma_duplicate/ui/browser_persistence.py) scopes completed reports and batches to a signed browser cookie. PostgreSQL holds metadata. A private artifact directory holds report files and indexes. Restore both together. |
+| Retention | [ui/report_management.py](../src/alma_duplicate/ui/report_management.py) manages library actions and expiry. The [cleanup script](../deploy/systemd/run-browser-cleanup.sh) purges expired records and reclaims unreferenced artifacts separately. |
+| Workspace identity | [ui/auth.py](../src/alma_duplicate/ui/auth.py) restricts authenticated routes. Browser database storage requires local mode. |
+| Batch execution | [ui/batch_routes.py](../src/alma_duplicate/ui/batch_routes.py) and [ui/batch_assessment.py](../src/alma_duplicate/ui/batch_assessment.py) coordinate preview, per-target preflight, bounded work, a pinned Queue snapshot and failed-purpose retries. |
+| Export | [ui/pdf_download.py](../src/alma_duplicate/ui/pdf_download.py) renders print HTML with server-side Chrome or Chromium. [Batch PDF](../src/alma_duplicate/ui/batch_pdf.py) assembles the multi-target export. |
+
+In-flight uploads, progress and running jobs remain process-local. Local
+database mode saves a completed batch as a whole. A restart can interrupt
+active work even when earlier reports remain readable. See [storage and
+cleanup](browser_report_storage.md) for browser ownership and retention.
 
 ## Proposed form boundary
 
@@ -163,12 +177,8 @@ explicit options and lazy Archive replay/live TAP and Queue CSV providers for
 Archive client is constructed only for a search-ready assessment that selected
 ARCHIVE; validation, request download, Solar and unselected Archive paths do not
 construct it, and failures do not fall back to replay. Each returned report is
-serialized once and retained under an independent run ID. A process-local index
-tracks temporary disk artifacts under count, byte and age limits; report contexts
-are read through indexed byte offsets. Progress snapshots are process-local too;
-concurrent request handling lets polls run alongside the assessment POST. Refresh
-and downloads do not rerun the assessment. See the
-[browser assessment contract](ui_offline_assessment.md).
+serialized and saved under a run ID. Concurrent request handling lets polls
+run alongside assessment. See the [browser assessment contract](ui_offline_assessment.md).
 Window row tokens survive editing; window IDs bind each LINE sensitivity.
 Request JSON downloads revalidate the current form and contain no report verdict.
 
@@ -188,7 +198,7 @@ Queue consumes the configured CSV snapshot; provenance does not imply freshness.
 ## Report presentation and visualization
 
 `ui/report_pages.py` projects saved metadata and selects complete Member groups;
-`ui/report_view.py` formats recorded comparisons. New non-solar browser runs use
+`ui/report_view.py` formats recorded comparisons. New non-solar Single Pointing browser runs use
 [matching-detail v6](matching_report.md): all retained contexts keep decisions,
 while full calculation details are retained for matching contexts. This is a
 serialization policy, not a retrieval or evaluation limit.
