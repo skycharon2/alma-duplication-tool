@@ -1,15 +1,10 @@
 # ALMA Duplication Check Tool
 
-The ALMA Duplication Check Tool compares proposed observations with observations
-in the ALMA Science Archive and projects listed in the Queue CSV. Each result
-shows which duplication criteria were met and which could not be evaluated.
-The final decision rests with ALMA reviewers.
-
-| Reader | Guide | Reference |
-| --- | --- | --- |
-| Astronomer | [Check an observation](docs/user-guide.md) | [Scope and limitations](docs/user-guide.md#scope-and-limitations) |
-| Scientific reviewer | [Scientific methods](docs/scientific-methods.md) | [Validation results](docs/status.md#verification-register) |
-| Developer or administrator | [Deployment and maintenance](docs/deployment-guide.md) | [Architecture](docs/architecture.md) · [Cycle updates](docs/deployment-guide.md#annual-cycle-update) |
+A decision-support tool for discovering existing or planned ALMA observations
+and explaining potential duplication. The intended workflow accepts a proposed
+observation, retrieves Archive and Queue candidates, and evaluates applicable
+conditions within a coherent context. Final scientific/policy decisions remain
+with ALMA reviewers.
 
 ## Project status
 
@@ -282,8 +277,12 @@ data and [live smoke tests](docs/live_archive_smoke.md) for the optional TAP che
 
 ## Documentation
 
-The [documentation index](docs/README.md) links the implementation, scientific
-rules, deployment instructions and dated evidence.
+The [user guide](docs/user-guide.md) describes the observation forms and how
+to read a report. The [scientific methods](docs/scientific-methods.md) cover
+the criteria used in each comparison. For server configuration and Queue
+updates, see the [deployment guide](docs/deployment-guide.md). The
+[documentation index](docs/README.md) lists the technical references and
+development records.
 
 ## License
 

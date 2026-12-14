@@ -1,10 +1,11 @@
 # Documentation
 
-| Reader | Guide | Reference |
-| --- | --- | --- |
-| Astronomer | [Check an observation](user-guide.md) | [Scope and limitations](user-guide.md#scope-and-limitations) |
-| Scientific reviewer | [Scientific methods](scientific-methods.md) | [Validation results](status.md#verification-register) |
-| Developer or administrator | [Deployment and maintenance](deployment-guide.md) | [Architecture](architecture.md) · [Cycle updates](deployment-guide.md#annual-cycle-update) |
+The [user guide](user-guide.md) follows an observation from input to report
+and describes the [scope and limitations](user-guide.md#scope-and-limitations).
+The [scientific methods](scientific-methods.md) explain how the tool evaluates
+each comparison. The [architecture](architecture.md) describes the implementation.
+The [deployment guide](deployment-guide.md) covers installation, storage and
+[annual cycle updates](deployment-guide.md#annual-cycle-update).
 
 <a id="next-delivery"></a>
 
