@@ -53,6 +53,13 @@ greater than −1 for every target. Quote TXT names containing spaces.
    Check the Queue **Data as of** date. **Validate input** checks the form.
    **Run assessment** searches the selected sources.
 
+If the Queue download fails, select **Retry download** when available.
+Your entries stay in the form. After verification, **Last checked** shows
+when the server checked the file. **Data as of** stays the same if ALMA
+has not published a newer version. If the retry fails, you can still use
+the previous snapshot shown on screen. If no snapshot is available, you
+can deselect Queue and run an Archive-only assessment.
+
 ## Read the result
 
 Check source availability and search limits first. Then select a target,

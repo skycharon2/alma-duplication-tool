@@ -496,3 +496,9 @@ input[type="text"], .proposal-page .proposed-form input[type="text"],
   .report-reader-help dl { grid-template-columns: 1fr; gap: .2rem; }
   .report-reader-help dd + dt { margin-top: .5rem; }
 }
+
+.queue-retry { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 0 15px; color: var(--muted); font-size: 12px; }
+.queue-retry .button { font-size: 12px; padding: 5px 12px; min-height: 32px; }
+.queue-retry .button[hidden] { display: none; }
+.queue-retry .button:disabled { cursor: progress; }
+.proposal-page .queue-verified { margin: 5px 0 0 15px; color: #17684d; font-size: 12px; }

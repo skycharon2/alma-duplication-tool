@@ -1,10 +1,12 @@
-# Managed Queue source in the browser (PR3)
+# Managed Queue source in the browser
 
-PR3 lets an operator opt the Flask assessment into PR2's approved `current.json`
-without requiring visitors to upload or choose a CSV path. Queue acquisition
-(PR1), explicit selection (PR2), and reading a frozen assessment input (PR3)
-remain separate operations. A GET, form validation, assessment or health check
-never contacts the Queue download service or updates a snapshot.
+When an operator sets `ALMA_UI_QUEUE_SNAPSHOT_ROOT`, the website reads the
+approved snapshot from `current.json`. Only the operator can update it.
+
+In the default local setup, **Retry download** sends a separate
+`POST /queue/retry` after a failed check. It uses the same validation and
+activation rules as startup. Opening a form, validating inputs, running an
+assessment or checking server health never triggers a Queue download.
 
 ## Configuration and startup
 

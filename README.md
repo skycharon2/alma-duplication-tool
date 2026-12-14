@@ -153,10 +153,10 @@ the active ALMA dataset. Single Pointing and fixed ICRS Mosaic assessments
 use the same pinned snapshot for their supported Queue geometry comparisons.
 Keep the terminal open while using the website.
 
-To check for a newer CSV, press **Ctrl+C** and run the Flask command again.
-Assessments use the local snapshot between restarts. If a refresh fails, the
-website keeps the previous active snapshot. If the first download fails,
-Queue is unavailable until a successful startup check.
+The local server checks for a newer CSV at startup. If the download fails,
+select **Retry download** under **Data sources**. The form stays open and
+the previous snapshot remains available. On a first installation, Queue
+assessments require a successful download and activation.
 
 ### 4. Try saved reports and settings reuse
 
@@ -220,9 +220,9 @@ Queue downloads work. If setup fails, check these common causes:
 - `python3 -m venv` fails: install the `venv` package matching your Python version.
 - `No module named flask`: activate `.venv` and reinstall `.[ui]`.
 - Port 5051 is occupied: choose another port and update the browser/tunnel URL.
-- Queue unavailable: check the startup log for download or validation errors,
-  verify outbound HTTPS and write access to the snapshot directory, then restart
-  Flask. For a manually managed root, verify the active selection with
+- Queue unavailable: check the server log for download or validation errors,
+  verify outbound HTTPS and write access to the snapshot directory, then select
+  **Retry download**. For a manually managed root, verify the active selection with
   `python -m alma_duplicate.cli.queue_active --store-root "$ALMA_UI_QUEUE_SNAPSHOT_ROOT" status`.
 - Archive unavailable: verify outbound HTTPS/DNS and review application logs;
   source failure is not a non-duplication result.

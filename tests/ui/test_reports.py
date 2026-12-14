@@ -89,7 +89,7 @@ def test_invalid_reports_fail_startup(tmp_path, raw):
     case.mkdir()
     (case / "report.json").write_bytes(raw)
     with pytest.raises(ValueError, match="Invalid UI report"):
-        create_app({"REPORT_DIRECTORY": tmp_path})
+        create_app({"TESTING": True, "AUTO_QUEUE": False, "REPORT_DIRECTORY": tmp_path})
 
 
 def test_solar_report_remains_no_search(tmp_path):

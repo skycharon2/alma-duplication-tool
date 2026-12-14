@@ -181,7 +181,9 @@
 <div class="form-pair">
 <fieldset id="sources" class="choice-group"><legend>Sources</legend><div class="inline-choices">{% block source_choices scoped %}{% endblock %}</div>{{ messages('sources') }}</fieldset></div>
 <p class="field-note{% if geometry == 'MOSAIC' %} sr-only{% endif %}">Archive: {{ 'live' if configured.archive_kind == 'LIVE' else ('replay' if configured.archive_kind == 'REPLAY' else 'not configured') }} · Queue CSV: {{ 'managed snapshot' if configured.managed_queue_root else ('available' if configured.queue_csv else 'not configured') }}. Sources are accessed when you run the assessment.</p>
-{% if queue_status %}{% include '_queue_source_status.html' %}{% endif %}
+{% if queue_status %}
+<div id="queue-feedback" aria-live="polite">{% include '_queue_source_status.html' %}</div>
+{% endif %}
 {% if configured.archive_kind == 'LIVE' %}
 {% include '_archive_connection.html' %}
 {% else %}{% include '_archive_source_status.html' %}{% endif %}
@@ -264,5 +266,8 @@
 <script src="{{ url_for('static', filename='mosaic-aladin.js') }}" defer></script>
 <script src="{{ url_for('static', filename='mosaic-preview.js') }}" defer></script>
 <script src="{{ url_for('static', filename='workflow-navigation.js') }}" defer></script>
+{% if queue_status and queue_retry_token is defined %}
+<script src="{{ url_for('static', filename='queue-retry.js') }}" defer></script>
+{% endif %}
 <script src="{{ url_for('static', filename='proposed.js') }}" defer></script>
 {% endblock %}

@@ -5,13 +5,24 @@
 {% set check_ok = queue_status.check_status in ['NEW_VALIDATED', 'UNCHANGED'] %}
 {% set check_failed = not check_ok and queue_status.check_status != 'NOT_CHECKED' %}
 {% set check_labels = {'NEW_VALIDATED': 'Download validated', 'UNCHANGED': 'Download unchanged', 'NOT_CHECKED': 'Not checked yet', 'DOWNLOAD_FAILED': 'Download failed', 'STORAGE_FAILED': 'Snapshot could not be saved', 'PARSE_FAILED': 'CSV could not be read', 'VALIDATION_FAILED': 'Download needs review', 'KNOWN_INVALID': 'Previous validation failure', 'CHECK_LOG_INVALID': 'Check history unavailable'} %}
+{% set retry_token = queue_retry_token(queue_status) if queue_retry_token is defined else none %}
 <div id="queue-source-status" class="queue-status-compact">
   <div class="queue-status-strip">
     <span class="queue-status-dot {{ 'queue-ready' if active else 'queue-unavailable' }}" aria-hidden="true"></span>
     <span><strong>Queue</strong> {% if active %}<span class="queue-strip-date">Data as of {{ queue_status.source_as_of }}</span>{% else %}<span class="queue-check-warning">Snapshot unavailable</span>{% endif %}</span>
   </div>
   {% if check_failed or queue_status.check_error %}<p class="queue-compact-warning">{{ check_labels.get(queue_status.check_status, 'Update check needs review') }}. {% if active %}Assessments can continue using the Queue CSV dated {{ queue_status.source_as_of }}.{% else %}Queue data are unavailable for this assessment.{% endif %}</p>{% endif %}
-  {% if queue_status.update_waiting_for_approval %}<p class="queue-compact-warning">New download awaiting approval.</p>{% endif %}
+  {% if retry_token %}
+  <div class="queue-retry">
+    <button type="button" class="button" data-queue-retry="{{ url_for('retry_queue', workflow='batch' if batch_entry else 'mosaic' if geometry == 'MOSAIC' else 'single') }}" data-token="{{ retry_token }}" hidden>Retry download</button>
+    <span data-queue-message></span>
+  </div>
+  {% elif activation_failed and not queue_status.update_waiting_for_approval %}
+  <p class="queue-compact-warning" tabindex="-1">The downloaded CSV could not be activated. Contact the operator.</p>
+  {% elif retried and active and check_ok and not queue_status.update_waiting_for_approval %}
+  <p class="queue-verified" tabindex="-1">Queue CSV verified. Last checked {{ timestamp(queue_status.checked_at) }}.</p>
+  {% endif %}
+  {% if queue_status.update_waiting_for_approval %}<p class="queue-compact-warning" tabindex="-1">New download awaiting approval.</p>{% endif %}
 </div>
 <div id="queue-source-popover" class="queue-status-panel" popover="auto" role="dialog" aria-labelledby="queue-status-title">
   <button type="button" class="queue-popover-close" popovertarget="queue-source-popover" popovertargetaction="hide" aria-label="Close Queue snapshot details">×</button>
@@ -26,7 +37,7 @@
   <p class="queue-status-caption">Your assessment uses the Queue CSV dated above. The last update check below shows when the server looked for a newer file.</p>
   {% elif queue_status.status == 'NOT_ACTIVATED' %}
   <p class="queue-data-date">Queue snapshot not activated.</p>
-  <p class="queue-status-caption">An operator must approve a validated download before Queue assessments are available.</p>
+  <p class="queue-status-caption">{% if retry_token %}Retry the download to check planned observations.{% else %}An operator must approve a validated download before Queue assessments are available.{% endif %}</p>
   {% else %}
   <p class="queue-data-date">Queue snapshot unavailable.</p>
   <p class="queue-status-caption">The active snapshot could not be verified. Queue results cannot establish an absence of matches. Ask the operator to review the snapshot.</p>
@@ -54,6 +65,6 @@
       {% if queue_status.check_error %}<div><dt>Check diagnostic</dt><dd>{{ queue_status.check_error }}</dd></div>{% endif %}
       {% if queue_status.error %}<div><dt>Snapshot diagnostic</dt><dd>{{ queue_status.error }}</dd></div>{% endif %}
     </dl>
-    <p class="queue-status-caption">This page reads saved status only. Opening it does not download or approve Queue data. Each assessment records the snapshot it uses.</p>
+    <p class="queue-status-caption">Opening this page does not download or approve Queue data. Each assessment records the snapshot it uses.</p>
   </details>
 </div>

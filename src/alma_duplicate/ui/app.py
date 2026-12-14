@@ -16,9 +16,8 @@ from flask import Flask, Response, abort, redirect, render_template, request, se
 from itsdangerous import BadData, URLSafeSerializer
 from secrets import token_hex
 
-from alma_duplicate.cli.queue_update import QueueUpdateBusyError, SUCCESS_STATUSES, run_update
-from alma_duplicate.storage.queue_active import QueueActiveError, QueueActiveRegistry
-from alma_duplicate.storage import QueueSnapshotStoreError
+from alma_duplicate.cli.queue_update import run_update
+from alma_duplicate.ui.queue_retry import register_auto_queue
 from alma_duplicate.progress import observe_progress
 from alma_duplicate.performance import PerformanceRecorder, measure_stage
 from alma_duplicate.ui.assessment_reuse import load_draft_form, register_assessment_reuse
@@ -129,16 +128,7 @@ def create_app(config=None):
     if auto_queue and not (app.config["OFFLINE_QUEUE_CSV"] or app.config["MANAGED_QUEUE_ROOT"]):
         root = "data/cache/queue-snapshots"
         app.config["MANAGED_QUEUE_ROOT"] = root
-        try:
-            check = run_update(root)
-            if check["status"] in SUCCESS_STATUSES:
-                QueueActiveRegistry(root).activate(
-                    check["source_id"], check["run_id"], reason="Website startup verified official Queue CSV",
-                )
-            else:
-                app.logger.warning("Queue update failed: %s", check.get("error", check["status"]))
-        except (QueueUpdateBusyError, QueueActiveError, QueueSnapshotStoreError, OSError) as exc:
-            app.logger.warning("Queue startup update unavailable: %s", exc)
+        register_auto_queue(app, root, run_update)
 
     reports = load_reports(app.config["REPORT_DIRECTORY"])
     configured = BrowserAssessment(
